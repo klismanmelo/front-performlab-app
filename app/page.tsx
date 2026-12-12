@@ -6,6 +6,7 @@ import { CheckIcon, ChevronRightIcon, PlayIcon, XIcon } from "lucide-react"
 import { PageHeader } from "@/components/app/page-header"
 import { StatCard } from "@/components/app/stat-card"
 import { ReadinessRing } from "@/components/painel/readiness-ring"
+import { SleepCard } from "@/components/painel/sleep-card"
 import { WeeklyLoadChart } from "@/components/painel/weekly-load-chart"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -32,7 +33,7 @@ export default function PainelPage() {
 
 async function Painel() {
   await connection()
-  const { header, readiness, loadRatio, weekSessions, weekPlan, stats, weeklyLoad, recentSessions } =
+  const { header, readiness, recovery, loadRatio, weekSessions, weekPlan, stats, weeklyLoad, recentSessions } =
     await getDashboard()
   // O Strava carrega à parte (Suspense), para não segurar o resto do Painel.
   const strava = getDashboardStrava(
@@ -73,7 +74,7 @@ async function Painel() {
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {readiness.details.join(" · ")}
               </p>
-              {readiness.score === null && (
+              {readiness.needsCheckIn && (
                 <Button variant="link" className="mt-1 h-auto p-0" nativeButton={false} render={<Link href="/atleta" />}>
                   Fazer check-in
                 </Button>
@@ -115,6 +116,8 @@ async function Painel() {
           </Card>
         </div>
       </div>
+
+      <SleepCard recovery={recovery} />
 
       <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 lg:grid-cols-4">
         {stats.map((stat) => (

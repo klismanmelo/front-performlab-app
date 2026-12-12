@@ -22,10 +22,11 @@ import { evolutionPeriods, periodWeeks, type EvolutionPeriod } from "@/lib/mock-
 import type { Evolution, FootballGame, StravaEvolution } from "@/lib/services/evolution"
 import type { StatCardData } from "@/lib/types"
 import { FootballChart } from "./football-chart"
+import { DailyTrendChart, SleepChart } from "./health-charts"
 import { StrengthChart } from "./strength-chart"
 
 export function EvolutionDashboard({
-  data: { lifts, strengthSeries, personalRecords, bodyMeasurements, measurementTrend, frequencyKpis },
+  data: { lifts, strengthSeries, personalRecords, bodyMeasurements, measurementTrend, frequencyKpis, health },
   strava,
 }: {
   data: Evolution
@@ -145,6 +146,8 @@ export function EvolutionDashboard({
         </Card>
       </div>
 
+      <HealthSection health={health} days={periodWeeks[period] * 7} />
+
       <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 lg:grid-cols-4">
         <Suspense
           fallback={Array.from({ length: 2 }, (_, i) => (
@@ -158,6 +161,79 @@ export function EvolutionDashboard({
         ))}
       </div>
     </>
+  )
+}
+
+function HealthSection({ health, days }: { health: Evolution["health"]; days: number }) {
+  const data = health.series.slice(-days)
+  const nights = data.filter((d) => d.sleep !== null)
+  const avgSleep = nights.length ? nights.reduce((a, d) => a + d.sleep!, 0) / nights.length : null
+  const effs = nights.filter((d) => d.efficiency !== null)
+  const avgEff = effs.length ? effs.reduce((a, d) => a + d.efficiency!, 0) / effs.length : null
+  const poor = nights.filter((d) => d.sleep! < 6 || (d.efficiency !== null && d.efficiency < 85)).length
+  const h = (n: number) => `${Math.floor(n)}h${String(Math.round((n % 1) * 60)).padStart(2, "0")}`
+
+  return (
+    <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg font-bold">Sono · horas por noite</CardTitle>
+          <CardDescription>
+            {avgSleep === null
+              ? "Estágios do sono e média de 7 dias"
+              : `Média ${h(avgSleep)}${avgEff !== null ? ` · eficiência ${formatNumber(avgEff, 0)}%` : ""} · ${poor} ${poor === 1 ? "noite ruim" : "noites ruins"} (< 6h ou < 85%)`}
+          </CardDescription>
+          <HealthBadge />
+        </CardHeader>
+        <CardContent>
+          {nights.length ? (
+            <SleepChart data={data} />
+          ) : (
+            <EmptyText>
+              {health.hasData ? "Nenhuma noite neste período." : "Configure o Health Auto Export no iPhone para ver o sono aqui."}
+            </EmptyText>
+          )}
+        </CardContent>
+      </Card>
+      <div className="grid gap-3 md:gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">VFC (SDNN)</CardTitle>
+            <CardDescription>Mais alta = mais recuperado</CardDescription>
+            <HealthBadge />
+          </CardHeader>
+          <CardContent>
+            {data.some((d) => d.hrv !== null) ? (
+              <DailyTrendChart data={data} valueKey="hrv" avgKey="hrv7" label="VFC" unit="ms" color="var(--chart-4)" />
+            ) : (
+              <EmptyText>Sem VFC neste período.</EmptyText>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">FC de repouso</CardTitle>
+            <CardDescription>Subindo = cansaço acumulado</CardDescription>
+            <HealthBadge />
+          </CardHeader>
+          <CardContent>
+            {data.some((d) => d.rhr !== null) ? (
+              <DailyTrendChart data={data} valueKey="rhr" avgKey="rhr7" label="FC repouso" unit="bpm" color="var(--chart-5)" />
+            ) : (
+              <EmptyText>Sem FC de repouso neste período.</EmptyText>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+function HealthBadge() {
+  return (
+    <Badge variant="outline" className="col-start-2 row-start-1 self-start justify-self-end">
+      Apple Health
+    </Badge>
   )
 }
 

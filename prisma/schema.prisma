@@ -47,6 +47,7 @@ model User {
   sessions     TrainingSession[]
   checkIns     DailyCheckIn[]
   measurements BodyMeasurement[]
+  healthDays   HealthDaily[]
   stravaToken  StravaToken?
 
   @@map("users")
@@ -341,4 +342,48 @@ model BodyMeasurement {
 
   @@unique([userId, date])
   @@map("body_measurements")
+}
+
+// ----------------------------------------------------------------------------
+// Dados do Apple Health (Health Auto Export → POST /api/health/import)
+// ----------------------------------------------------------------------------
+
+/// Um dia de recuperação vindo do Apple Health (sono do AutoSleep/Watch, VFC,
+/// FC de repouso, VO2máx e peso). São dados do próprio atleta, então ficam
+/// guardados sem prazo. A noite de sono pertence ao dia em que ele acordou.
+/// Reimportar o mesmo dia só sobrescreve os campos que vieram no envio.
+model HealthDaily {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date   DateTime @db.Date
+
+  /// Sono em minutos: total dormido (core + profundo + REM + sem estágio).
+  sleepMinutes      Int?
+  deepMinutes       Int?
+  remMinutes        Int?
+  coreMinutes       Int?
+  awakeMinutes      Int?
+  inBedMinutes      Int?
+  /// Tempo dormindo ÷ tempo na cama, em % (0–100).
+  sleepEfficiency   Float?
+  sleepStart        DateTime?
+  sleepEnd          DateTime?
+
+  /// VFC (SDNN) em ms, média do dia.
+  hrvMs             Float?
+  /// FC de repouso em bpm.
+  restingHr         Float?
+  /// VO2máx em mL/(kg·min).
+  vo2Max            Float?
+  weightKg          Float?
+
+  /// Fonte de cada campo, ex.: { "sleep": "AutoSleep", "hrvMs": "Apple Watch" }.
+  sources           Json     @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@map("health_daily")
 }

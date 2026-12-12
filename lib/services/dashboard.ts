@@ -10,7 +10,7 @@ import {
   weekdayShortOf,
   dayMonthLabel,
 } from "@/lib/dates"
-import { formatNumber, formatSleep } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import type { StatCardData } from "@/lib/types"
 import {
   bestOneRepMaxByExercise,
@@ -20,7 +20,8 @@ import {
   sessionsBetween,
 } from "./analytics"
 import { getCurrentAthlete } from "./athlete"
-import { readinessHeadline, readinessScore } from "./check-ins"
+import { readinessHeadline } from "./check-ins"
+import { computeRecovery, healthBetween } from "./recovery"
 import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, type ActivityStats } from "./strava-data"
 
 const WEEKS_OF_LOAD = 8
@@ -35,7 +36,7 @@ export async function getDashboard() {
   const from = startOfDayInstant(addDays(today, -35) < firstWeek ? addDays(today, -35) : firstWeek)
   const weekEnd = startOfDayInstant(addDays(thisWeek, 7))
 
-  const [sessions, checkIn, weights] = await Promise.all([
+  const [sessions, checkIn, weights, health] = await Promise.all([
     sessionsBetween(athlete.id, from, weekEnd),
     prisma.dailyCheckIn.findFirst({ where: { userId: athlete.id }, orderBy: { date: "desc" } }),
     prisma.dailyCheckIn.findMany({
@@ -44,6 +45,7 @@ export async function getDashboard() {
       take: 30,
       select: { date: true, weightKg: true },
     }),
+    healthBetween(athlete.id, addDays(today, -35), today),
   ])
 
   const keyOf = (d: Date) => dayKey(d)
@@ -53,20 +55,19 @@ export async function getDashboard() {
     return k >= fromKey && k < toKey
   }
 
-  /* Prontidão (check-in de hoje) */
+  /* Prontidão: Apple Health (sono, VFC, FC de repouso) + check-in de hoje */
   const todayCheckIn = checkIn && checkIn.date.toISOString().slice(0, 10) === today ? checkIn : null
-  const score = todayCheckIn ? readinessScore(todayCheckIn) : null
+  const recovery = computeRecovery(health, todayCheckIn, today)
   const readiness = {
-    score,
-    headline: score === null ? "Faça o check-in de hoje" : readinessHeadline(score),
-    details: todayCheckIn
-      ? [
-          todayCheckIn.hrvMs ? `HRV ${todayCheckIn.hrvMs} ms` : null,
-          todayCheckIn.restingHr ? `FC repouso ${todayCheckIn.restingHr} bpm` : null,
-          todayCheckIn.sleepMinutes !== null ? `Sono ${formatSleep(todayCheckIn.sleepMinutes)}` : null,
-          todayCheckIn.soreness !== null ? `Dor muscular ${todayCheckIn.soreness}/10` : null,
-        ].filter(Boolean) as string[]
+    score: recovery.score,
+    headline:
+      recovery.score === null
+        ? "Faça o check-in de hoje"
+        : readinessHeadline(recovery.score),
+    details: recovery.details.length
+      ? recovery.details
       : ["Sono, dor e disposição em 30 segundos na aba Atleta"],
+    needsCheckIn: !todayCheckIn,
   }
 
   /* Carga aguda (7 dias) : crônica (média semanal de 28 dias) */
@@ -201,6 +202,7 @@ export async function getDashboard() {
       greeting: `${greeting()}, ${athlete.name.split(" ")[0]}`,
     },
     readiness,
+    recovery,
     loadRatio,
     weekSessions,
     weekPlan,

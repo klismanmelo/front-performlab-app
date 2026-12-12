@@ -1,0 +1,351 @@
+import { createHash, timingSafeEqual } from "node:crypto"
+import { z } from "zod"
+
+import type { Prisma } from "@/generated/prisma/client"
+import { prisma } from "@/lib/db"
+import { dateFromKey } from "@/lib/dates"
+import { getCurrentAthleteId } from "./athlete"
+
+/**
+ * Importação do Apple Health pelo app Health Auto Export (iOS).
+ *
+ * A automação "REST API" do app faz POST de um JSON assim:
+ *   { "data": { "metrics": [ { "name": "sleep_analysis", "units": "hr", "data": [...] }, ... ] } }
+ * Datas vêm como "2026-12-11 23:10:00 -0300" (hora local do iPhone + fuso).
+ * Formato: https://help.healthyapps.dev/en/health-auto-export/export-format/health-metrics
+ *
+ * Cada dia vira uma linha em `health_daily`. A noite de sono pertence ao dia
+ * em que o atleta acordou. Reenviar o mesmo período não duplica nada: o upsert
+ * só sobrescreve os campos que vieram no envio.
+ */
+
+/* --------------------------------- Token ---------------------------------- */
+
+/**
+ * Confere o token da automação (cabeçalho `Authorization: Bearer <token>`).
+ * Sem HEALTH_IMPORT_TOKEN no .env a importação fica desligada.
+ */
+export function checkImportToken(request: Request): "ok" | "disabled" | "denied" {
+  const expected = process.env.HEALTH_IMPORT_TOKEN?.trim()
+  if (!expected) return "disabled"
+  const header = request.headers.get("authorization") ?? ""
+  const given = header.replace(/^Bearer\s+/i, "").trim() || request.headers.get("x-health-token")?.trim() || ""
+  const a = createHash("sha256").update(given).digest()
+  const b = createHash("sha256").update(expected).digest()
+  return given && timingSafeEqual(a, b) ? "ok" : "denied"
+}
+
+/* --------------------------------- Formato --------------------------------- */
+
+const pointSchema = z.record(z.string(), z.unknown())
+const metricSchema = z.object({
+  name: z.string(),
+  units: z.string().optional().default(""),
+  data: z.array(pointSchema).default([]),
+})
+
+export const healthExportSchema = z.object({
+  data: z.object({ metrics: z.array(metricSchema).default([]) }).loose(),
+})
+
+export type HealthExport = z.infer<typeof healthExportSchema>
+
+/** Nomes que aceitamos para cada métrica (o app usa snake_case do nome em inglês). */
+const METRIC_ALIASES: Record<string, Field> = {
+  sleep_analysis: "sleep",
+  heart_rate_variability: "hrvMs",
+  heart_rate_variability_sdnn: "hrvMs",
+  resting_heart_rate: "restingHr",
+  vo2_max: "vo2Max",
+  weight_body_mass: "weightKg",
+  body_mass: "weightKg",
+  weight: "weightKg",
+}
+
+type Field = "sleep" | "hrvMs" | "restingHr" | "vo2Max" | "weightKg"
+
+/* ---------------------------------- Datas ---------------------------------- */
+
+type WallTime = { instant: Date; local: string } // local = "YYYY-MM-DD HH:mm:ss" no relógio do iPhone
+
+/** Lê "2026-12-11 23:10:00 -0300" (ou ISO 8601). Guarda o instante e a hora local. */
+export function parseHaeDate(value: unknown): WallTime | null {
+  if (typeof value !== "string") return null
+  const m = value
+    .trim()
+    .match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?$/)
+  if (!m) return null
+  const [, day, time, zone] = m
+  const hms = time.length === 5 ? `${time}:00` : time
+  const tz = !zone ? "Z" : zone === "Z" ? "Z" : zone.includes(":") ? zone : `${zone.slice(0, 3)}:${zone.slice(3)}`
+  const instant = new Date(`${day}T${hms}${tz}`)
+  if (Number.isNaN(instant.getTime())) return null
+  return { instant, local: `${day} ${hms}` }
+}
+
+/**
+ * Dia ao qual uma noite pertence: o dia local em que ela terminou, contando
+ * que tudo o que acaba depois das 18h já é da noite seguinte.
+ */
+export function wakeDayKey(end: WallTime) {
+  const naive = new Date(`${end.local.replace(" ", "T")}Z`)
+  return new Date(naive.getTime() + 6 * 3600_000).toISOString().slice(0, 10)
+}
+
+const localDay = (w: WallTime) => w.local.slice(0, 10)
+
+/* --------------------------------- Leitura --------------------------------- */
+
+type SleepNight = {
+  sleepMinutes: number
+  deepMinutes: number | null
+  remMinutes: number | null
+  coreMinutes: number | null
+  awakeMinutes: number | null
+  inBedMinutes: number | null
+  sleepEfficiency: number | null
+  sleepStart: Date | null
+  sleepEnd: Date | null
+  source: string | null
+}
+
+type DayData = {
+  sleep?: SleepNight
+  hrv: { v: number; source: string | null }[]
+  rhr: { v: number; source: string | null }[]
+  vo2?: { v: number; t: number; source: string | null }
+  weight?: { v: number; t: number; source: string | null }
+}
+
+export type ParsedDay = {
+  date: string
+  data: Partial<Omit<Prisma.HealthDailyUncheckedCreateInput, "id" | "userId" | "date" | "sources">>
+  sources: Record<string, string>
+}
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null)
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
+const minutes = (hours: number | null) => (hours === null ? null : Math.round(hours * 60))
+const round1 = (n: number) => Math.round(n * 10) / 10
+
+/** Converte o JSON do Health Auto Export em um registro por dia. */
+export function parseHealthExport(payload: HealthExport) {
+  const days = new Map<string, DayData>()
+  const day = (key: string) => {
+    let d = days.get(key)
+    if (!d) days.set(key, (d = { hrv: [], rhr: [] }))
+    return d
+  }
+  const ignored = new Set<string>()
+  const counts: Record<string, number> = {}
+
+  for (const metric of payload.data.metrics) {
+    const field = METRIC_ALIASES[metric.name.toLowerCase()]
+    if (!field) {
+      ignored.add(metric.name)
+      continue
+    }
+    counts[metric.name] = (counts[metric.name] ?? 0) + metric.data.length
+    const units = metric.units.toLowerCase()
+
+    if (field === "sleep") {
+      for (const [key, night] of parseSleep(metric.data)) {
+        const d = day(key)
+        // Duas noites no mesmo dia (ex.: cochilo): fica a mais longa.
+        if (!d.sleep || night.sleepMinutes > d.sleep.sleepMinutes) d.sleep = night
+      }
+      continue
+    }
+
+    for (const point of metric.data) {
+      const when = parseHaeDate(point.date)
+      // Resumo diário traz "Avg"/"qty"; sem resumo cada leitura traz "qty".
+      let value = num(point.qty) ?? num(point.Avg) ?? num(point.avg)
+      if (!when || value === null) continue
+      const source = str(point.source)
+      const d = day(localDay(when))
+      if (field === "hrvMs") {
+        if (units === "s") value *= 1000
+        if (value > 0 && value < 400) d.hrv.push({ v: value, source })
+      } else if (field === "restingHr") {
+        if (units.includes("/s") || units === "hz") value *= 60
+        if (value >= 25 && value <= 160) d.rhr.push({ v: value, source })
+      } else if (field === "vo2Max") {
+        if (value > 5 && value < 100 && (!d.vo2 || when.instant.getTime() >= d.vo2.t))
+          d.vo2 = { v: value, t: when.instant.getTime(), source }
+      } else if (field === "weightKg") {
+        if (units.startsWith("lb")) value *= 0.45359237
+        else if (units === "g") value /= 1000
+        else if (units === "st") value *= 6.35029318
+        if (value >= 30 && value <= 250 && (!d.weight || when.instant.getTime() >= d.weight.t))
+          d.weight = { v: value, t: when.instant.getTime(), source }
+      }
+    }
+  }
+
+  const result: ParsedDay[] = []
+  for (const [key, d] of [...days].sort(([a], [b]) => a.localeCompare(b))) {
+    const data: ParsedDay["data"] = {}
+    const sources: Record<string, string> = {}
+    if (d.sleep) {
+      const { source, ...night } = d.sleep
+      Object.assign(data, night)
+      if (source) sources.sleep = source
+    }
+    if (d.hrv.length) {
+      data.hrvMs = round1(d.hrv.reduce((a, p) => a + p.v, 0) / d.hrv.length)
+      const s = d.hrv.find((p) => p.source)?.source
+      if (s) sources.hrvMs = s
+    }
+    if (d.rhr.length) {
+      // Normalmente um valor por dia; se vierem vários, fica o último (o mais completo).
+      const last = d.rhr.at(-1)!
+      data.restingHr = round1(last.v)
+      if (last.source) sources.restingHr = last.source
+    }
+    if (d.vo2) {
+      data.vo2Max = round1(d.vo2.v)
+      if (d.vo2.source) sources.vo2Max = d.vo2.source
+    }
+    if (d.weight) {
+      data.weightKg = round1(d.weight.v)
+      if (d.weight.source) sources.weightKg = d.weight.source
+    }
+    if (Object.keys(data).length) result.push({ date: key, data, sources })
+  }
+  return { days: result, ignored: [...ignored], counts }
+}
+
+/** Sono resumido (um objeto por noite) ou em trechos (um por estágio). */
+function parseSleep(points: Record<string, unknown>[]) {
+  const nights = new Map<string, SleepNight>()
+  const segments: { key: string; start: WallTime; end: WallTime; hours: number; stage: string; source: string }[] = []
+
+  for (const p of points) {
+    if (p.totalSleep !== undefined || p.asleep !== undefined || p.deep !== undefined || p.inBed !== undefined) {
+      const start = parseHaeDate(p.sleepStart) ?? parseHaeDate(p.inBedStart)
+      const end = parseHaeDate(p.sleepEnd) ?? parseHaeDate(p.inBedEnd)
+      const date = parseHaeDate(p.date)
+      const key = end ? wakeDayKey(end) : date ? localDay(date) : null
+      if (!key) continue
+      const deep = num(p.deep)
+      const rem = num(p.rem)
+      const core = num(p.core)
+      const asleep = num(p.asleep)
+      const total = num(p.totalSleep) ?? ((asleep ?? 0) + (core ?? 0) + (deep ?? 0) + (rem ?? 0) || null)
+      if (!total) continue
+      const inBed = num(p.inBed) || null
+      const night: SleepNight = {
+        sleepMinutes: minutes(total)!,
+        deepMinutes: minutes(deep),
+        remMinutes: minutes(rem),
+        coreMinutes: minutes(core),
+        awakeMinutes: minutes(num(p.awake)),
+        inBedMinutes: minutes(inBed),
+        sleepEfficiency: inBed && inBed >= total * 0.5 ? round1(Math.min(100, (total / inBed) * 100)) : null,
+        sleepStart: start?.instant ?? null,
+        sleepEnd: end?.instant ?? null,
+        source: str(p.source),
+      }
+      const current = nights.get(key)
+      if (!current || night.sleepMinutes > current.sleepMinutes) nights.set(key, night)
+    } else {
+      const start = parseHaeDate(p.startDate ?? p.start)
+      const end = parseHaeDate(p.endDate ?? p.end)
+      const stage = str(p.value)?.toLowerCase()
+      if (!start || !end || !stage) continue
+      const hours = num(p.qty) ?? (end.instant.getTime() - start.instant.getTime()) / 3600_000
+      segments.push({ key: wakeDayKey(end), start, end, hours, stage, source: str(p.source) ?? "?" })
+    }
+  }
+
+  // Trechos: AutoSleep e o Watch podem gravar a mesma noite. Fica uma fonte por
+  // noite: a que tem estágios (profundo/REM) ou, se nenhuma tiver, a que somou mais sono.
+  const byNight = new Map<string, Map<string, typeof segments>>()
+  for (const s of segments) {
+    const perSource = byNight.get(s.key) ?? new Map()
+    perSource.set(s.source, [...(perSource.get(s.source) ?? []), s])
+    byNight.set(s.key, perSource)
+  }
+  for (const [key, perSource] of byNight) {
+    const options = [...perSource].map(([source, segs]) => summarizeSegments(source, segs))
+    options.sort((a, b) => Number(b.hasStages) - Number(a.hasStages) || b.night.sleepMinutes - a.night.sleepMinutes)
+    const best = options[0]
+    if (!best || !best.night.sleepMinutes) continue
+    const current = nights.get(key)
+    if (!current || best.night.sleepMinutes > current.sleepMinutes) nights.set(key, best.night)
+  }
+  return nights
+}
+
+function summarizeSegments(
+  source: string,
+  segs: { start: WallTime; end: WallTime; hours: number; stage: string }[]
+): { hasStages: boolean; night: SleepNight } {
+  const sum = (stages: string[]) => segs.filter((s) => stages.includes(s.stage)).reduce((a, s) => a + s.hours, 0)
+  const deep = sum(["deep"])
+  const rem = sum(["rem"])
+  const core = sum(["core"])
+  const plain = sum(["asleep", "unspecified", "asleepunspecified"])
+  const awake = sum(["awake"])
+  const inBedSegments = sum(["in bed", "inbed"])
+  const total = deep + rem + core + plain
+  const sleeping = segs.filter((s) => !["awake", "in bed", "inbed"].includes(s.stage))
+  const first = (list: typeof segs) => list.reduce<WallTime | null>((m, s) => (!m || s.start.instant < m.instant ? s.start : m), null)
+  const last = (list: typeof segs) => list.reduce<WallTime | null>((m, s) => (!m || s.end.instant > m.instant ? s.end : m), null)
+  const span = (() => {
+    const a = first(segs)
+    const b = last(segs)
+    return a && b ? (b.instant.getTime() - a.instant.getTime()) / 3600_000 : 0
+  })()
+  const inBed = inBedSegments || span || null
+  const hasStages = deep + rem > 0
+  return {
+    hasStages,
+    night: {
+      sleepMinutes: minutes(total)!,
+      deepMinutes: hasStages ? minutes(deep) : null,
+      remMinutes: hasStages ? minutes(rem) : null,
+      coreMinutes: hasStages ? minutes(core) : null,
+      awakeMinutes: awake ? minutes(awake) : null,
+      inBedMinutes: minutes(inBed),
+      sleepEfficiency: inBed && total ? round1(Math.min(100, (total / inBed) * 100)) : null,
+      sleepStart: first(sleeping)?.instant ?? null,
+      sleepEnd: last(sleeping)?.instant ?? null,
+      source: source === "?" ? null : source,
+    },
+  }
+}
+
+/* -------------------------------- Gravação --------------------------------- */
+
+/** Grava os dias (upsert por atleta + dia). Reenviar o mesmo período é seguro. */
+export async function importHealthExport(payload: HealthExport) {
+  const userId = await getCurrentAthleteId()
+  const parsed = parseHealthExport(payload)
+
+  await prisma.$transaction(async (tx) => {
+    for (const d of parsed.days) {
+      const date = dateFromKey(d.date)
+      const existing = await tx.healthDaily.findUnique({
+        where: { userId_date: { userId, date } },
+        select: { sources: true },
+      })
+      const sources = { ...((existing?.sources as Record<string, string> | null) ?? {}), ...d.sources }
+      await tx.healthDaily.upsert({
+        where: { userId_date: { userId, date } },
+        create: { userId, date, ...d.data, sources },
+        update: { ...d.data, sources },
+      })
+    }
+  })
+
+  return {
+    ok: true as const,
+    days: parsed.days.length,
+    from: parsed.days[0]?.date ?? null,
+    to: parsed.days.at(-1)?.date ?? null,
+    metrics: parsed.counts,
+    ignored: parsed.ignored,
+  }
+}

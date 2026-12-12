@@ -1,0 +1,84 @@
+# Sono e recuperação pelo Apple Health
+
+O PerformLab recebe do Apple Health, pelo app **Health Auto Export** (iPhone), o
+sono (AutoSleep ou Apple Watch), a VFC, a FC de repouso, o VO2máx e o peso. Esses
+dados alimentam a prontidão do Painel, o card "Sono e recuperação" e os gráficos
+da Evolução.
+
+```
+AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ──POST JSON──► /api/health/import
+```
+
+## 1. No Mac: ligar a importação
+
+1. Gere um token e coloque no `.env`:
+
+   ```bash
+   echo "HEALTH_IMPORT_TOKEN=\"$(openssl rand -hex 24)\"" >> .env
+   ```
+
+2. Reinicie o `npm run dev` (o servidor só lê o `.env` ao subir).
+3. Descubra o IP do Mac na rede Wi-Fi:
+
+   ```bash
+   ipconfig getifaddr en0
+   ```
+
+   O endereço da importação fica `http://<IP-do-Mac>:3000/api/health/import`.
+   O iPhone precisa estar no mesmo Wi-Fi. Se o macOS perguntar se o `node` pode
+   aceitar conexões, permita.
+
+4. Teste sem o iPhone (dados inventados, dá para apagar depois):
+
+   ```bash
+   npx tsx scripts/health-sample.mts --days 10
+   ```
+
+## 2. No iPhone: AutoSleep
+
+- Durma com o Apple Watch. Sem o relógio no pulso à noite não há sono, VFC
+  noturna nem FC de repouso.
+- No AutoSleep, deixe ligada a gravação do sono no app Saúde.
+- No app Saúde, em Compartilhamento › Apps › Health Auto Export, libere a leitura
+  de Sono, Variabilidade da Frequência Cardíaca, Frequência Cardíaca em Repouso,
+  VO2 Máx e Peso.
+
+## 3. No iPhone: automação do Health Auto Export
+
+Em **Automations › New Automation › REST API**:
+
+| Campo | Valor |
+| --- | --- |
+| URL | `http://<IP-do-Mac>:3000/api/health/import` |
+| Headers | `Authorization` = `Bearer <seu HEALTH_IMPORT_TOKEN>` |
+| Data Type | Health Metrics |
+| Metrics | Sleep Analysis, Heart Rate Variability, Resting Heart Rate, VO2 Max, Weight & Body Mass |
+| Export Format | JSON |
+| Summarize Data | Ligado |
+| Time Grouping / Aggregation | Day |
+| Date Range | Since Last Sync (ou Previous 7 Days) |
+| Sync Cadence | a cada 1 h, por exemplo |
+
+Use **Run Now** (ou uma exportação manual dos últimos 30 dias para a mesma URL)
+para mandar o histórico e conferir. A resposta traz quantos dias entraram, por
+exemplo `{"ok":true,"days":30,...}`. Reenviar o mesmo período não duplica nada.
+
+Observações:
+
+- A automação REST API pode exigir a assinatura do Health Auto Export.
+- O iOS só deixa o app ler o Saúde com o iPhone desbloqueado, então a
+  sincronização em segundo plano pode atrasar. Abrir o app força o envio.
+- Depois do deploy, troque a URL pela do servidor (HTTPS) e use um token novo.
+
+## Como os números são usados
+
+- **Dia de cada noite**: a noite pertence ao dia em que você acordou.
+- **Prontidão (0–100)**: VFC de hoje contra o seu normal de 28 dias, FC de
+  repouso contra a média de 28 dias, sono (duração e eficiência) e o check-in
+  (disposição, dor, qualidade do sono). O que faltar fica de fora do cálculo.
+  VFC e FC de repouso só entram depois de 7 dias com leitura.
+- **Alertas**: FC de repouso 5 bpm ou mais acima da média de 28 dias, 3 noites
+  ruins seguidas (menos de 6 h ou eficiência abaixo de 85%) e VFC bem abaixo do
+  normal.
+- Os dados do Apple Health são seus e ficam guardados sem prazo (tabela
+  `health_daily`), diferente dos dados do Strava.
