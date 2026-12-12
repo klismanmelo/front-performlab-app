@@ -286,6 +286,7 @@ export async function getDashboardStrava(linkedActivityIds: string[]) {
   const prevEffort = sum(prev7, (a) => a.relativeEffort)
   const football = last7.filter((a) => FOOTBALL_TYPES.includes(a.sportType))
   const effortChange = prevEffort ? ((effort - prevEffort) / prevEffort) * 100 : null
+  const hasEffort = last7.some((a) => a.relativeEffort !== null)
 
   const stats: StatCardData[] = [
     {
@@ -295,9 +296,11 @@ export async function getDashboardStrava(linkedActivityIds: string[]) {
     },
     {
       label: "Esforço relativo (7d)",
-      value: formatNumber(effort, 0),
-      hint:
-        effortChange === null
+      // O esforço relativo é do Strava pago: sem assinatura ele vem vazio.
+      value: hasEffort ? formatNumber(effort, 0) : "—",
+      hint: !hasEffort
+        ? "O Strava não enviou esforço relativo"
+        : effortChange === null
           ? "Soma do esforço relativo do Strava"
           : `${formatSigned(effortChange, 0)}% vs 7 dias anteriores`,
     },
