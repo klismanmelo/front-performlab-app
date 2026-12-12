@@ -70,7 +70,7 @@ export async function getDashboard() {
         : readinessHeadline(recovery.score),
     details: recovery.details.length
       ? recovery.details
-      : ["Sono, dor e disposição em 30 segundos na aba Atleta"],
+      : ["Dor muscular e disposição em 30 segundos na aba Atleta"],
     needsCheckIn: !todayCheckIn,
   }
 

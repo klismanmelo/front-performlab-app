@@ -6,7 +6,7 @@ import { formatNumber, formatSleep } from "@/lib/format"
 /**
  * Prontidão e alertas de recuperação a partir do Apple Health (sono, VFC e FC
  * de repouso comparados às médias de 7 e 28 dias do próprio atleta) somados
- * ao check-in do dia (disposição, dor muscular, qualidade do sono).
+ * ao check-in do dia (disposição e dor muscular). O sono vem só do Apple Health.
  */
 
 /** Uma noite com menos que isso, ou eficiência abaixo de POOR_EFFICIENCY, é "ruim". */
@@ -36,7 +36,7 @@ type HealthRow = Pick<
   | "updatedAt"
 >
 
-type CheckInRow = Pick<DailyCheckIn, "sleepMinutes" | "sleepQuality" | "soreness" | "energy" | "hrvMs" | "restingHr">
+type CheckInRow = Pick<DailyCheckIn, "soreness" | "energy" | "hrvMs" | "restingHr">
 
 export type Baseline = { mean: number; sd: number; n: number } | null
 
@@ -105,8 +105,8 @@ export function computeRecovery(rows: HealthRow[], checkIn: CheckInRow | null, t
     } else details.push(`FC repouso ${formatNumber(rhr, 0)} bpm`)
   }
 
-  /* Sono: duração (Apple Health ou check-in) e eficiência */
-  const sleepMin = todayRow?.sleepMinutes ?? checkIn?.sleepMinutes ?? null
+  /* Sono: duração e eficiência, só do Apple Health (sem a noite, fica de fora) */
+  const sleepMin = todayRow?.sleepMinutes ?? null
   if (sleepMin !== null) {
     const duration = clamp(sleepMin / SLEEP_TARGET_MIN)
     const eff = todayRow?.sleepEfficiency ?? null
@@ -116,7 +116,6 @@ export function computeRecovery(rows: HealthRow[], checkIn: CheckInRow | null, t
   }
 
   /* Check-in: como o atleta se sente */
-  if (checkIn?.sleepQuality != null) parts.push({ key: "sleepQuality", value: (checkIn.sleepQuality - 1) / 4, weight: 0.1 })
   if (checkIn?.energy != null) parts.push({ key: "energy", value: (checkIn.energy - 1) / 4, weight: 0.15 })
   if (checkIn?.soreness != null) {
     parts.push({ key: "soreness", value: 1 - checkIn.soreness / 10, weight: 0.15 })

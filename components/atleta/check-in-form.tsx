@@ -8,12 +8,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
-import { formatNumber, formatSleep, parseDecimal, parseSleep } from "@/lib/format"
+import { formatNumber, parseDecimal } from "@/lib/format"
 
 const fields = [
   { id: "weightKg", label: "Peso em jejum (kg)", placeholder: "78,4", inputMode: "decimal" },
-  { id: "sleep", label: "Horas de sono", placeholder: "7h20", inputMode: "text" },
-  { id: "sleepQuality", label: "Qualidade do sono (1–5)", placeholder: "4", inputMode: "numeric" },
   { id: "soreness", label: "Dor muscular (0–10)", placeholder: "2", inputMode: "numeric" },
   { id: "energy", label: "Disposição (1–5)", placeholder: "4", inputMode: "numeric" },
   { id: "proteinGrams", label: "Proteína ontem (g)", placeholder: "160", inputMode: "numeric" },
@@ -25,8 +23,6 @@ type FieldId = (typeof fields)[number]["id"]
 
 export type CheckInValues = {
   weightKg: number | null
-  sleepMinutes: number | null
-  sleepQuality: number | null
   soreness: number | null
   energy: number | null
   proteinGrams: number | null
@@ -41,8 +37,6 @@ export function CheckInForm({ today }: { today: CheckInValues | null }) {
   const [saving, setSaving] = useState(false)
   const [values, setValues] = useState<Record<FieldId, string>>({
     weightKg: toText(today?.weightKg ?? null),
-    sleep: today?.sleepMinutes != null ? formatSleep(today.sleepMinutes) : "",
-    sleepQuality: toText(today?.sleepQuality ?? null),
     soreness: toText(today?.soreness ?? null),
     energy: toText(today?.energy ?? null),
     proteinGrams: toText(today?.proteinGrams ?? null),
@@ -62,8 +56,6 @@ export function CheckInForm({ today }: { today: CheckInValues | null }) {
       await api("/check-ins", {
         body: {
           weightKg: parseDecimal(values.weightKg),
-          sleepMinutes: parseSleep(values.sleep),
-          sleepQuality: int(values.sleepQuality),
           soreness: int(values.soreness),
           energy: int(values.energy),
           proteinGrams: int(values.proteinGrams),
@@ -100,8 +92,8 @@ export function CheckInForm({ today }: { today: CheckInValues | null }) {
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        {today ? "Você já fez o check-in hoje: salvar de novo atualiza." : "Um check-in por dia."} HRV e FC de
-        repouso podem ser copiados do Apple Watch.
+        {today ? "Você já fez o check-in hoje: salvar de novo atualiza." : "Um check-in por dia."} O sono vem
+        sozinho do Apple Health. HRV e FC de repouso só precisam ser digitados se não vierem do Watch.
       </p>
       <Button type="submit" size="lg" className="h-12 text-base font-semibold" disabled={saving}>
         {saving ? "Salvando…" : today ? "Atualizar check-in" : "Salvar check-in"}

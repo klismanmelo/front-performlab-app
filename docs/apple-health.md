@@ -95,7 +95,8 @@ Observações:
 - **Dia de cada noite**: a noite pertence ao dia em que você acordou.
 - **Prontidão (0–100)**: VFC de hoje contra o seu normal de 28 dias, FC de
   repouso contra a média de 28 dias, sono (duração e eficiência) e o check-in
-  (disposição, dor, qualidade do sono). O que faltar fica de fora do cálculo.
+  (disposição e dor muscular). O sono vem só do Apple Health: o check-in não
+  pede mais horas nem qualidade do sono. O que faltar fica de fora do cálculo.
   VFC e FC de repouso só entram depois de 7 dias com leitura.
 - **Alertas**: FC de repouso 5 bpm ou mais acima da média de 28 dias, 3 noites
   ruins seguidas (menos de 6 h ou eficiência abaixo de 85%) e VFC bem abaixo do
