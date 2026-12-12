@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { HeartPulseIcon, MoonIcon, TriangleAlertIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -26,8 +27,11 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
             Sono e recuperação
           </CardTitle>
           <CardDescription>
-            Ainda sem dados do Apple Health. Configure a automação “REST API” do Health Auto Export no
-            iPhone (passo a passo em docs/apple-health.md) para ver sono, VFC e FC de repouso aqui.
+            Ainda sem dados do Apple Health. Exporte o JSON no Health Auto Export e envie na aba{" "}
+            <Link href="/atleta" className="font-medium text-foreground underline underline-offset-4">
+              Atleta
+            </Link>{" "}
+            para ver sono, VFC e FC de repouso aqui.
           </CardDescription>
         </CardHeader>
       </Card>

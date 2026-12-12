@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { connection } from "next/server"
 
+import { AppleHealthCard } from "@/components/atleta/apple-health-card"
 import { CheckInForm } from "@/components/atleta/check-in-form"
 import { MeasurementsForm } from "@/components/atleta/measurements-form"
 import { ProfileDialog } from "@/components/atleta/profile-dialog"
@@ -11,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatNumber } from "@/lib/format"
+import { getHealthImportStatus } from "@/lib/services/apple-health"
 import { getAthleteProfile } from "@/lib/services/athlete"
 import { getCheckIn } from "@/lib/services/check-ins"
 import { listMeasurements, nextMeasurementLabel } from "@/lib/services/measurements"
@@ -38,13 +40,14 @@ export default function AtletaPage() {
 
 async function Atleta() {
   await connection()
-  const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks] = await Promise.all([
+  const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks, health] = await Promise.all([
     getAthleteProfile(),
     getCheckIn(),
     listMeasurements(1),
     nextMeasurementLabel(),
     getStravaStatus(),
     recentSessionLinks(),
+    getHealthImportStatus(),
   ])
 
   const profile = [
@@ -100,6 +103,19 @@ async function Atleta() {
           </CardHeader>
           <CardContent>
             <MeasurementsForm last={lastMeasurement ?? null} />
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">Apple Health</CardTitle>
+            <CardDescription>
+              Sono (AutoSleep ou Watch), VFC, FC de repouso, VO2máx e peso pelo arquivo exportado no Health Auto Export.
+              Alimenta a prontidão e o card de sono do Painel.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AppleHealthCard status={health} />
           </CardContent>
         </Card>
 

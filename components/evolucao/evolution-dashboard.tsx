@@ -190,7 +190,7 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
             <SleepChart data={data} />
           ) : (
             <EmptyText>
-              {health.hasData ? "Nenhuma noite neste período." : "Configure o Health Auto Export no iPhone para ver o sono aqui."}
+              {health.hasData ? "Nenhuma noite neste período." : "Envie o JSON do Health Auto Export na aba Atleta para ver o sono aqui."}
             </EmptyText>
           )}
         </CardContent>

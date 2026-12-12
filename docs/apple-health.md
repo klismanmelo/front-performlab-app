@@ -6,10 +6,29 @@ dados alimentam a prontidão do Painel, o card "Sono e recuperação" e os gráf
 da Evolução.
 
 ```
-AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ──POST JSON──► /api/health/import
+AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ──► arquivo JSON ──► aba Atleta
+                                                               └──► automação REST API (Premium) ──► /api/health/import
 ```
 
-## 1. No Mac: ligar a importação
+## Jeito principal: exportação manual (sem assinatura)
+
+1. No Health Auto Export, toque em **Export**, escolha o formato **JSON** e marque
+   Sono, Variabilidade da Frequência Cardíaca, Frequência Cardíaca em Repouso,
+   VO2 Máx e Peso.
+2. Deixe **Summarize Data** ligado (agrupado por dia) e escolha o período (os
+   últimos 7 ou 30 dias, por exemplo).
+3. Salve o arquivo em Arquivos.
+4. Abra o PerformLab no Safari do iPhone (mesmo Wi-Fi do Mac,
+   `http://<IP-do-Mac>:3000/atleta`), vá ao card **Apple Health**, escolha o
+   arquivo e toque em **Importar**. Também dá para mandar o arquivo para o Mac
+   (AirDrop) e importar pelo navegador do Mac.
+
+Reenviar dias repetidos não duplica nada. Essa rota (`POST /api/apple-health/upload`)
+fica atrás do login do Strava, como o resto do app, e não precisa de token.
+
+## Opcional: automação (exige a assinatura do Health Auto Export)
+
+### 1. No Mac: ligar a importação automática
 
 1. Gere um token e coloque no `.env`:
 
@@ -34,7 +53,7 @@ AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ─�
    npx tsx scripts/health-sample.mts --days 10
    ```
 
-## 2. No iPhone: AutoSleep
+### 2. No iPhone: AutoSleep
 
 - Durma com o Apple Watch. Sem o relógio no pulso à noite não há sono, VFC
   noturna nem FC de repouso.
@@ -43,7 +62,7 @@ AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ─�
   de Sono, Variabilidade da Frequência Cardíaca, Frequência Cardíaca em Repouso,
   VO2 Máx e Peso.
 
-## 3. No iPhone: automação do Health Auto Export
+### 3. No iPhone: automação do Health Auto Export
 
 Em **Automations › New Automation › REST API**:
 

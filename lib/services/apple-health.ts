@@ -349,3 +349,28 @@ export async function importHealthExport(payload: HealthExport) {
     ignored: parsed.ignored,
   }
 }
+
+/* --------------------------------- Situação -------------------------------- */
+
+/** Quantos dias do Apple Health já estão no banco e quando foi o último envio. */
+export async function getHealthImportStatus() {
+  const userId = await getCurrentAthleteId()
+  const [agg, nights] = await Promise.all([
+    prisma.healthDaily.aggregate({
+      where: { userId },
+      _count: true,
+      _min: { date: true },
+      _max: { date: true, updatedAt: true },
+    }),
+    prisma.healthDaily.count({ where: { userId, sleepMinutes: { not: null } } }),
+  ])
+  return {
+    days: agg._count,
+    nights,
+    from: agg._min.date?.toISOString().slice(0, 10) ?? null,
+    to: agg._max.date?.toISOString().slice(0, 10) ?? null,
+    lastImportAt: agg._max.updatedAt?.toISOString() ?? null,
+  }
+}
+
+export type HealthImportStatus = Awaited<ReturnType<typeof getHealthImportStatus>>
