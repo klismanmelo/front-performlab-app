@@ -150,6 +150,8 @@ export type LoggerExercise = {
 export type WorkoutForLogger = {
   plannedSessionId: string | null
   templateId: string | null
+  /** Treino livre: fora do protocolo, título editável e sem exercícios prontos. */
+  free?: boolean
   title: string
   dateLabel: string
   subtitle: string
@@ -235,6 +237,59 @@ export async function getWorkoutForLogger(templateId?: string): Promise<WorkoutF
       exerciseForLogger(item.exercise, item, last.get(item.exerciseId))
     ),
   }
+}
+
+/**
+ * Treino livre (fora do protocolo): começa vazio e o atleta adiciona os
+ * exercícios. Se hoje havia outro treino planejado (ex.: "Jogo"), o Painel
+ * mostra o dia como feito com este treino, e o planejado como substituído.
+ */
+export async function getFreeWorkout(): Promise<WorkoutForLogger> {
+  const userId = await getCurrentAthleteId()
+  const today = dayKey()
+  const planned = await prisma.trainingSession.findFirst({
+    where: {
+      userId,
+      status: "PLANNED",
+      date: { gte: startOfDayInstant(today), lt: startOfDayInstant(addDays(today, 1)) },
+    },
+    orderBy: { date: "asc" },
+    select: { title: true },
+  })
+  return {
+    plannedSessionId: null,
+    templateId: null,
+    free: true,
+    title: "Musculação",
+    dateLabel: `${shortDateLabel(today)} · Treino livre`,
+    subtitle: planned ? `Fora do plano · no lugar de ${planned.title}` : "Fora do plano",
+    exercises: [],
+  }
+}
+
+export const newExerciseSchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  tracking: z.enum(["REPS_LOAD", "REPS_ONLY", "REPS_HEIGHT", "TIME", "DISTANCE"]).default("REPS_LOAD"),
+})
+
+/** Cria um exercício do atleta (ou devolve o que já existe com o mesmo nome). */
+export async function createExercise(input: z.infer<typeof newExerciseSchema>) {
+  const userId = await getCurrentAthleteId()
+  const existing = await prisma.exercise.findFirst({
+    where: { name: { equals: input.name, mode: "insensitive" }, OR: [{ userId: null }, { userId }] },
+    select: { id: true, name: true },
+  })
+  if (existing) return existing
+  return prisma.exercise.create({
+    data: {
+      userId,
+      name: input.name,
+      tracking: input.tracking,
+      category: input.tracking === "TIME" ? "CORE" : input.tracking === "REPS_HEIGHT" ? "POWER" : "STRENGTH",
+      countsVolume: input.tracking === "REPS_LOAD",
+    },
+    select: { id: true, name: true },
+  })
 }
 
 /** Um exercício avulso para adicionar ao treino em andamento. */

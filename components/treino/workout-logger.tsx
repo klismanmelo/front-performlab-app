@@ -20,7 +20,8 @@ import type { LoggerExercise, SetField, WorkoutForLogger } from "@/lib/services/
 import { cn } from "@/lib/utils"
 import { useStopwatch } from "./use-stopwatch"
 
-type SetRow = { a: string; b: string; done: boolean }
+/** `hintA`/`hintB`: valores da última vez, mostrados como placeholder no treino livre. */
+type SetRow = { a: string; b: string; done: boolean; hintA?: string; hintB?: string }
 type ExerciseEntry = LoggerExercise & { key: string; rows: SetRow[] }
 
 const parseNum = (v: string) => parseDecimal(v) ?? 0
@@ -41,9 +42,17 @@ function fieldValue(field: SetField, text: string) {
   return field === "reps" || field === "durationSec" ? Math.round(n) : n
 }
 
-function toEntry(ex: LoggerExercise, i: number): ExerciseEntry {
-  return { ...ex, key: `${ex.exerciseId}-${i}`, rows: ex.sets.map(([a, b]) => ({ a, b, done: false })) }
+function toEntry(ex: LoggerExercise, i: number, free = false): ExerciseEntry {
+  // No treino livre os campos começam vazios (a última vez vira dica), para não
+  // salvar séries que não foram feitas.
+  const rows = free
+    ? ex.sets.map(([a, b]) => ({ a: "", b: ex.fields[1] === "side" ? b : "", done: false, hintA: a, hintB: b }))
+    : ex.sets.map(([a, b]) => ({ a, b, done: false }))
+  return { ...ex, key: `${ex.exerciseId}-${i}`, rows }
 }
+
+/** Série que entra no registro: marcada como feita ou, no treino livre, preenchida. */
+const counts = (row: SetRow, free: boolean) => row.done || (free && row.a.trim() !== "")
 
 export function WorkoutLogger({
   workout,
@@ -54,7 +63,7 @@ export function WorkoutLogger({
 }) {
   const router = useRouter()
   const timer = useStopwatch()
-  const [entries, setEntries] = useState<ExerciseEntry[]>(() => workout.exercises.map(toEntry))
+  const [entries, setEntries] = useState<ExerciseEntry[]>(() => workout.exercises.map((ex, i) => toEntry(ex, i)))
   const [rpe, setRpe] = useState<number | null>(null)
   const [energy, setEnergy] = useState("")
   const [soreness, setSoreness] = useState("")
@@ -62,6 +71,11 @@ export function WorkoutLogger({
   const [notes, setNotes] = useState("")
   const [adding, setAdding] = useState("")
   const [saving, setSaving] = useState(false)
+  const free = !!workout.free
+  const [title, setTitle] = useState(workout.title)
+  const [manualMinutes, setManualMinutes] = useState("")
+  const [catalogList, setCatalogList] = useState(catalog)
+  const [newName, setNewName] = useState<string | null>(null)
 
   const summary = useMemo(() => {
     let total = 0
@@ -70,14 +84,14 @@ export function WorkoutLogger({
     for (const ex of entries) {
       for (const row of ex.rows) {
         total++
-        if (row.done) {
+        if (counts(row, free)) {
           done++
           if (ex.countsVolume) volume += parseNum(row.a) * parseNum(row.b)
         }
       }
     }
     return { total, done, volume }
-  }, [entries])
+  }, [entries, free])
 
   function updateRow(key: string, index: number, patch: Partial<SetRow>) {
     setEntries((prev) =>
@@ -102,10 +116,30 @@ export function WorkoutLogger({
     setAdding(id)
     try {
       const exercise = await api<LoggerExercise>(`/exercises/${id}`)
-      setEntries((prev) => [...prev, toEntry(exercise, prev.length)])
+      setEntries((prev) => [...prev, toEntry(exercise, prev.length, free)])
     } catch (error) {
       toast.add({ title: "Não deu para adicionar", description: errorMessage(error), type: "error" })
     } finally {
+      setAdding("")
+    }
+  }
+
+  async function createAndAdd() {
+    const name = newName?.trim()
+    if (!name) return
+    setAdding("new")
+    try {
+      const created = await api<{ id: string; name: string }>("/exercises", { body: { name } })
+      setCatalogList((prev) =>
+        prev.some((e) => e.id === created.id)
+          ? prev
+          : [...prev, created].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+      )
+      setNewName(null)
+      setAdding("")
+      await addExercise(created.id)
+    } catch (error) {
+      toast.add({ title: "Não deu para criar", description: errorMessage(error), type: "error" })
       setAdding("")
     }
   }
@@ -117,20 +151,21 @@ export function WorkoutLogger({
       const exercises = entries.map((ex) => ({
         exerciseId: ex.exerciseId,
         sets: ex.rows
-          .filter((row) => row.done)
+          .filter((row) => counts(row, free))
           .map((row) => ({
             [ex.fields[0]]: fieldValue(ex.fields[0], row.a),
             [ex.fields[1]]: fieldValue(ex.fields[1], row.b),
           })),
       }))
-      const minutes = Math.round(timer.seconds / 60)
+      const typed = parseDecimal(manualMinutes)
+      const minutes = typed ? Math.round(typed) : Math.round(timer.seconds / 60)
       const saved = await api<{ strava: { linked: boolean; code?: string } | null }>("/sessions", {
         body: {
           startedAt: timer.firstStartedAt ? new Date(timer.firstStartedAt).toISOString() : null,
           plannedSessionId: workout.plannedSessionId,
           templateId: workout.templateId,
           kind: "GYM",
-          title: workout.title,
+          title: title.trim() || workout.title,
           durationMin: minutes > 0 ? minutes : null,
           rpe,
           energy: parseDecimal(energy),
@@ -142,7 +177,7 @@ export function WorkoutLogger({
       })
       toast.add({
         title: "Treino salvo",
-        description: `${summary.done}/${summary.total} séries · ${formatNumber(summary.volume)} kg · ${timer.label}${rpe ? ` · RPE ${rpe}` : ""}${saved.strava?.linked ? ` · ligado ao Strava (${saved.strava.code})` : ""}`,
+        description: `${summary.done}/${summary.total} séries · ${formatNumber(summary.volume)} kg · ${minutes > 0 ? `${minutes} min` : timer.label}${rpe ? ` · RPE ${rpe}` : ""}${saved.strava?.linked ? ` · ligado ao Strava (${saved.strava.code})` : ""}`,
         type: "success",
       })
       router.push("/")
@@ -158,7 +193,19 @@ export function WorkoutLogger({
 
   return (
     <>
-      <PageHeader eyebrow={plannedWorkout.dateLabel} title={plannedWorkout.title} className="md:hidden" />
+      <PageHeader eyebrow={plannedWorkout.dateLabel} title={free ? title || "Treino livre" : plannedWorkout.title} className="md:hidden" />
+      {free && (
+        <div className="mb-3 flex flex-col gap-2 md:hidden">
+          <Label htmlFor="nome-treino-m">Nome do treino</Label>
+          <Input
+            id="nome-treino-m"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="h-11 text-base"
+          />
+          <p className="text-xs text-muted-foreground">{plannedWorkout.subtitle}</p>
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px] lg:items-start">
         <div className="flex flex-col gap-4">
@@ -169,7 +216,16 @@ export function WorkoutLogger({
                 <p className="text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
                   {plannedWorkout.dateLabel}
                 </p>
-                <h1 className="mt-1 text-3xl font-bold">{plannedWorkout.title}</h1>
+                {free ? (
+                  <Input
+                    aria-label="Nome do treino"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="mt-1 h-12 font-heading text-2xl font-bold md:text-3xl"
+                  />
+                ) : (
+                  <h1 className="mt-1 text-3xl font-bold">{plannedWorkout.title}</h1>
+                )}
                 <p className="mt-1 text-sm text-muted-foreground">
                   {started ? "Em andamento" : "Pronto para começar"} · {plannedWorkout.subtitle}
                 </p>
@@ -218,16 +274,41 @@ export function WorkoutLogger({
               id="add-exercise"
               value={adding}
               disabled={!!adding}
-              onChange={(e) => addExercise(e.target.value)}
+              onChange={(e) => (e.target.value === "__new" ? setNewName("") : addExercise(e.target.value))}
               className="w-full [&_select]:h-11 [&_select]:text-base md:[&_select]:text-sm"
             >
               <NativeSelectOption value="">Escolha na biblioteca…</NativeSelectOption>
-              {catalog.map((ex) => (
+              <NativeSelectOption value="__new">+ Criar exercício novo…</NativeSelectOption>
+              {catalogList.map((ex) => (
                 <NativeSelectOption key={ex.id} value={ex.id}>
                   {ex.name}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
+            {newName !== null && (
+              <div className="flex gap-2">
+                <Input
+                  autoFocus
+                  aria-label="Nome do exercício novo"
+                  placeholder="Ex.: Leg press 45°"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && createAndAdd()}
+                  className="h-11 flex-1 text-base md:text-sm"
+                />
+                <Button className="h-11" onClick={createAndAdd} disabled={!newName.trim() || !!adding}>
+                  Criar
+                </Button>
+                <Button variant="ghost" className="h-11" onClick={() => setNewName(null)}>
+                  Cancelar
+                </Button>
+              </div>
+            )}
+            {free && (
+              <p className="text-xs text-muted-foreground">
+                Séries com reps preenchidas já contam como feitas. Exercícios novos entram como reps + carga.
+              </p>
+            )}
           </div>
         </div>
 
@@ -275,6 +356,21 @@ export function WorkoutLogger({
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">Escolha de 1 (muito leve) a 10 (máximo)</p>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="duracao">Duração (min)</Label>
+                <Input
+                  id="duracao"
+                  inputMode="numeric"
+                  placeholder={timer.seconds >= 60 ? String(Math.round(timer.seconds / 60)) : "60"}
+                  value={manualMinutes}
+                  onChange={(e) => setManualMinutes(e.target.value)}
+                  className="h-11 text-center"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Deixe vazio para usar o cronômetro. Preencha se está registrando depois do treino.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -387,6 +483,7 @@ function ExerciseCard({
             <Input
               aria-label={`${exercise.columns[0]} série ${i + 1}`}
               value={row.a}
+              placeholder={row.hintA}
               inputMode="decimal"
               onChange={(e) => onChange(i, { a: e.target.value })}
               className={cn("h-11 text-center tabular-nums", row.done && "border-primary/30 text-primary")}
@@ -394,6 +491,7 @@ function ExerciseCard({
             <Input
               aria-label={`${exercise.columns[1]} série ${i + 1}`}
               value={row.b}
+              placeholder={row.hintB}
               inputMode={exercise.fields[1] === "side" ? "text" : "decimal"}
               onChange={(e) => onChange(i, { b: e.target.value })}
               className={cn("h-11 text-center tabular-nums", row.done && "border-primary/30 text-primary")}

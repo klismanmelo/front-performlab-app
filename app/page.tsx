@@ -170,8 +170,15 @@ async function Painel() {
                   >
                     {d.day}
                   </span>
-                  <span className={cn("flex-1 truncate", !d.done && !d.today && "text-muted-foreground", d.today && "font-semibold")}>
-                    {d.title}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={cn("truncate", !d.done && !d.today && "text-muted-foreground", d.today && "font-semibold")}>
+                      {d.title}
+                    </span>
+                    {d.replaced && (
+                      <span className="truncate text-xs text-muted-foreground">
+                        no lugar de <span className="line-through decoration-muted-foreground/60">{d.replaced}</span>
+                      </span>
+                    )}
                   </span>
                   {d.done && <CheckIcon className="size-4 text-primary" />}
                   {d.missed && <XIcon className="size-4 text-destructive" aria-label="Não feito" />}
