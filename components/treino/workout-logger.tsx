@@ -124,8 +124,9 @@ export function WorkoutLogger({
           })),
       }))
       const minutes = Math.round(timer.seconds / 60)
-      await api("/sessions", {
+      const saved = await api<{ strava: { linked: boolean; code?: string } | null }>("/sessions", {
         body: {
+          startedAt: timer.firstStartedAt ? new Date(timer.firstStartedAt).toISOString() : null,
           plannedSessionId: workout.plannedSessionId,
           templateId: workout.templateId,
           kind: "GYM",
@@ -141,7 +142,7 @@ export function WorkoutLogger({
       })
       toast.add({
         title: "Treino salvo",
-        description: `${summary.done}/${summary.total} séries · ${formatNumber(summary.volume)} kg · ${timer.label}${rpe ? ` · RPE ${rpe}` : ""}`,
+        description: `${summary.done}/${summary.total} séries · ${formatNumber(summary.volume)} kg · ${timer.label}${rpe ? ` · RPE ${rpe}` : ""}${saved.strava?.linked ? ` · ligado ao Strava (${saved.strava.code})` : ""}`,
         type: "success",
       })
       router.push("/")

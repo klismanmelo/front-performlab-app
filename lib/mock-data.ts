@@ -6,8 +6,8 @@
 import type { StatCardData } from "@/lib/types"
 
 export const syncStatus = {
-  label: "Strava e Apple Watch: integração em breve",
-  short: "Strava em breve",
+  label: "Strava: conecte e ligue seus treinos na tela Atleta",
+  short: "Strava na tela Atleta",
 }
 
 /* -------------------------------- Evolução -------------------------------- */

@@ -47,8 +47,28 @@ model User {
   sessions     TrainingSession[]
   checkIns     DailyCheckIn[]
   measurements BodyMeasurement[]
+  stravaToken  StravaToken?
 
   @@map("users")
+}
+
+/// Tokens OAuth do Strava (login pelo Auth.js). São credenciais, não dados de
+/// atividade: o access token vale ~6 h e é renovado com o refresh token, que o
+/// Strava troca a cada renovação (o antigo deixa de valer).
+model StravaToken {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  athleteId    String   @unique
+  accessToken  String
+  refreshToken String
+  expiresAt    DateTime
+  /// Escopos concedidos, ex.: "read,activity:read_all,activity:write".
+  scope        String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("strava_tokens")
 }
 
 enum DominantFoot {
@@ -154,11 +174,17 @@ model TrainingSession {
   templateId String?
   template   WorkoutTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
 
+  /// Número sequencial que vira o código da sessão (PL-0142), escrito na
+  /// descrição da atividade do Strava.
+  number Int           @unique @default(autoincrement())
   kind   SessionKind
   status SessionStatus @default(PLANNED)
   title  String
-  /// Dia/hora da sessão (planejada ou realizada).
+  /// Dia/hora da sessão (planejada) ou instante em que terminou (realizada).
   date   DateTime
+  /// Quando o atleta apertou "Iniciar treino". É o que permite achar a
+  /// atividade do Strava pela janela de horário.
+  startedAt DateTime?
 
   /// Duração em minutos e esforço percebido (RPE 1–10).
   /// Carga da sessão = durationMin × rpe (calculada, não armazenada).
@@ -174,6 +200,8 @@ model TrainingSession {
   /// Link para a atividade no Strava. Só o ID: os dados (distância, sprints,
   /// FC) são buscados na API do Strava quando necessário.
   stravaActivityId String? @unique
+  stravaLinkMethod StravaLinkMethod?
+  stravaLinkedAt   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -190,6 +218,11 @@ enum SessionKind {
   CARDIO
   RECOVERY  // descanso ativo
   OTHER
+}
+
+enum StravaLinkMethod {
+  AUTO   // janela de horário
+  MANUAL // escolhida pelo atleta
 }
 
 enum SessionStatus {
