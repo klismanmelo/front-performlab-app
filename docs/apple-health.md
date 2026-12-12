@@ -23,7 +23,8 @@ AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ─�
    arquivo e toque em **Importar**. Também dá para mandar o arquivo para o Mac
    (AirDrop) e importar pelo navegador do Mac.
 
-Reenviar dias repetidos não duplica nada. Essa rota (`POST /api/apple-health/upload`)
+Para ter sono, VFC e FC de repouso, durma com o Apple Watch e libere a leitura no
+app Saúde (veja "No iPhone: AutoSleep" abaixo). Reenviar dias repetidos não duplica nada. Essa rota (`POST /api/apple-health/upload`)
 fica atrás do login do Strava, como o resto do app, e não precisa de token.
 
 ## Opcional: automação (exige a assinatura do Health Auto Export)
