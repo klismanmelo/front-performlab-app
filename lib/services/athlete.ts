@@ -1,0 +1,99 @@
+import { z } from "zod"
+
+import { prisma } from "@/lib/db"
+import { dateFromKey, dayKey } from "@/lib/dates"
+
+/**
+ * Enquanto não há login (Strava/Auth.js), o app tem um único atleta local:
+ * o primeiro cadastrado. Quando o login entrar, só esta função muda para
+ * buscar o atleta da sessão.
+ */
+export async function getCurrentAthlete() {
+  const existing = await prisma.user.findFirst({ orderBy: { createdAt: "asc" } })
+  if (existing) return existing
+  return prisma.user.create({ data: { name: "Atleta" } })
+}
+
+export async function getCurrentAthleteId() {
+  return (await getCurrentAthlete()).id
+}
+
+export const athleteUpdateSchema = z.object({
+  name: z.string().trim().min(1, "Informe o nome").max(80),
+  birthDate: z.iso.date().nullable(),
+  heightCm: z.number().min(100).max(250).nullable(),
+  position: z.string().trim().max(40).nullable(),
+  dominantFoot: z.enum(["RIGHT", "LEFT", "BOTH"]).nullable(),
+  equipment: z.array(z.string().trim().min(1).max(40)).max(20),
+  injuries: z.string().trim().max(500).nullable(),
+  maxHeartRate: z.number().int().min(120).max(230).nullable(),
+})
+
+export type AthleteUpdate = z.infer<typeof athleteUpdateSchema>
+
+export async function updateAthlete(input: AthleteUpdate) {
+  const athlete = await getCurrentAthlete()
+  return prisma.user.update({
+    where: { id: athlete.id },
+    data: {
+      ...input,
+      birthDate: input.birthDate ? dateFromKey(input.birthDate) : null,
+    },
+  })
+}
+
+export function ageFrom(birthDate: Date | null, today = dayKey()) {
+  if (!birthDate) return null
+  const birth = birthDate.toISOString().slice(0, 10)
+  const [by, bm, bd] = birth.split("-").map(Number)
+  const [ty, tm, td] = today.split("-").map(Number)
+  return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0)
+}
+
+const footLabels = { RIGHT: "Direito", LEFT: "Esquerdo", BOTH: "Ambos" } as const
+
+/** Perfil pronto para a tela do atleta. */
+export async function getAthleteProfile() {
+  const athlete = await getCurrentAthlete()
+  const age = ageFrom(athlete.birthDate)
+  const maxHr = athlete.maxHeartRate ?? (age ? 220 - age : null)
+
+  return {
+    name: athlete.name,
+    initials: initialsOf(athlete.name),
+    age,
+    heightCm: athlete.heightCm,
+    position: athlete.position,
+    dominantFoot: athlete.dominantFoot,
+    dominantFootLabel: athlete.dominantFoot ? footLabels[athlete.dominantFoot] : null,
+    equipment: athlete.equipment,
+    injuries: athlete.injuries,
+    birthDate: athlete.birthDate?.toISOString().slice(0, 10) ?? null,
+    maxHeartRate: athlete.maxHeartRate,
+    heartRate: {
+      max: maxHr,
+      source: athlete.maxHeartRate ? ("informada" as const) : age ? ("idade" as const) : null,
+      zones: maxHr ? heartRateZones(maxHr) : [],
+    },
+  }
+}
+
+export type AthleteProfile = Awaited<ReturnType<typeof getAthleteProfile>>
+
+function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const letters = parts.length > 1 ? parts[0][0] + parts.at(-1)![0] : (parts[0] ?? "A").slice(0, 2)
+  return letters.toUpperCase()
+}
+
+/** Zonas por % da FC máxima (50–60, 60–70, 70–80, 80–90, 90–100). */
+export function heartRateZones(maxHr: number) {
+  const bpm = (pct: number) => Math.round((maxHr * pct) / 100)
+  return [
+    { zone: "Z1", label: "Recuperação", range: `até ${bpm(60)}`, color: "var(--zone-1)" },
+    { zone: "Z2", label: "Aeróbico leve", range: `${bpm(60) + 1}–${bpm(70)}`, color: "var(--zone-2)" },
+    { zone: "Z3", label: "Tempo", range: `${bpm(70) + 1}–${bpm(80)}`, color: "var(--zone-3)" },
+    { zone: "Z4", label: "Limiar", range: `${bpm(80) + 1}–${bpm(90)}`, color: "var(--zone-4)" },
+    { zone: "Z5", label: "Máximo", range: `${bpm(90) + 1}+`, color: "var(--zone-5)" },
+  ]
+}

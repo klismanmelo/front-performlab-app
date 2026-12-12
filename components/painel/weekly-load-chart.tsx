@@ -10,20 +10,23 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { weeklyLoad } from "@/lib/mock-data"
 
 const config = {
-  academia: { label: "Academia", color: "var(--chart-1)" },
+  academia: { label: "Academia e outros", color: "var(--chart-1)" },
   futebol: { label: "Futebol / campo", color: "var(--chart-2)" },
 } satisfies ChartConfig
 
-export function WeeklyLoadChart() {
+export function WeeklyLoadChart({
+  data,
+}: {
+  data: { week: string; academia: number; futebol: number }[]
+}) {
   return (
     <ChartContainer config={config} className="aspect-auto h-60 w-full md:h-64">
-      <BarChart data={weeklyLoad} margin={{ left: 0, right: 4, top: 8 }}>
+      <BarChart data={data} margin={{ left: 0, right: 4, top: 8 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={8} />
-        <YAxis tickLine={false} axisLine={false} width={36} ticks={[0, 400, 800, 1200]} />
+        <YAxis tickLine={false} axisLine={false} width={36} />
         <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
         <ChartLegend verticalAlign="top" content={<ChartLegendContent className="justify-end pb-3" />} />
         <Bar dataKey="academia" stackId="carga" fill="var(--color-academia)" radius={[0, 0, 4, 4]} />

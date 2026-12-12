@@ -42,6 +42,27 @@ o `npm run dev` gera o client, e o seed é manual.
 - `lib/services/*`: regras de negócio e consultas.
 - `app/api/*`: rotas HTTP que chamam os serviços.
 
+### API
+
+As telas leem pelos serviços (componentes de servidor) e gravam pela API.
+Todas as rotas respondem JSON; erros vêm como `{ error, issues? }`.
+
+| Rota | Métodos | O que faz |
+| --- | --- | --- |
+| `/api/health` | GET | Confere a conexão com o banco |
+| `/api/dashboard` | GET | Números do Painel |
+| `/api/evolution` | GET | Força, recordes, medidas e frequência |
+| `/api/athlete` | GET, PATCH | Perfil e zonas de FC |
+| `/api/check-ins` | GET, POST | Check-in diário (um por dia; `?date=YYYY-MM-DD`) |
+| `/api/measurements` | GET, POST | Medidas corporais (uma por dia) |
+| `/api/exercises` | GET | Catálogo de exercícios |
+| `/api/exercises/:id` | GET | Exercício pronto para a tela de registro |
+| `/api/templates` | GET | Treinos-modelo (A, B, C) |
+| `/api/workouts/today` | GET | Treino planejado de hoje (`?templateId=`) |
+| `/api/sessions` | GET, POST | Histórico e registro de treinos |
+
+Sem login por enquanto: o app usa um único atleta local (`getCurrentAthlete`).
+
 ### Dados do Strava
 
 A política da API do Strava não permite guardar dados das atividades por mais

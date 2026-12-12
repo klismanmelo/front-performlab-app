@@ -1,6 +1,6 @@
 import { RefreshCwIcon } from "lucide-react"
 
-import { today } from "@/lib/mock-data"
+import { syncStatus } from "@/lib/mock-data"
 import { BottomNav, SideNav } from "./app-nav"
 import { Brand } from "./brand"
 
@@ -14,7 +14,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SideNav />
         <div className="rounded-xl border bg-card/60 p-3 text-xs leading-relaxed text-muted-foreground">
           <RefreshCwIcon className="mb-1.5 size-3.5 text-primary" />
-          {today.sync}
+          {syncStatus.label}
         </div>
       </aside>
 
@@ -25,7 +25,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <RefreshCwIcon className="size-3 text-primary" />
-            Sincronizado há 2 h
+            {syncStatus.short}
           </span>
         </header>
 

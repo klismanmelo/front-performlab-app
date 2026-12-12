@@ -164,6 +164,9 @@ model TrainingSession {
   /// Carga da sessão = durationMin × rpe (calculada, não armazenada).
   durationMin Int?
   rpe         Int?
+  /// Como o atleta terminou: energia (1–5) e dor muscular (0–10).
+  energy      Int?
+  soreness    Int?
   /// Equipamento extra usado: "Colete 10 kg", "Minibands"...
   equipment   String[]
   notes       String?

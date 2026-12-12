@@ -1,14 +1,16 @@
+import { Suspense } from "react"
 import Link from "next/link"
-import { CheckIcon, ChevronRightIcon, PlayIcon } from "lucide-react"
+import { connection } from "next/server"
+import { CheckIcon, ChevronRightIcon, PlayIcon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
 import { StatCard } from "@/components/app/stat-card"
 import { ReadinessRing } from "@/components/painel/readiness-ring"
 import { WeeklyLoadChart } from "@/components/painel/weekly-load-chart"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -17,28 +19,29 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  dashboardStats,
-  loadRatio,
-  readiness,
-  recentSessions,
-  today,
-  weekPlan,
-  weekSessions,
-} from "@/lib/mock-data"
+import { getDashboard } from "@/lib/services/dashboard"
 import { cn } from "@/lib/utils"
 
 export default function PainelPage() {
   return (
+    <Suspense fallback={<PainelSkeleton />}>
+      <Painel />
+    </Suspense>
+  )
+}
+
+async function Painel() {
+  await connection()
+  const { header, readiness, loadRatio, weekSessions, weekPlan, stats, weeklyLoad, recentSessions } =
+    await getDashboard()
+
+  return (
     <>
       <PageHeader
-        eyebrow={`${today.dateLabel} · ${today.weekLabel}`}
-        title={today.greeting}
+        eyebrow={header.dateLabel}
+        title={header.greeting}
         actions={
           <>
-            <Badge variant="outline" className="hidden border-dashed text-muted-foreground md:inline-flex">
-              Dados ilustrativos
-            </Badge>
             <Button
               size="lg"
               className="h-11 w-full px-5 text-base font-semibold md:w-auto"
@@ -66,6 +69,11 @@ export default function PainelPage() {
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {readiness.details.join(" · ")}
               </p>
+              {readiness.score === null && (
+                <Button variant="link" className="mt-1 h-auto p-0" nativeButton={false} render={<Link href="/atleta" />}>
+                  Fazer check-in
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -75,7 +83,16 @@ export default function PainelPage() {
             <CardContent className="flex flex-col gap-1">
               <p className="text-xs text-muted-foreground md:text-sm">Carga aguda : crônica</p>
               <p className="font-heading text-3xl font-bold tabular-nums md:text-4xl">{loadRatio.value}</p>
-              <p className="text-xs text-success md:text-sm">{loadRatio.zone}</p>
+              <p
+                className={cn(
+                  "text-xs md:text-sm",
+                  loadRatio.tone === "success" && "text-success",
+                  loadRatio.tone === "warning" && "text-amber-400",
+                  loadRatio.tone === "muted" && "text-muted-foreground"
+                )}
+              >
+                {loadRatio.zone}
+              </p>
             </CardContent>
           </Card>
           <Card size="sm">
@@ -86,7 +103,7 @@ export default function PainelPage() {
                 <span className="text-lg font-medium text-muted-foreground"> / {weekSessions.planned}</span>
               </p>
               <Progress
-                value={(weekSessions.done / weekSessions.planned) * 100}
+                value={weekSessions.planned ? (weekSessions.done / weekSessions.planned) * 100 : 0}
                 aria-label="Sessões feitas na semana"
                 className="[&_[data-slot=progress-track]]:h-1.5"
               />
@@ -96,7 +113,7 @@ export default function PainelPage() {
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 lg:grid-cols-4">
-        {dashboardStats.map((stat) => (
+        {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} />
         ))}
       </div>
@@ -108,7 +125,7 @@ export default function PainelPage() {
             <CardDescription>Últimas 8 semanas</CardDescription>
           </CardHeader>
           <CardContent>
-            <WeeklyLoadChart />
+            <WeeklyLoadChart data={weeklyLoad} />
             <p className="mt-2 text-xs text-muted-foreground">
               Carga = duração (min) × esforço percebido (RPE 1–10).
             </p>
@@ -123,9 +140,10 @@ export default function PainelPage() {
             <ul className="flex flex-col gap-1.5">
               {weekPlan.map((d) => (
                 <li
-                  key={d.day}
+                  key={d.key}
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
+                    d.missed && "bg-destructive/10",
                     d.done && "bg-muted/50",
                     d.today && "ring-1 ring-primary"
                   )}
@@ -142,6 +160,7 @@ export default function PainelPage() {
                     {d.title}
                   </span>
                   {d.done && <CheckIcon className="size-4 text-primary" />}
+                  {d.missed && <XIcon className="size-4 text-destructive" aria-label="Não feito" />}
                   {d.today && <span className="text-xs text-primary">Hoje</span>}
                 </li>
               ))}
@@ -160,20 +179,25 @@ export default function PainelPage() {
           </CardAction>
         </CardHeader>
         <CardContent>
+          {recentSessions.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              Nenhum treino registrado ainda. Use “Iniciar treino” para registrar o primeiro.
+            </p>
+          )}
           {/* Mobile: lista */}
           <ul className="flex flex-col divide-y md:hidden">
             {recentSessions.map((s) => (
-              <li key={s.date} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <li key={s.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <span
                   className={cn(
                     "h-10 w-1 shrink-0 rounded-full",
-                    s.kind === "academia" ? "bg-primary" : "bg-football"
+                    s.kind === "FOOTBALL" ? "bg-football" : "bg-primary"
                   )}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{s.title}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {s.date} · {s.durationMin} min · RPE {s.rpe}
+                    {s.date} · {s.durationMin ?? "—"} min · RPE {s.rpe ?? "—"}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">{s.highlight}</p>
                 </div>
@@ -195,11 +219,11 @@ export default function PainelPage() {
             </TableHeader>
             <TableBody>
               {recentSessions.map((s) => (
-                <TableRow key={s.date}>
+                <TableRow key={s.id}>
                   <TableCell className="text-muted-foreground">{s.date}</TableCell>
                   <TableCell className="font-medium">{s.title}</TableCell>
-                  <TableCell>{s.durationMin} min</TableCell>
-                  <TableCell>{s.rpe}</TableCell>
+                  <TableCell>{s.durationMin ?? "—"} min</TableCell>
+                  <TableCell>{s.rpe ?? "—"}</TableCell>
                   <TableCell className="text-muted-foreground">{s.highlight}</TableCell>
                 </TableRow>
               ))}
@@ -208,5 +232,24 @@ export default function PainelPage() {
         </CardContent>
       </Card>
     </>
+  )
+}
+
+function PainelSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando painel">
+      <Skeleton className="h-12 w-2/3" />
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-[2fr_1fr_1fr]">
+        <Skeleton className="h-36" />
+        <Skeleton className="h-36" />
+        <Skeleton className="h-36" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-28" />
+        ))}
+      </div>
+      <Skeleton className="h-80" />
+    </div>
   )
 }
