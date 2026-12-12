@@ -22,7 +22,9 @@ import {
 import { getCurrentAthlete } from "./athlete"
 import { readinessHeadline } from "./check-ins"
 import { computeRecovery, healthBetween } from "./recovery"
+import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
 import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, type ActivityStats } from "./strava-data"
+import { getWaterToday } from "./water"
 
 const WEEKS_OF_LOAD = 8
 
@@ -47,6 +49,8 @@ export async function getDashboard() {
     }),
     healthBetween(athlete.id, addDays(today, -35), today),
   ])
+
+  const water = await getWaterToday(athlete.id, today, health, sessions)
 
   const keyOf = (d: Date) => dayKey(d)
   const completed = sessions.filter((s) => s.status === "COMPLETED")
@@ -209,6 +213,7 @@ export async function getDashboard() {
     stats,
     weeklyLoad,
     recentSessions,
+    water,
   }
 }
 
@@ -244,67 +249,78 @@ function mainLift(completed: Parameters<typeof bestOneRepMaxByExercise>[0][], to
 /* ------------------------------ Dados do Strava ----------------------------- */
 
 /**
- * Parte do Painel que vem do Strava: resumo dos últimos 7 dias (comparado aos
- * 7 anteriores) e os números das atividades ligadas às últimas sessões.
- * Passa pelo cache de 7 dias e nunca derruba a tela se o Strava falhar.
+ * Parte do Painel que vem das atividades: resumo dos últimos 7 dias (comparado
+ * aos 7 anteriores) e os números das atividades ligadas às últimas sessões.
+ * Junta o Strava (cache de 7 dias) com os treinos do Apple Watch que não estão
+ * no Strava, e nunca derruba a tela se o Strava falhar.
  */
 export async function getDashboardStrava(linkedActivityIds: string[]) {
-  return withStrava(async () => {
-    const now = Date.now()
-    const day = 24 * 3600_000
-    const [activities, linked] = await Promise.all([
-      getActivitiesBetween(new Date(now - 14 * day), new Date(now)),
-      getActivityStats(linkedActivityIds),
-    ])
-    const last7 = activities.filter((a) => Date.parse(a.start) >= now - 7 * day)
-    const prev7 = activities.filter((a) => Date.parse(a.start) < now - 7 * day)
+  const athlete = await getCurrentAthlete()
+  const now = Date.now()
+  const day = 24 * 3600_000
+  const [health, result] = await Promise.all([
+    healthActivitiesBetween(athlete.id, new Date(now - 14 * day), new Date(now)),
+    withStrava(async () => {
+      const [activities, linked] = await Promise.all([
+        getActivitiesBetween(new Date(now - 14 * day), new Date(now)),
+        getActivityStats(linkedActivityIds),
+      ])
+      return { activities, linked }
+    }),
+  ])
+  // Sem Strava, os treinos do Apple Watch sozinhos já preenchem os números.
+  if (result.status !== "ok" && !health.length) return result
+  const strava = result.status === "ok" ? result.data : { activities: [], linked: new Map<string, ActivityStats>() }
+  const activities = mergeActivities(strava.activities, health)
+  const linked = strava.linked
+  const last7 = activities.filter((a) => Date.parse(a.start) >= now - 7 * day)
+  const prev7 = activities.filter((a) => Date.parse(a.start) < now - 7 * day)
 
-    const sum = (items: ActivityStats[], f: (a: ActivityStats) => number | null) =>
-      items.reduce((acc, a) => acc + (f(a) ?? 0), 0)
-    const minutes = sum(last7, (a) => a.movingMin)
-    const withHr = last7.filter((a) => a.avgHr)
-    const hrMinutes = sum(withHr, (a) => a.movingMin)
-    const avgHr = hrMinutes ? Math.round(sum(withHr, (a) => (a.avgHr ?? 0) * a.movingMin) / hrMinutes) : null
-    const effort = sum(last7, (a) => a.relativeEffort)
-    const prevEffort = sum(prev7, (a) => a.relativeEffort)
-    const football = last7.filter((a) => FOOTBALL_TYPES.includes(a.sportType))
-    const effortChange = prevEffort ? ((effort - prevEffort) / prevEffort) * 100 : null
+  const sum = (items: ActivityStats[], f: (a: ActivityStats) => number | null) =>
+    items.reduce((acc, a) => acc + (f(a) ?? 0), 0)
+  const minutes = sum(last7, (a) => a.movingMin)
+  const withHr = last7.filter((a) => a.avgHr)
+  const hrMinutes = sum(withHr, (a) => a.movingMin)
+  const avgHr = hrMinutes ? Math.round(sum(withHr, (a) => (a.avgHr ?? 0) * a.movingMin) / hrMinutes) : null
+  const effort = sum(last7, (a) => a.relativeEffort)
+  const prevEffort = sum(prev7, (a) => a.relativeEffort)
+  const football = last7.filter((a) => FOOTBALL_TYPES.includes(a.sportType))
+  const effortChange = prevEffort ? ((effort - prevEffort) / prevEffort) * 100 : null
 
-    const stats: StatCardData[] = [
-      {
-        label: "Tempo em atividade (7d)",
-        value: formatDuration(minutes),
-        hint: `${last7.length} ${last7.length === 1 ? "atividade" : "atividades"} no Strava`,
-      },
-      {
-        label: "Esforço relativo (7d)",
-        value: formatNumber(effort, 0),
-        hint:
-          effortChange === null
-            ? "Soma do esforço relativo do Strava"
-            : `${formatSigned(effortChange, 0)}% vs 7 dias anteriores`,
-      },
-      {
-        label: "FC média (7d)",
-        value: avgHr ? String(avgHr) : "—",
-        unit: avgHr ? "bpm" : undefined,
-        hint: avgHr ? `Máx. ${Math.max(...withHr.map((a) => a.maxHr ?? 0))} bpm` : "Sem frequência cardíaca",
-      },
-      {
-        label: "Futebol no Strava (7d)",
-        value: formatNumber(sum(football, (a) => a.distanceKm), 1),
-        unit: "km",
-        hint: football.length
-          ? `${football.length} ${football.length === 1 ? "jogo" : "jogos"} · ${sum(football, (a) => a.sprints)} sprints`
-          : "Nenhum jogo",
-      },
-    ]
+  const stats: StatCardData[] = [
+    {
+      label: "Tempo em atividade (7d)",
+      value: formatDuration(minutes),
+      hint: `${last7.length} ${last7.length === 1 ? "atividade" : "atividades"}`,
+    },
+    {
+      label: "Esforço relativo (7d)",
+      value: formatNumber(effort, 0),
+      hint:
+        effortChange === null
+          ? "Soma do esforço relativo do Strava"
+          : `${formatSigned(effortChange, 0)}% vs 7 dias anteriores`,
+    },
+    {
+      label: "FC média (7d)",
+      value: avgHr ? String(avgHr) : "—",
+      unit: avgHr ? "bpm" : undefined,
+      hint: avgHr ? `Máx. ${Math.max(...withHr.map((a) => a.maxHr ?? 0))} bpm` : "Sem frequência cardíaca",
+    },
+    {
+      label: "Futebol em campo (7d)",
+      value: formatNumber(sum(football, (a) => a.distanceKm), 1),
+      unit: "km",
+      hint: football.length
+        ? `${football.length} ${football.length === 1 ? "jogo" : "jogos"} · ${sum(football, (a) => a.sprints)} sprints`
+        : "Nenhum jogo",
+    },
+  ]
 
-    /** Linha curta com os números do Strava para cada sessão ligada. */
-    const lines: Record<string, string> = {}
-    for (const [id, a] of linked) lines[id] = stravaLine(a)
-    return { stats, lines }
-  })
+  /** Linha curta com os números do Strava para cada sessão ligada. */
+  const lines: Record<string, string> = {}
+  for (const [id, a] of linked) lines[id] = stravaLine(a)
+  return { status: "ok" as const, data: { stats, lines } }
 }
 
 export type DashboardStrava = Awaited<ReturnType<typeof getDashboardStrava>>

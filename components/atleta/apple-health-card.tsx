@@ -14,6 +14,7 @@ type ImportResult = {
   from: string | null
   to: string | null
   metrics: Record<string, number>
+  workouts?: number
 }
 
 const METRIC_LABELS: Record<string, string> = {
@@ -22,6 +23,7 @@ const METRIC_LABELS: Record<string, string> = {
   resting_heart_rate: "FC de repouso",
   vo2_max: "VO2máx",
   weight_body_mass: "peso",
+  dietary_water: "água",
 }
 
 const dateTime = (iso: string) =>
@@ -69,7 +71,12 @@ export function AppleHealthCard({ status }: { status: HealthImportStatus }) {
         results.push(data)
       }
       const days = results.reduce((a, r) => a + r.days, 0)
-      toast.add({ title: `${days} ${days === 1 ? "dia importado" : "dias importados"} do Apple Health`, type: "success" })
+      const workouts = results.reduce((a, r) => a + (r.workouts ?? 0), 0)
+      const parts = [
+        days ? `${days} ${days === 1 ? "dia" : "dias"}` : null,
+        workouts ? `${workouts} ${workouts === 1 ? "treino" : "treinos"}` : null,
+      ].filter(Boolean)
+      toast.add({ title: `${parts.join(" e ") || "Nada"} importado do Apple Health`, type: "success" })
       setLast(results)
       setFiles([])
       if (input.current) input.current.value = ""
@@ -85,13 +92,15 @@ export function AppleHealthCard({ status }: { status: HealthImportStatus }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-lg bg-muted/60 p-3 text-sm">
-        {status.days ? (
+        {status.days || status.workouts ? (
           <>
             <p className="font-medium">
               {status.days} {status.days === 1 ? "dia" : "dias"} no app
               {status.from && status.to && ` (${dayMonthLabel(status.from)} a ${dayMonthLabel(status.to)})`}
               {" · "}
               {status.nights} {status.nights === 1 ? "noite" : "noites"} com sono
+              {status.waterDays > 0 && ` · ${status.waterDays} ${status.waterDays === 1 ? "dia" : "dias"} com água`}
+              {status.workouts > 0 && ` · ${status.workouts} ${status.workouts === 1 ? "treino" : "treinos"}`}
             </p>
             {status.lastImportAt && (
               <p className="mt-0.5 text-xs text-muted-foreground">Último envio em {dateTime(status.lastImportAt)}</p>
@@ -106,7 +115,8 @@ export function AppleHealthCard({ status }: { status: HealthImportStatus }) {
         <li>
           No Health Auto Export, toque em <span className="text-foreground">Export</span>, escolha{" "}
           <span className="text-foreground">JSON</span> e marque Sono, Variabilidade da Frequência Cardíaca, Frequência
-          Cardíaca em Repouso, VO2 Máx e Peso.
+          Cardíaca em Repouso, VO2 Máx, Peso e Água. Inclua também os{" "}
+          <span className="text-foreground">Workouts</span> (treinos do Watch).
         </li>
         <li>
           Deixe <span className="text-foreground">Summarize Data</span> ligado (agrupado por dia) e escolha o período,
@@ -143,6 +153,7 @@ export function AppleHealthCard({ status }: { status: HealthImportStatus }) {
           {last.map((r, i) => (
             <li key={i}>
               {r.days} {r.days === 1 ? "dia" : "dias"}
+              {r.workouts ? ` e ${r.workouts} ${r.workouts === 1 ? "treino" : "treinos"}` : ""}
               {r.from && r.to && ` de ${dayMonthLabel(r.from)} a ${dayMonthLabel(r.to)}`}
               {": "}
               {Object.entries(r.metrics)

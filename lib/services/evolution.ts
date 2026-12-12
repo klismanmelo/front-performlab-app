@@ -5,7 +5,9 @@ import type { StatCardData } from "@/lib/types"
 import { bestOneRepMaxByExercise, sessionsBetween } from "./analytics"
 import { getCurrentAthleteId } from "./athlete"
 import { healthBetween } from "./recovery"
+import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
 import { FOOTBALL_TYPES, getActivitiesBetween, withStrava } from "./strava-data"
+import { waterGoalMl } from "./water"
 
 export const EVOLUTION_WEEKS = 26
 const CHART_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"]
@@ -118,7 +120,13 @@ export async function getEvolution() {
     { label: "Treinos perdidos", value: String(missed), hint: "nas últimas 12 semanas" },
   ]
 
-  const health = healthSeries(healthRows, today)
+  const latestWeight = [...healthRows].reverse().find((r) => r.weightKg !== null)?.weightKg ?? null
+  const checkInWeight = await prisma.dailyCheckIn.findFirst({
+    where: { userId, weightKg: { not: null } },
+    orderBy: { date: "desc" },
+    select: { weightKg: true },
+  })
+  const health = healthSeries(healthRows, today, waterGoalMl(checkInWeight?.weightKg ?? latestWeight))
 
   return { lifts, strengthSeries, personalRecords, bodyMeasurements, measurementTrend, frequencyKpis, health }
 }
@@ -127,7 +135,7 @@ export async function getEvolution() {
  * Série diária do Apple Health (sono por estágio, VFC e FC de repouso com
  * média móvel de 7 dias) para as últimas 26 semanas; dias sem dado ficam null.
  */
-function healthSeries(rows: Awaited<ReturnType<typeof healthBetween>>, today: string) {
+function healthSeries(rows: Awaited<ReturnType<typeof healthBetween>>, today: string, waterGoal: number) {
   const byDay = new Map(rows.map((r) => [r.date.toISOString().slice(0, 10), r]))
   const days = EVOLUTION_WEEKS * 7
   const rolling = (key: string, pick: (r: (typeof rows)[number]) => number | null) => {
@@ -159,9 +167,10 @@ function healthSeries(rows: Awaited<ReturnType<typeof healthBetween>>, today: st
       hrv7: rolling(key, (x) => x.hrvMs),
       rhr: r?.restingHr ?? null,
       rhr7: rolling(key, (x) => x.restingHr),
+      water: r?.waterMl != null ? Math.round(r.waterMl / 10) / 100 : null,
     }
   })
-  return { hasData: rows.length > 0, series }
+  return { hasData: rows.length > 0, series, waterGoalL: waterGoal / 1000 }
 }
 
 export type HealthPoint = Evolution["health"]["series"][number]
@@ -192,17 +201,24 @@ function trendText(
 /* ------------------------------ Dados do Strava ----------------------------- */
 
 /**
- * Futebol por jogo, direto do Strava (atividades "Soccer" das últimas 26
- * semanas): distância, sprints, FC e velocidade. Passa pelo cache de 7 dias.
+ * Futebol por jogo (atividades "Soccer" das últimas 26 semanas): distância,
+ * sprints, FC e velocidade. Vem do Strava (cache de 7 dias) e dos jogos
+ * gravados no Apple Watch que não estão no Strava.
  */
 export async function getStravaEvolution() {
+  const userId = await getCurrentAthleteId()
   const thisWeek = weekStartKey(dayKey())
   const firstWeek = addDays(thisWeek, -7 * (EVOLUTION_WEEKS - 1))
-  return withStrava(async () => {
-    const games = await getActivitiesBetween(startOfDayInstant(firstWeek), new Date(), (t) =>
-      FOOTBALL_TYPES.includes(t)
-    )
-    return games.map((g) => {
+  const isFootball = (t: string) => FOOTBALL_TYPES.includes(t)
+  const [health, result] = await Promise.all([
+    healthActivitiesBetween(userId, startOfDayInstant(firstWeek), new Date(), isFootball),
+    withStrava(() => getActivitiesBetween(startOfDayInstant(firstWeek), new Date(), isFootball)),
+  ])
+  if (result.status !== "ok" && !health.length) return result
+  const games = mergeActivities(result.status === "ok" ? result.data : [], health)
+  return {
+    status: "ok" as const,
+    data: games.map((g) => {
       const key = dayKey(new Date(g.start))
       return {
         id: g.id,
@@ -216,8 +232,8 @@ export async function getStravaEvolution() {
         relativeEffort: g.relativeEffort,
         minutes: g.movingMin,
       }
-    })
-  })
+    }),
+  }
 }
 
 export type StravaEvolution = Awaited<ReturnType<typeof getStravaEvolution>>

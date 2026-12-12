@@ -12,9 +12,9 @@ export const POST = handle(async (request: Request) => {
   const body = await readJson(request, healthExportSchema)
   if (!body.ok) return body.response
   const result = await importHealthExport(body.data)
-  if (!result.days) {
+  if (!result.days && !result.workouts) {
     return Response.json(
-      { error: "O arquivo não tem sono, VFC, FC de repouso, VO2máx nem peso", ignored: result.ignored },
+      { error: "O arquivo não tem sono, VFC, FC de repouso, VO2máx, peso, água nem treinos", ignored: result.ignored },
       { status: 422 }
     )
   }

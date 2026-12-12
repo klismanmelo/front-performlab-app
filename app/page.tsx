@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/page-header"
 import { StatCard } from "@/components/app/stat-card"
 import { ReadinessRing } from "@/components/painel/readiness-ring"
 import { SleepCard } from "@/components/painel/sleep-card"
+import { WaterCard } from "@/components/painel/water-card"
 import { WeeklyLoadChart } from "@/components/painel/weekly-load-chart"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -33,7 +34,7 @@ export default function PainelPage() {
 
 async function Painel() {
   await connection()
-  const { header, readiness, recovery, loadRatio, weekSessions, weekPlan, stats, weeklyLoad, recentSessions } =
+  const { header, readiness, recovery, loadRatio, weekSessions, weekPlan, stats, weeklyLoad, recentSessions, water } =
     await getDashboard()
   // O Strava carrega à parte (Suspense), para não segurar o resto do Painel.
   const strava = getDashboardStrava(
@@ -118,6 +119,8 @@ async function Painel() {
       </div>
 
       <SleepCard recovery={recovery} />
+
+      <WaterCard water={water} />
 
       <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 lg:grid-cols-4">
         {stats.map((stat) => (
@@ -208,9 +211,9 @@ async function StravaStats({ strava }: { strava: Promise<DashboardStrava> }) {
     )
   }
   return (
-    <section aria-label="Strava, últimos 7 dias" className="mt-3 md:mt-4">
+    <section aria-label="Atividades, últimos 7 dias" className="mt-3 md:mt-4">
       <h2 className="mb-2 text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
-        Strava · últimos 7 dias
+        Atividades · últimos 7 dias
       </h2>
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {result.data.stats.map((stat) => (
