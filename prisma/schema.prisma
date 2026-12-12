@@ -1,0 +1,294 @@
+// Schema do PerformLab (Prisma ORM 7).
+//
+// Regra de dados do Strava: a política da API do Strava não permite guardar
+// dados das atividades por mais de 7 dias. Por isso aqui só persistimos o que
+// o próprio atleta digita (treinos, séries, cargas, RPE, check-ins, medidas)
+// e, no máximo, o ID da atividade/atleta no Strava para buscar os detalhes
+// (distância, sprints, FC etc.) direto na API quando a tela precisar.
+//
+// Convenções: IDs em cuid, tabelas em snake_case (@@map), pesos em kg,
+// medidas em cm, tempos em segundos ou minutos (indicado no nome do campo).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ----------------------------------------------------------------------------
+// Atleta
+// ----------------------------------------------------------------------------
+
+model User {
+  id        String  @id @default(cuid())
+  name      String
+  email     String? @unique
+  /// ID do atleta no Strava (só o identificador, nunca os dados da conta).
+  stravaAthleteId String? @unique
+
+  birthDate     DateTime?     @db.Date
+  heightCm      Float?
+  position      String?
+  dominantFoot  DominantFoot?
+  /// Equipamentos disponíveis: "Colete 10 kg", "Minibands"...
+  equipment     String[]
+  injuries      String?
+  /// FC máxima usada para calcular as zonas de frequência cardíaca.
+  maxHeartRate  Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  exercises    Exercise[]
+  templates    WorkoutTemplate[]
+  sessions     TrainingSession[]
+  checkIns     DailyCheckIn[]
+  measurements BodyMeasurement[]
+
+  @@map("users")
+}
+
+enum DominantFoot {
+  RIGHT
+  LEFT
+  BOTH
+}
+
+// ----------------------------------------------------------------------------
+// Catálogo de exercícios
+// ----------------------------------------------------------------------------
+
+model Exercise {
+  id       String           @id @default(cuid())
+  /// null = exercício padrão do app; preenchido = criado pelo atleta.
+  userId   String?
+  user     User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String
+  category ExerciseCategory
+  /// Quais campos a série usa (reps + carga, tempo, altura...).
+  tracking ExerciseTracking @default(REPS_LOAD)
+  /// Se as séries entram no cálculo de volume (reps × kg).
+  countsVolume Boolean      @default(true)
+  notes    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  templateItems TemplateExercise[]
+  sessionItems  SessionExercise[]
+
+  @@unique([userId, name])
+  @@map("exercises")
+}
+
+enum ExerciseCategory {
+  STRENGTH  // força
+  POWER     // potência / pliometria
+  CORE
+  MOBILITY
+  CONDITIONING
+  OTHER
+}
+
+enum ExerciseTracking {
+  REPS_LOAD   // reps + carga (kg)
+  REPS_ONLY   // reps com peso corporal
+  REPS_HEIGHT // reps + altura (cm), ex.: salto na caixa
+  TIME        // segundos, ex.: prancha
+  DISTANCE    // metros
+}
+
+// ----------------------------------------------------------------------------
+// Modelos de treino (Treino A, B, C...) com as metas de cada exercício
+// ----------------------------------------------------------------------------
+
+model WorkoutTemplate {
+  id     String      @id @default(cuid())
+  userId String
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name   String
+  kind   SessionKind @default(GYM)
+  notes  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  exercises TemplateExercise[]
+  sessions  TrainingSession[]
+
+  @@unique([userId, name])
+  @@map("workout_templates")
+}
+
+model TemplateExercise {
+  id         String          @id @default(cuid())
+  templateId String
+  template   WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exerciseId String
+  exercise   Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  order      Int
+
+  targetSets    Int?
+  targetRepsMin Int?
+  targetRepsMax Int?
+  targetRir     Int?
+  targetSeconds Int?
+  restSeconds   Int?
+  notes         String?
+
+  @@unique([templateId, order])
+  @@map("template_exercises")
+}
+
+// ----------------------------------------------------------------------------
+// Sessões (planejadas e realizadas), exercícios e séries
+// ----------------------------------------------------------------------------
+
+model TrainingSession {
+  id     String        @id @default(cuid())
+  userId String
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateId String?
+  template   WorkoutTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  kind   SessionKind
+  status SessionStatus @default(PLANNED)
+  title  String
+  /// Dia/hora da sessão (planejada ou realizada).
+  date   DateTime
+
+  /// Duração em minutos e esforço percebido (RPE 1–10).
+  /// Carga da sessão = durationMin × rpe (calculada, não armazenada).
+  durationMin Int?
+  rpe         Int?
+  /// Equipamento extra usado: "Colete 10 kg", "Minibands"...
+  equipment   String[]
+  notes       String?
+
+  /// Link para a atividade no Strava. Só o ID: os dados (distância, sprints,
+  /// FC) são buscados na API do Strava quando necessário.
+  stravaActivityId String? @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  exercises SessionExercise[]
+
+  @@index([userId, date])
+  @@map("training_sessions")
+}
+
+enum SessionKind {
+  GYM       // academia
+  FOOTBALL  // futebol (jogo ou treino de campo)
+  CARDIO
+  RECOVERY  // descanso ativo
+  OTHER
+}
+
+enum SessionStatus {
+  PLANNED
+  COMPLETED
+  SKIPPED
+}
+
+model SessionExercise {
+  id         String          @id @default(cuid())
+  sessionId  String
+  session    TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exerciseId String
+  exercise   Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  order      Int
+  notes      String?
+
+  sets ExerciseSet[]
+
+  @@unique([sessionId, order])
+  @@index([exerciseId])
+  @@map("session_exercises")
+}
+
+model ExerciseSet {
+  id                String          @id @default(cuid())
+  sessionExerciseId String
+  sessionExercise   SessionExercise @relation(fields: [sessionExerciseId], references: [id], onDelete: Cascade)
+  order             Int
+
+  reps        Int?
+  /// Carga em kg (para barra fixa: carga extra além do peso corporal).
+  loadKg      Float?
+  durationSec Int?
+  distanceM   Float?
+  heightCm    Float?
+  side        BodySide?
+  /// Repetições em reserva e esforço percebido da série.
+  rir         Int?
+  rpe         Float?
+  isWarmup    Boolean   @default(false)
+
+  @@unique([sessionExerciseId, order])
+  @@map("exercise_sets")
+}
+
+enum BodySide {
+  LEFT
+  RIGHT
+  BOTH
+}
+
+// ----------------------------------------------------------------------------
+// Check-in diário e medidas corporais
+// ----------------------------------------------------------------------------
+
+model DailyCheckIn {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date   DateTime @db.Date
+
+  /// Peso em jejum (kg).
+  weightKg      Float?
+  sleepMinutes  Int?
+  /// 1–5
+  sleepQuality  Int?
+  /// Dor muscular 0–10
+  soreness      Int?
+  /// Disposição 1–5
+  energy        Int?
+  proteinGrams  Int?
+  /// Digitados pelo atleta (ex.: lidos no Apple Watch).
+  hrvMs         Int?
+  restingHr     Int?
+  notes         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@map("daily_check_ins")
+}
+
+model BodyMeasurement {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date   DateTime @db.Date
+
+  weightKg   Float?
+  armCm      Float?
+  chestCm    Float?
+  waistCm    Float?
+  thighCm    Float?
+  calfCm     Float?
+  bodyFatPct Float?
+  notes      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@map("body_measurements")
+}
