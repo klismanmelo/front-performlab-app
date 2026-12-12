@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PerformLab
 
-## Getting Started
+Gerenciamento de performance para academia + futebol. Next.js 16, React 19,
+Tailwind 4, Prisma ORM 7 e PostgreSQL.
 
-First, run the development server:
+## Rodando localmente
 
 ```bash
+cp .env.example .env   # só na primeira vez
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+O `npm run dev` faz, nesta ordem (script `predev`):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. sobe o Postgres local do Prisma (`prisma dev`, instância `performlab`, porta 51214) em segundo plano;
+2. aplica as migrações pendentes (`prisma migrate deploy`);
+3. gera o Prisma Client em `generated/prisma`;
+4. inicia o Next em http://localhost:3000.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+O banco continua rodando em segundo plano depois que você para o Next.
+Para desligar: `npm run db:stop`. Para checar a conexão: http://localhost:3000/api/health.
 
-## Learn More
+## Banco de dados
 
-To learn more about Next.js, take a look at the following resources:
+| Script | O que faz |
+| --- | --- |
+| `npm run db:start` | Sobe o Postgres local |
+| `npm run db:stop` | Para o Postgres local |
+| `npm run db:migrate -- --name <nome>` | Cria uma migração depois de mudar `prisma/schema.prisma` |
+| `npm run db:seed` | Insere o catálogo de exercícios e um atleta local |
+| `npm run db:studio` | Abre o Prisma Studio para ver os dados |
+| `npm run db:reset` | Apaga e recria o banco local (perde os dados) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+O Prisma 7 não gera o client nem roda o seed sozinho depois de `migrate dev`:
+o `npm run dev` gera o client, e o seed é manual.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Organização
 
-## Deploy on Vercel
+- `prisma/schema.prisma`: modelos.
+- `lib/db.ts`: cliente Prisma (com o adapter `@prisma/adapter-pg`). Só os serviços importam.
+- `lib/services/*`: regras de negócio e consultas.
+- `app/api/*`: rotas HTTP que chamam os serviços.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Dados do Strava
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+A política da API do Strava não permite guardar dados das atividades por mais
+de 7 dias. O banco guarda só o que o atleta digita (treinos, séries, cargas,
+RPE, check-ins, medidas) e o ID da atividade/atleta no Strava; distância,
+sprints e FC são buscados na API quando necessário.
