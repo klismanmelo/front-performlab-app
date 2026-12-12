@@ -18,6 +18,7 @@
     --color-chart-5: var(--chart-5);
     --color-success: var(--success);
     --color-football: var(--football);
+    --color-strava: var(--strava);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
     --color-chart-2: var(--chart-2);
@@ -71,6 +72,8 @@
     --ring: oklch(0.91 0.2 122 / 60%);
     --success: oklch(0.91 0.2 122);
     --football: oklch(0.66 0.17 258);
+    /* Laranja do Strava, para marcar números que vêm de lá. */
+    --strava: #fc5200;
     --chart-1: oklch(0.91 0.2 122);
     --chart-2: oklch(0.66 0.17 258);
     --chart-3: oklch(0.76 0.15 62);

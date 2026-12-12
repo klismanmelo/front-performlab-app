@@ -134,7 +134,7 @@ async function accessToken() {
   return data.access_token
 }
 
-async function stravaFetch<T>(path: string, init: { method?: "GET" | "PUT"; body?: unknown } = {}): Promise<T> {
+export async function stravaFetch<T>(path: string, init: { method?: "GET" | "PUT"; body?: unknown } = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     method: init.method ?? "GET",
     headers: {

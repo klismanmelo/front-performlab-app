@@ -71,6 +71,20 @@ model StravaToken {
   @@map("strava_tokens")
 }
 
+/// Cache dos dados do Strava (lista de atividades e números de cada uma).
+/// A política da API permite guardar por no máximo 7 dias: linhas mais velhas
+/// que isso são apagadas a cada leitura, e o dado é buscado de novo.
+model StravaCache {
+  /// "activity:<id>" ou "list:<de>:<até>".
+  key       String   @id
+  userId    String
+  data      Json
+  fetchedAt DateTime @default(now())
+
+  @@index([fetchedAt])
+  @@map("strava_cache")
+}
+
 enum DominantFoot {
   RIGHT
   LEFT

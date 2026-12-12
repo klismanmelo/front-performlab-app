@@ -53,7 +53,7 @@ export function bestOneRepMaxByExercise(s: SessionWithSets) {
 
 /** Resumo de uma linha para a lista de sessões. */
 export function sessionHighlight(s: SessionWithSets) {
-  if (s.kind === "FOOTBALL") return s.notes?.split("\n")[0] || "Distância e sprints chegam com o Strava"
+  if (s.kind === "FOOTBALL") return s.notes?.split("\n")[0] || (s.stravaActivityId ? "Jogo" : "Ligue ao Strava para ver distância e sprints")
   let top: { name: string; sets: number; reps: number; load: number } | null = null
   for (const item of s.exercises) {
     for (const set of item.sets) {
