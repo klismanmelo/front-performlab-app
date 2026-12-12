@@ -15,8 +15,6 @@ const fields = [
   { id: "soreness", label: "Dor muscular (0–10)", placeholder: "2", inputMode: "numeric" },
   { id: "energy", label: "Disposição (1–5)", placeholder: "4", inputMode: "numeric" },
   { id: "proteinGrams", label: "Proteína ontem (g)", placeholder: "160", inputMode: "numeric" },
-  { id: "hrvMs", label: "HRV (ms, opcional)", placeholder: "58", inputMode: "numeric" },
-  { id: "restingHr", label: "FC repouso (opcional)", placeholder: "54", inputMode: "numeric" },
 ] as const
 
 type FieldId = (typeof fields)[number]["id"]
@@ -26,8 +24,6 @@ export type CheckInValues = {
   soreness: number | null
   energy: number | null
   proteinGrams: number | null
-  hrvMs: number | null
-  restingHr: number | null
 }
 
 const toText = (v: number | null) => (v === null ? "" : formatNumber(v, 1))
@@ -40,8 +36,6 @@ export function CheckInForm({ today }: { today: CheckInValues | null }) {
     soreness: toText(today?.soreness ?? null),
     energy: toText(today?.energy ?? null),
     proteinGrams: toText(today?.proteinGrams ?? null),
-    hrvMs: toText(today?.hrvMs ?? null),
-    restingHr: toText(today?.restingHr ?? null),
   })
 
   const int = (v: string) => {
@@ -59,8 +53,6 @@ export function CheckInForm({ today }: { today: CheckInValues | null }) {
           soreness: int(values.soreness),
           energy: int(values.energy),
           proteinGrams: int(values.proteinGrams),
-          hrvMs: int(values.hrvMs),
-          restingHr: int(values.restingHr),
         },
       })
       toast.add({ title: "Check-in salvo", description: "A prontidão do Painel foi atualizada.", type: "success" })
@@ -92,8 +84,8 @@ export function CheckInForm({ today }: { today: CheckInValues | null }) {
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        {today ? "Você já fez o check-in hoje: salvar de novo atualiza." : "Um check-in por dia."} O sono vem
-        sozinho do Apple Health. HRV e FC de repouso só precisam ser digitados se não vierem do Watch.
+        {today ? "Você já fez o check-in hoje: salvar de novo atualiza." : "Um check-in por dia."} Sono, VFC e
+        FC de repouso vêm sozinhos do Apple Health.
       </p>
       <Button type="submit" size="lg" className="h-12 text-base font-semibold" disabled={saving}>
         {saving ? "Salvando…" : today ? "Atualizar check-in" : "Salvar check-in"}

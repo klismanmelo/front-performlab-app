@@ -6,7 +6,7 @@ import { formatNumber, formatSleep } from "@/lib/format"
 /**
  * Prontidão e alertas de recuperação a partir do Apple Health (sono, VFC e FC
  * de repouso comparados às médias de 7 e 28 dias do próprio atleta) somados
- * ao check-in do dia (disposição e dor muscular). O sono vem só do Apple Health.
+ * ao check-in do dia (disposição e dor muscular). Sono, VFC e FC de repouso vêm só do Apple Health.
  */
 
 /** Uma noite com menos que isso, ou eficiência abaixo de POOR_EFFICIENCY, é "ruim". */
@@ -36,7 +36,7 @@ type HealthRow = Pick<
   | "updatedAt"
 >
 
-type CheckInRow = Pick<DailyCheckIn, "soreness" | "energy" | "hrvMs" | "restingHr">
+type CheckInRow = Pick<DailyCheckIn, "soreness" | "energy">
 
 export type Baseline = { mean: number; sd: number; n: number } | null
 
@@ -84,8 +84,7 @@ export function computeRecovery(rows: HealthRow[], checkIn: CheckInRow | null, t
   const details: string[] = []
 
   /* VFC: desvio de hoje em relação ao normal de 28 dias */
-  // O Apple Health tem prioridade; sem ele vale o que foi digitado no check-in.
-  const hrv = todayRow?.hrvMs ?? checkIn?.hrvMs ?? null
+  const hrv = todayRow?.hrvMs ?? null
   if (hrv !== null) {
     if (hrv28 && hrv28.n >= MIN_BASELINE_DAYS) {
       const sd = Math.max(hrv28.sd, hrv28.mean * 0.05)
@@ -96,7 +95,7 @@ export function computeRecovery(rows: HealthRow[], checkIn: CheckInRow | null, t
   }
 
   /* FC de repouso: bpm acima/abaixo do normal de 28 dias */
-  const rhr = todayRow?.restingHr ?? checkIn?.restingHr ?? null
+  const rhr = todayRow?.restingHr ?? null
   const rhrDelta = rhr !== null && rhr28 && rhr28.n >= MIN_BASELINE_DAYS ? rhr - rhr28.mean : null
   if (rhr !== null) {
     if (rhrDelta !== null) {
