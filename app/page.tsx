@@ -1,69 +1,212 @@
-import Image from "next/image";
+import Link from "next/link"
+import { CheckIcon, ChevronRightIcon, PlayIcon } from "lucide-react"
 
-export default function Home() {
+import { PageHeader } from "@/components/app/page-header"
+import { StatCard } from "@/components/app/stat-card"
+import { ReadinessRing } from "@/components/painel/readiness-ring"
+import { WeeklyLoadChart } from "@/components/painel/weekly-load-chart"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Progress } from "@/components/ui/progress"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  dashboardStats,
+  loadRatio,
+  readiness,
+  recentSessions,
+  today,
+  weekPlan,
+  weekSessions,
+} from "@/lib/mock-data"
+import { cn } from "@/lib/utils"
+
+export default function PainelPage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <>
+      <PageHeader
+        eyebrow={`${today.dateLabel} · ${today.weekLabel}`}
+        title={today.greeting}
+        actions={
+          <>
+            <Badge variant="outline" className="hidden border-dashed text-muted-foreground md:inline-flex">
+              Dados ilustrativos
+            </Badge>
+            <Button
+              size="lg"
+              className="h-11 w-full px-5 text-base font-semibold md:w-auto"
+              nativeButton={false}
+              render={<Link href="/treino" />}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              <PlayIcon className="fill-current" />
+              Iniciar treino
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-[2fr_1fr_1fr]">
+        <Card className="lg:row-span-1">
+          <CardContent className="flex items-center gap-5">
+            <ReadinessRing score={readiness.score} />
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                Prontidão de hoje
+              </p>
+              <p className="mt-1 font-heading text-xl font-bold leading-tight md:text-2xl">
+                {readiness.headline}
+              </p>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {readiness.details.join(" · ")}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:contents">
+          <Card size="sm">
+            <CardContent className="flex flex-col gap-1">
+              <p className="text-xs text-muted-foreground md:text-sm">Carga aguda : crônica</p>
+              <p className="font-heading text-3xl font-bold tabular-nums md:text-4xl">{loadRatio.value}</p>
+              <p className="text-xs text-success md:text-sm">{loadRatio.zone}</p>
+            </CardContent>
+          </Card>
+          <Card size="sm">
+            <CardContent className="flex flex-col gap-2">
+              <p className="text-xs text-muted-foreground md:text-sm">Sessões na semana</p>
+              <p className="font-heading text-3xl font-bold tabular-nums md:text-4xl">
+                {weekSessions.done}
+                <span className="text-lg font-medium text-muted-foreground"> / {weekSessions.planned}</span>
+              </p>
+              <Progress
+                value={(weekSessions.done / weekSessions.planned) * 100}
+                aria-label="Sessões feitas na semana"
+                className="[&_[data-slot=progress-track]]:h-1.5"
+              />
+            </CardContent>
+          </Card>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 lg:grid-cols-4">
+        {dashboardStats.map((stat) => (
+          <StatCard key={stat.label} {...stat} />
+        ))}
+      </div>
+
+      <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">Carga semanal</CardTitle>
+            <CardDescription>Últimas 8 semanas</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <WeeklyLoadChart />
+            <p className="mt-2 text-xs text-muted-foreground">
+              Carga = duração (min) × esforço percebido (RPE 1–10).
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">Esta semana</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col gap-1.5">
+              {weekPlan.map((d) => (
+                <li
+                  key={d.day}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
+                    d.done && "bg-muted/50",
+                    d.today && "ring-1 ring-primary"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "w-8 shrink-0 text-muted-foreground",
+                      d.today && "font-semibold text-primary"
+                    )}
+                  >
+                    {d.day}
+                  </span>
+                  <span className={cn("flex-1 truncate", !d.done && !d.today && "text-muted-foreground", d.today && "font-semibold")}>
+                    {d.title}
+                  </span>
+                  {d.done && <CheckIcon className="size-4 text-primary" />}
+                  {d.today && <span className="text-xs text-primary">Hoje</span>}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="mt-3 md:mt-4">
+        <CardHeader>
+          <CardTitle className="text-lg font-bold">Últimas sessões</CardTitle>
+          <CardAction>
+            <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link href="/evolucao" />}>
+              Ver histórico
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          {/* Mobile: lista */}
+          <ul className="flex flex-col divide-y md:hidden">
+            {recentSessions.map((s) => (
+              <li key={s.date} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <span
+                  className={cn(
+                    "h-10 w-1 shrink-0 rounded-full",
+                    s.kind === "academia" ? "bg-primary" : "bg-football"
+                  )}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{s.title}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {s.date} · {s.durationMin} min · RPE {s.rpe}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{s.highlight}</p>
+                </div>
+                <ChevronRightIcon className="size-4 text-muted-foreground" />
+              </li>
+            ))}
+          </ul>
+
+          {/* Desktop: tabela */}
+          <Table className="hidden md:table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Data</TableHead>
+                <TableHead>Sessão</TableHead>
+                <TableHead>Duração</TableHead>
+                <TableHead>RPE</TableHead>
+                <TableHead>Destaque</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {recentSessions.map((s) => (
+                <TableRow key={s.date}>
+                  <TableCell className="text-muted-foreground">{s.date}</TableCell>
+                  <TableCell className="font-medium">{s.title}</TableCell>
+                  <TableCell>{s.durationMin} min</TableCell>
+                  <TableCell>{s.rpe}</TableCell>
+                  <TableCell className="text-muted-foreground">{s.highlight}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </>
+  )
 }
