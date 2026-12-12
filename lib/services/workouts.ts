@@ -268,6 +268,8 @@ export const sessionLogSchema = z.object({
   title: z.string().trim().min(1).max(120),
   /** Instante em que terminou; padrão: agora. */
   date: z.iso.datetime().optional(),
+  /** Quando apertou "Iniciar treino"; é o que liga a sessão ao Strava. */
+  startedAt: z.iso.datetime().nullable().optional(),
   durationMin: z.number().int().min(1).max(600).nullable(),
   rpe: z.number().int().min(1).max(10).nullable(),
   energy: z.number().int().min(1).max(5).nullable().optional(),
@@ -301,6 +303,7 @@ export async function logSession(input: SessionLogInput) {
     status: "COMPLETED" as const,
     title: input.title,
     date: input.date ? new Date(input.date) : new Date(),
+    startedAt: input.startedAt ? new Date(input.startedAt) : null,
     durationMin: input.durationMin,
     rpe: input.rpe,
     energy: input.energy ?? null,
@@ -308,6 +311,8 @@ export async function logSession(input: SessionLogInput) {
     equipment: input.equipment,
     notes: input.notes ?? null,
     stravaActivityId: input.stravaActivityId ?? null,
+    stravaLinkMethod: input.stravaActivityId ? ("MANUAL" as const) : null,
+    stravaLinkedAt: input.stravaActivityId ? new Date() : null,
   }
 
   if (input.plannedSessionId) {

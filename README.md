@@ -59,9 +59,59 @@ Todas as rotas respondem JSON; erros vêm como `{ error, issues? }`.
 | `/api/exercises/:id` | GET | Exercício pronto para a tela de registro |
 | `/api/templates` | GET | Treinos-modelo (A, B, C) |
 | `/api/workouts/today` | GET | Treino planejado de hoje (`?templateId=`) |
-| `/api/sessions` | GET, POST | Histórico e registro de treinos |
+| `/api/sessions` | GET, POST | Histórico e registro de treinos (o POST já tenta ligar ao Strava) |
+| `/api/sessions/:id/strava` | GET, POST, DELETE | Atividades candidatas, vincular (automático ou `{ activityId }`) e desfazer |
+| `/api/strava` | GET, POST, DELETE | Situação da conexão, ligar treinos dos últimos 3 dias, desconectar |
+| `/api/auth/*` | | Rotas do Auth.js (login com o Strava) |
 
-Sem login por enquanto: o app usa um único atleta local (`getCurrentAthlete`).
+## Login com o Strava
+
+O login usa o Auth.js (`next-auth@beta`, v5) com o provedor Strava. Ao entrar,
+o app recebe os tokens OAuth e guarda na tabela `strava_tokens` (o access token
+vale ~6 h e é renovado sozinho; o Strava troca o refresh token a cada renovação).
+O app é de um atleta só: o primeiro login prende o app àquela conta do Strava.
+
+Enquanto `AUTH_SECRET`, `AUTH_STRAVA_ID` e `AUTH_STRAVA_SECRET` não estiverem no
+`.env`, o app abre sem login e a integração fica desligada.
+
+### Criar o app no Strava (uma vez)
+
+1. Abra https://www.strava.com/settings/api e crie o app (precisa da assinatura Strava).
+2. Em **Authorization Callback Domain**, coloque `localhost` (depois do deploy, troque pelo domínio da Vercel).
+3. Copie o **Client ID** e o **Client Secret** para o `.env`:
+
+```bash
+AUTH_STRAVA_ID="12345"
+AUTH_STRAVA_SECRET="..."
+AUTH_SECRET="..."   # gere com: npx auth secret
+```
+
+4. Reinicie o `npm run dev`, abra http://localhost:3000 e entre com o Strava.
+   Na tela de autorização, deixe marcadas as opções de ver atividades privadas e de editar atividades.
+
+A URL de retorno que o Strava chama é `http://localhost:3000/api/auth/callback/strava`.
+
+### Vínculo do treino com a atividade
+
+- **Iniciar treino** grava o horário de início; **Finalizar** grava o fim. Ao salvar, o app procura no
+  Strava uma atividade com início a até 15 min do treino, ou que se sobreponha a pelo menos 50% dele,
+  e de tipo compatível (academia: WeightTraining, Workout...). Só liga sozinho quando há uma única
+  candidata.
+- Como o Watch costuma mandar a atividade para o Strava depois, a tela **Atleta** tem
+  "Ligar treinos dos últimos 3 dias" e, por sessão, "Escolher atividade" para escolher na mão.
+- Depois do vínculo, a descrição da atividade ganha um bloco como este (o texto que já estava lá é mantido):
+
+```
+PerformLab #PL-0142 · Treino C
+Agachamento livre 2x8 72,5kg, 1x6 75kg
+Prancha lateral 2x45s E/D
+RPE 8 · 58 min · carga 464 UA
+```
+
+- O PerformLab guarda só o ID da atividade. Desfazer o vínculo tira o bloco da descrição.
+- O webhook do Strava (vínculo sem apertar nada) precisa de URL pública e entra com o deploy.
+- A URL base da API muda para `https://api-v3.strava.com` em 04/01/2027: basta trocar
+  `STRAVA_API_BASE_URL` no `.env`.
 
 ### Dados do Strava
 

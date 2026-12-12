@@ -5,6 +5,7 @@ import { connection } from "next/server"
 import { CheckInForm } from "@/components/atleta/check-in-form"
 import { MeasurementsForm } from "@/components/atleta/measurements-form"
 import { ProfileDialog } from "@/components/atleta/profile-dialog"
+import { StravaCard } from "@/components/atleta/strava-card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,6 +14,7 @@ import { formatNumber } from "@/lib/format"
 import { getAthleteProfile } from "@/lib/services/athlete"
 import { getCheckIn } from "@/lib/services/check-ins"
 import { listMeasurements, nextMeasurementLabel } from "@/lib/services/measurements"
+import { getStravaStatus, recentSessionLinks } from "@/lib/services/strava"
 
 export const metadata: Metadata = { title: "Atleta" }
 
@@ -36,11 +38,13 @@ export default function AtletaPage() {
 
 async function Atleta() {
   await connection()
-  const [athlete, checkIn, [lastMeasurement], nextMeasurement] = await Promise.all([
+  const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks] = await Promise.all([
     getAthleteProfile(),
     getCheckIn(),
     listMeasurements(1),
     nextMeasurementLabel(),
+    getStravaStatus(),
+    recentSessionLinks(),
   ])
 
   const profile = [
@@ -96,6 +100,19 @@ async function Atleta() {
           </CardHeader>
           <CardContent>
             <MeasurementsForm last={lastMeasurement ?? null} />
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">Strava</CardTitle>
+            <CardDescription>
+              Cada treino é ligado à atividade do Strava pelo horário; o código da sessão e as cargas vão para a
+              descrição. Só o ID da atividade fica guardado aqui.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StravaCard status={strava} sessions={sessionLinks} />
           </CardContent>
         </Card>
 

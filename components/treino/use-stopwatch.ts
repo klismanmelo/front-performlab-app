@@ -8,6 +8,8 @@ import { useEffect, useState } from "react"
  */
 export function useStopwatch() {
   const [startedAt, setStartedAt] = useState<number | null>(null)
+  /** Primeira vez que o cronômetro foi iniciado (início do treino). */
+  const [firstStartedAt, setFirstStartedAt] = useState<number | null>(null)
   const [accumulated, setAccumulated] = useState(0)
   const [now, setNow] = useState(() => Date.now())
 
@@ -30,11 +32,13 @@ export function useStopwatch() {
   return {
     running,
     seconds,
+    firstStartedAt,
     label,
     start: () => {
       const t = Date.now()
       setNow(t)
       setStartedAt(t)
+      setFirstStartedAt((first) => first ?? t)
     },
     pause: () => {
       if (startedAt === null) return
@@ -44,6 +48,7 @@ export function useStopwatch() {
     reset: () => {
       setStartedAt(null)
       setAccumulated(0)
+      setFirstStartedAt(null)
     },
   }
 }
