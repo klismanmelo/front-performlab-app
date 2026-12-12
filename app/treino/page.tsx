@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/app/page-header"
 import { WorkoutLogger } from "@/components/treino/workout-logger"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getWorkoutForLogger, listExercises, listTemplates } from "@/lib/services/workouts"
+import { getFreeWorkout, getWorkoutForLogger, listExercises, listTemplates } from "@/lib/services/workouts"
 
 export const metadata: Metadata = { title: "Registrar treino" }
 
@@ -23,9 +23,10 @@ async function Treino({ searchParams }: Pick<PageProps<"/treino">, "searchParams
   const params = await searchParams
   const templateId = typeof params.templateId === "string" ? params.templateId : undefined
   const choosing = params.trocar === "1"
+  const free = params.livre === "1"
 
   const [workout, templates, catalog] = await Promise.all([
-    choosing ? null : getWorkoutForLogger(templateId),
+    free ? getFreeWorkout() : choosing ? null : getWorkoutForLogger(templateId),
     listTemplates(),
     listExercises(),
   ])
@@ -34,7 +35,7 @@ async function Treino({ searchParams }: Pick<PageProps<"/treino">, "searchParams
 
   return (
     <WorkoutLogger
-      key={`${workout.templateId}-${workout.plannedSessionId}`}
+      key={`${workout.free ? "livre" : workout.templateId}-${workout.plannedSessionId}`}
       workout={workout}
       catalog={catalog.map(({ id, name }) => ({ id, name }))}
     />
@@ -45,6 +46,19 @@ function TemplatePicker({ templates }: { templates: Awaited<ReturnType<typeof li
   return (
     <>
       <PageHeader eyebrow="Registrar treino" title="Qual treino hoje?" />
+      <Link href="/treino?livre=1" className="group mb-3 block">
+        <Card className="border-dashed transition-colors group-hover:bg-muted/40">
+          <CardContent className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-heading text-lg font-bold">Treino personalizado</p>
+              <p className="text-sm text-muted-foreground">
+                Monte o seu (funcional, musculação…): exercícios por reps ou tempo. Dá para salvar e repetir
+              </p>
+            </div>
+            <ChevronRightIcon className="size-5 text-muted-foreground" />
+          </CardContent>
+        </Card>
+      </Link>
       {templates.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Nenhum modelo de treino cadastrado. Rode <code>npm run db:seed</code> para criar os treinos A, B e C.
