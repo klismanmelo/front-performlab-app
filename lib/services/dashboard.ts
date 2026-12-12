@@ -49,9 +49,9 @@ export async function getDashboard() {
     }),
     healthBetween(athlete.id, addDays(today, -35), today),
     prisma.healthWorkout.findMany({
-      where: { userId: athlete.id, start: { gte: startOfDayInstant(thisWeek), lt: weekEnd } },
+      where: { userId: athlete.id, start: { gte: from, lt: weekEnd } },
       orderBy: { start: "asc" },
-      select: { name: true, sportType: true, start: true, end: true, distanceKm: true },
+      select: { name: true, sportType: true, start: true, end: true, distanceKm: true, durationSec: true, avgHr: true },
     }),
   ])
 
@@ -59,6 +59,21 @@ export async function getDashboard() {
 
   const keyOf = (d: Date) => dayKey(d)
   const completed = sessions.filter((s) => s.status === "COMPLETED")
+
+  /*
+   * Treinos do Apple Watch (Saúde) que não são uma sessão registrada no app.
+   * Entram na carga como "sessões" com carga estimada pela FC (sem RPE).
+   */
+  const maxHr = athleteMaxHr(athlete)
+  const importedLoads = weekWorkouts
+    .filter((w) => !isLogged(w, completed.filter((s) => keyOf(s.date) === keyOf(w.start))))
+    .map((w) => ({
+      date: w.start,
+      kind: w.sportType === "Soccer" ? ("FOOTBALL" as const) : ("OTHER" as const),
+      durationMin: Math.round(w.durationSec / 60),
+      rpe: estimateRpe(w.avgHr, maxHr),
+    }))
+  const loadItems = [...completed, ...importedLoads]
   const inRange = (s: { date: Date }, fromKey: string, toKey: string) => {
     const k = keyOf(s.date)
     return k >= fromKey && k < toKey
@@ -80,18 +95,20 @@ export async function getDashboard() {
   }
 
   /* Carga aguda (7 dias) : crônica (média semanal de 28 dias) */
-  const acute = completed.filter((s) => inRange(s, addDays(today, -6), tomorrow)).reduce((a, s) => a + sessionLoad(s), 0)
+  const acute = loadItems.filter((s) => inRange(s, addDays(today, -6), tomorrow)).reduce((a, s) => a + sessionLoad(s), 0)
   const chronic =
-    completed.filter((s) => inRange(s, addDays(today, -27), tomorrow)).reduce((a, s) => a + sessionLoad(s), 0) / 4
+    loadItems.filter((s) => inRange(s, addDays(today, -27), tomorrow)).reduce((a, s) => a + sessionLoad(s), 0) / 4
   const ratio = chronic > 0 ? acute / chronic : null
   // A relação só faz sentido com ~4 semanas de histórico.
-  const firstLoaded = completed.find((s) => sessionLoad(s) > 0)
+  const firstLoaded = loadItems
+    .filter((s) => sessionLoad(s) > 0)
+    .sort((a, b) => a.date.getTime() - b.date.getTime())[0]
   const calibrating = !firstLoaded || dayKey(firstLoaded.date) > addDays(today, -21)
   const loadRatio = {
     value: ratio === null ? "—" : formatNumber(ratio, 2),
     zone:
       ratio === null
-        ? "Registre treinos com duração e RPE"
+        ? "Registre treinos ou importe do Apple Health"
         : calibrating
           ? "Calibrando: precisa de ~4 semanas de treinos"
           : ratio < 0.8
@@ -107,7 +124,7 @@ export async function getDashboard() {
   /* Esta semana: o que foi feito em cada dia, planejado ou não */
   const week = sessions.filter((s) => inRange(s, thisWeek, addDays(thisWeek, 7)))
   const weekPlan = Array.from({ length: 7 }, (_, i) =>
-    weekDay(addDays(thisWeek, i), today, week, weekWorkouts)
+    weekDay(addDays(thisWeek, i), today, week, weekWorkouts.filter((w) => keyOf(w.start) >= thisWeek))
   )
   // Um dia conta como feito quando teve treino, mesmo que diferente do plano.
   const weekSessions = {
@@ -121,7 +138,11 @@ export async function getDashboard() {
   const volume = last7.filter((s) => s.kind === "GYM").reduce((a, s) => a + sessionVolume(s), 0)
   const prevVolume = prev7.filter((s) => s.kind === "GYM").reduce((a, s) => a + sessionVolume(s), 0)
   const volumeChange = prevVolume ? ((volume - prevVolume) / prevVolume) * 100 : null
-  const games = last7.filter((s) => s.kind === "FOOTBALL")
+  // Jogos: registrados no app + futebol gravado no Watch que não é um deles.
+  const games = [
+    ...last7.filter((s) => s.kind === "FOOTBALL"),
+    ...importedLoads.filter((s) => s.kind === "FOOTBALL" && inRange(s, addDays(today, -6), tomorrow)),
+  ]
 
   const latestWeight = weights[0]
   const weightFourWeeksAgo = weights.find(
@@ -171,7 +192,7 @@ export async function getDashboard() {
   /* Gráfico de carga semanal */
   const weeklyLoad = Array.from({ length: WEEKS_OF_LOAD }, (_, i) => {
     const start = addDays(firstWeek, i * 7)
-    const items = completed.filter((s) => inRange(s, start, addDays(start, 7)))
+    const items = loadItems.filter((s) => inRange(s, start, addDays(start, 7)))
     return {
       week: i === WEEKS_OF_LOAD - 1 ? "Atual" : `S-${WEEKS_OF_LOAD - 1 - i}`,
       academia: items.filter((s) => s.kind !== "FOOTBALL").reduce((a, s) => a + sessionLoad(s), 0),
@@ -224,6 +245,33 @@ type WeekSession = {
 }
 type WeekWorkout = { name: string; sportType: string; start: Date; end: Date; distanceKm: number | null }
 
+/** FC máxima do perfil, ou 220 − idade, ou 190. */
+function athleteMaxHr(a: { maxHeartRate: number | null; birthDate: Date | null }) {
+  if (a.maxHeartRate) return a.maxHeartRate
+  if (a.birthDate) {
+    const age = (Date.now() - a.birthDate.getTime()) / (365.25 * 24 * 3600_000)
+    if (age > 10 && age < 90) return Math.round(220 - age)
+  }
+  return 190
+}
+
+/**
+ * RPE estimado pela FC média do treino (% da FC máxima): 50% ≈ 2, 60% ≈ 4,
+ * 70% ≈ 6, 80% ≈ 8, 90%+ ≈ 10. Sem FC, assume 5 (moderado).
+ */
+function estimateRpe(avgHr: number | null, maxHr: number) {
+  if (!avgHr) return 5
+  const rpe = Math.round((avgHr / maxHr - 0.5) * 20 + 2)
+  return Math.min(10, Math.max(1, rpe))
+}
+
+/** True quando o treino do Watch já é uma das sessões registradas no dia. */
+function isLogged(w: WeekWorkout, sameDayCompleted: WeekSession[]) {
+  const kind = workoutKind[w.sportType]
+  if (kind && sameDayCompleted.some((s) => s.kind === kind)) return true
+  return sameDayCompleted.some((s) => overlapsTimed(s, w))
+}
+
 const workoutLabels: Record<string, string> = {
   Run: "Corrida",
   TrailRun: "Corrida",
@@ -250,7 +298,7 @@ const workoutKind: Record<string, string> = {
 }
 
 function workoutLabel(w: WeekWorkout) {
-  const label = workoutLabels[w.sportType] ?? w.name
+  const label = /funcional|functional/i.test(w.name) ? "Funcional" : (workoutLabels[w.sportType] ?? w.name)
   return w.distanceKm && w.distanceKm >= 0.5 ? `${label} ${formatNumber(w.distanceKm, 1)} km` : label
 }
 
@@ -275,13 +323,7 @@ function weekDay(key: string, today: string, week: WeekSession[], workouts: Week
 
   // Treinos do Saúde que não são uma sessão já registrada (mesmo horário, ou
   // musculação do Watch no dia em que a musculação foi anotada à mão).
-  const imported = workouts
-    .filter((w) => dayKey(w.start) === key)
-    .filter((w) => {
-      const kind = workoutKind[w.sportType]
-      if (kind && completed.some((s) => s.kind === kind)) return false
-      return !completed.some((s) => overlapsTimed(s, w))
-    })
+  const imported = workouts.filter((w) => dayKey(w.start) === key && !isLogged(w, completed))
   // Planejado cumprido por um treino do Watch do mesmo tipo: fica o nome do plano.
   const used = new Set<WeekWorkout>()
   const fulfilled = planned.filter((p) => {

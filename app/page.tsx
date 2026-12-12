@@ -141,7 +141,7 @@ async function Painel() {
           <CardContent>
             <WeeklyLoadChart data={weeklyLoad} />
             <p className="mt-2 text-xs text-muted-foreground">
-              Carga = duração (min) × esforço percebido (RPE 1–10).
+              Carga = duração (min) × esforço percebido (RPE 1–10). Nos treinos do Apple Watch sem registro no app, o RPE é estimado pela FC média.
             </p>
           </CardContent>
         </Card>
