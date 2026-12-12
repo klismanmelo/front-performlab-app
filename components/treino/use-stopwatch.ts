@@ -2,16 +2,25 @@
 
 import { useEffect, useState } from "react"
 
+/**
+ * Cronômetro baseado no relógio (não em ticks), para não atrasar quando o
+ * iPhone deixa a aba em segundo plano.
+ */
 export function useStopwatch() {
-  const [running, setRunning] = useState(false)
-  const [seconds, setSeconds] = useState(0)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [accumulated, setAccumulated] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+
+  const running = startedAt !== null
 
   useEffect(() => {
     if (!running) return
-    const id = setInterval(() => setSeconds((s) => s + 1), 1000)
+    const id = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(id)
   }, [running])
 
+  const ms = accumulated + (startedAt !== null ? Math.max(0, now - startedAt) : 0)
+  const seconds = Math.floor(ms / 1000)
   const h = Math.floor(seconds / 3600)
   const m = Math.floor((seconds % 3600) / 60)
   const s = seconds % 60
@@ -22,11 +31,19 @@ export function useStopwatch() {
     running,
     seconds,
     label,
-    start: () => setRunning(true),
-    pause: () => setRunning(false),
+    start: () => {
+      const t = Date.now()
+      setNow(t)
+      setStartedAt(t)
+    },
+    pause: () => {
+      if (startedAt === null) return
+      setAccumulated((a) => a + (Date.now() - startedAt))
+      setStartedAt(null)
+    },
     reset: () => {
-      setRunning(false)
-      setSeconds(0)
+      setStartedAt(null)
+      setAccumulated(0)
     },
   }
 }

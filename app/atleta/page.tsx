@@ -1,22 +1,53 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { PlusIcon } from "lucide-react"
+import { connection } from "next/server"
 
 import { CheckInForm } from "@/components/atleta/check-in-form"
 import { MeasurementsForm } from "@/components/atleta/measurements-form"
+import { ProfileDialog } from "@/components/atleta/profile-dialog"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { athlete, heartRateZones, nextMeasurement } from "@/lib/mock-data"
+import { Skeleton } from "@/components/ui/skeleton"
+import { formatNumber } from "@/lib/format"
+import { getAthleteProfile } from "@/lib/services/athlete"
+import { getCheckIn } from "@/lib/services/check-ins"
+import { listMeasurements, nextMeasurementLabel } from "@/lib/services/measurements"
 
 export const metadata: Metadata = { title: "Atleta" }
 
 export default function AtletaPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando perfil">
+          <Skeleton className="h-32" />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Skeleton className="h-96" />
+            <Skeleton className="h-96" />
+          </div>
+        </div>
+      }
+    >
+      <Atleta />
+    </Suspense>
+  )
+}
+
+async function Atleta() {
+  await connection()
+  const [athlete, checkIn, [lastMeasurement], nextMeasurement] = await Promise.all([
+    getAthleteProfile(),
+    getCheckIn(),
+    listMeasurements(1),
+    nextMeasurementLabel(),
+  ])
+
   const profile = [
-    { label: "Idade", value: athlete.age },
-    { label: "Altura", value: `${athlete.heightCm} cm` },
-    { label: "Posição", value: athlete.position },
-    { label: "Pé", value: athlete.foot },
+    { label: "Idade", value: athlete.age ?? "—" },
+    { label: "Altura", value: athlete.heightCm ? `${formatNumber(athlete.heightCm, 0)} cm` : "—" },
+    { label: "Posição", value: athlete.position ?? "—" },
+    { label: "Pé", value: athlete.dominantFootLabel ?? "—" },
   ]
 
   return (
@@ -31,14 +62,16 @@ export default function AtletaPage() {
             </Avatar>
             <div className="min-w-0">
               <h1 className="text-2xl font-bold md:text-3xl">{athlete.name}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">{athlete.bio}</p>
+              <div className="mt-2">
+                <ProfileDialog profile={athlete} />
+              </div>
             </div>
           </div>
           <dl className="grid grid-cols-4 gap-2 md:ml-auto md:w-auto">
             {profile.map((p) => (
               <div key={p.label} className="rounded-lg bg-muted/60 px-3 py-2 md:min-w-20">
                 <dt className="text-[11px] text-muted-foreground">{p.label}</dt>
-                <dd className="font-heading font-bold">{p.value}</dd>
+                <dd className="truncate font-heading font-bold">{p.value}</dd>
               </div>
             ))}
           </dl>
@@ -52,7 +85,7 @@ export default function AtletaPage() {
             <CardDescription>30 segundos ao acordar · alimenta a prontidão</CardDescription>
           </CardHeader>
           <CardContent>
-            <CheckInForm />
+            <CheckInForm today={checkIn} />
           </CardContent>
         </Card>
 
@@ -62,18 +95,22 @@ export default function AtletaPage() {
             <CardDescription>{nextMeasurement}</CardDescription>
           </CardHeader>
           <CardContent>
-            <MeasurementsForm />
+            <MeasurementsForm last={lastMeasurement ?? null} />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle className="text-lg font-bold">Zonas de frequência cardíaca</CardTitle>
-            <CardDescription>Estimadas pela idade · refazer com teste de campo</CardDescription>
+            <CardDescription>
+              {athlete.heartRate.max
+                ? `FC máx. ${athlete.heartRate.max} bpm (${athlete.heartRate.source === "informada" ? "informada" : "estimada pela idade"})`
+                : "Informe a data de nascimento ou a FC máxima no perfil"}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col gap-3">
-              {heartRateZones.map((z) => (
+              {athlete.heartRate.zones.map((z) => (
                 <li key={z.zone} className="grid grid-cols-[2rem_1fr_4.5rem] items-center gap-3 text-sm">
                   <span className="font-heading font-semibold">{z.zone}</span>
                   <div className="flex flex-col gap-1">
@@ -93,6 +130,9 @@ export default function AtletaPage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">
+              {athlete.equipment.length === 0 && (
+                <span className="text-sm text-muted-foreground">Nenhum equipamento cadastrado.</span>
+              )}
               {athlete.equipment.map((item) => (
                 <Badge key={item} variant="secondary" className="h-7 px-3 text-xs">
                   {item}
@@ -101,11 +141,11 @@ export default function AtletaPage() {
             </div>
             <div className="rounded-lg bg-muted/60 p-3">
               <p className="text-xs text-muted-foreground">Lesões e restrições</p>
-              <p className="mt-1 text-sm font-medium">{athlete.injuries}</p>
+              <p className="mt-1 text-sm font-medium whitespace-pre-line">
+                {athlete.injuries ?? "Nenhuma registrada"}
+              </p>
             </div>
-            <Button variant="outline" className="h-11 border-dashed">
-              <PlusIcon /> Registrar dor ou lesão
-            </Button>
+            <p className="text-xs text-muted-foreground">Para registrar dor ou lesão, use “Editar perfil”.</p>
           </CardContent>
         </Card>
       </div>

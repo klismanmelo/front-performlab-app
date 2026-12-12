@@ -1,7 +1,7 @@
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
-import type { StatCard as StatCardData } from "@/lib/mock-data"
+import type { StatCardData } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export function StatCard({

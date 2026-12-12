@@ -1,6 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { CheckIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
@@ -11,38 +13,62 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { equipmentOptions, plannedWorkout, type PlannedExercise } from "@/lib/mock-data"
+import { api, errorMessage } from "@/lib/api-client"
+import { equipmentOptions } from "@/lib/constants"
+import { formatNumber, parseDecimal } from "@/lib/format"
+import type { LoggerExercise, SetField, WorkoutForLogger } from "@/lib/services/workouts"
 import { cn } from "@/lib/utils"
 import { useStopwatch } from "./use-stopwatch"
 
 type SetRow = { a: string; b: string; done: boolean }
-type ExerciseState = Record<string, SetRow[]>
+type ExerciseEntry = LoggerExercise & { key: string; rows: SetRow[] }
 
-const parseNum = (v: string) => Number(v.replace(",", ".")) || 0
-const formatKg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })
+const parseNum = (v: string) => parseDecimal(v) ?? 0
 
-function initialState(): ExerciseState {
-  return Object.fromEntries(
-    plannedWorkout.exercises.map((ex) => [
-      ex.id,
-      ex.sets.map(([a, b]) => ({ a, b, done: false })),
-    ])
-  )
+const sides: Record<string, "LEFT" | "RIGHT" | "BOTH"> = {
+  E: "LEFT",
+  D: "RIGHT",
+  "E/D": "BOTH",
+  ED: "BOTH",
+  "D/E": "BOTH",
 }
 
-export function WorkoutLogger() {
-  const timer = useStopwatch()
-  const [sets, setSets] = useState<ExerciseState>(initialState)
-  const [rpe, setRpe] = useState<number | null>(null)
+/** Converte o texto de um input no valor do campo da série. */
+function fieldValue(field: SetField, text: string) {
+  if (field === "side") return sides[text.trim().toUpperCase()] ?? null
+  const n = parseDecimal(text)
+  if (n === null) return null
+  return field === "reps" || field === "durationSec" ? Math.round(n) : n
+}
 
-  const exercises: PlannedExercise[] = plannedWorkout.exercises
+function toEntry(ex: LoggerExercise, i: number): ExerciseEntry {
+  return { ...ex, key: `${ex.exerciseId}-${i}`, rows: ex.sets.map(([a, b]) => ({ a, b, done: false })) }
+}
+
+export function WorkoutLogger({
+  workout,
+  catalog,
+}: {
+  workout: WorkoutForLogger
+  catalog: { id: string; name: string }[]
+}) {
+  const router = useRouter()
+  const timer = useStopwatch()
+  const [entries, setEntries] = useState<ExerciseEntry[]>(() => workout.exercises.map(toEntry))
+  const [rpe, setRpe] = useState<number | null>(null)
+  const [energy, setEnergy] = useState("")
+  const [soreness, setSoreness] = useState("")
+  const [equipment, setEquipment] = useState(equipmentOptions[0])
+  const [notes, setNotes] = useState("")
+  const [adding, setAdding] = useState("")
+  const [saving, setSaving] = useState(false)
 
   const summary = useMemo(() => {
     let total = 0
     let done = 0
     let volume = 0
-    for (const ex of exercises) {
-      for (const row of sets[ex.id]) {
+    for (const ex of entries) {
+      for (const row of ex.rows) {
         total++
         if (row.done) {
           done++
@@ -51,32 +77,83 @@ export function WorkoutLogger() {
       }
     }
     return { total, done, volume }
-  }, [exercises, sets])
+  }, [entries])
 
-  function updateRow(exId: string, index: number, patch: Partial<SetRow>) {
-    setSets((prev) => ({
-      ...prev,
-      [exId]: prev[exId].map((row, i) => (i === index ? { ...row, ...patch } : row)),
-    }))
+  function updateRow(key: string, index: number, patch: Partial<SetRow>) {
+    setEntries((prev) =>
+      prev.map((ex) =>
+        ex.key === key ? { ...ex, rows: ex.rows.map((row, i) => (i === index ? { ...row, ...patch } : row)) } : ex
+      )
+    )
   }
 
-  function addRow(exId: string) {
-    setSets((prev) => {
-      const last = prev[exId].at(-1) ?? { a: "", b: "", done: false }
-      return { ...prev, [exId]: [...prev[exId], { ...last, done: false }] }
-    })
+  function addRow(key: string) {
+    setEntries((prev) =>
+      prev.map((ex) => {
+        if (ex.key !== key) return ex
+        const last = ex.rows.at(-1) ?? { a: "", b: "", done: false }
+        return { ...ex, rows: [...ex.rows, { ...last, done: false }] }
+      })
+    )
   }
 
-  function finish() {
+  async function addExercise(id: string) {
+    if (!id) return
+    setAdding(id)
+    try {
+      const exercise = await api<LoggerExercise>(`/exercises/${id}`)
+      setEntries((prev) => [...prev, toEntry(exercise, prev.length)])
+    } catch (error) {
+      toast.add({ title: "Não deu para adicionar", description: errorMessage(error), type: "error" })
+    } finally {
+      setAdding("")
+    }
+  }
+
+  async function finish() {
     timer.pause()
-    toast.add({
-      title: "Treino registrado (demonstração)",
-      description: `${summary.done}/${summary.total} séries · ${formatKg(summary.volume)} kg · ${timer.label}${rpe ? ` · RPE ${rpe}` : ""}. Nada foi salvo ainda.`,
-      type: "success",
-    })
+    setSaving(true)
+    try {
+      const exercises = entries.map((ex) => ({
+        exerciseId: ex.exerciseId,
+        sets: ex.rows
+          .filter((row) => row.done)
+          .map((row) => ({
+            [ex.fields[0]]: fieldValue(ex.fields[0], row.a),
+            [ex.fields[1]]: fieldValue(ex.fields[1], row.b),
+          })),
+      }))
+      const minutes = Math.round(timer.seconds / 60)
+      await api("/sessions", {
+        body: {
+          plannedSessionId: workout.plannedSessionId,
+          templateId: workout.templateId,
+          kind: "GYM",
+          title: workout.title,
+          durationMin: minutes > 0 ? minutes : null,
+          rpe,
+          energy: parseDecimal(energy),
+          soreness: parseDecimal(soreness),
+          equipment: equipment === equipmentOptions[0] ? [] : [equipment],
+          notes: notes.trim() || null,
+          exercises,
+        },
+      })
+      toast.add({
+        title: "Treino salvo",
+        description: `${summary.done}/${summary.total} séries · ${formatNumber(summary.volume)} kg · ${timer.label}${rpe ? ` · RPE ${rpe}` : ""}`,
+        type: "success",
+      })
+      router.push("/")
+      router.refresh()
+    } catch (error) {
+      toast.add({ title: "Não foi possível salvar", description: errorMessage(error), type: "error" })
+      setSaving(false)
+    }
   }
 
   const started = timer.running || timer.seconds > 0
+  const plannedWorkout = workout
 
   return (
     <>
@@ -106,7 +183,7 @@ export function WorkoutLogger() {
                     <p className="font-semibold text-foreground tabular-nums">
                       {summary.done}/{summary.total} séries
                     </p>
-                    <p className="tabular-nums">{formatKg(summary.volume)} kg</p>
+                    <p className="tabular-nums">{formatNumber(summary.volume)} kg</p>
                   </div>
                   {timer.running ? (
                     <Button size="lg" variant="secondary" className="h-11 px-4 text-base" onClick={timer.pause}>
@@ -122,19 +199,35 @@ export function WorkoutLogger() {
             </CardContent>
           </Card>
 
-          {exercises.map((ex) => (
+          {entries.map((ex) => (
             <ExerciseCard
-              key={ex.id}
+              key={ex.key}
               exercise={ex}
-              rows={sets[ex.id]}
-              onChange={(i, patch) => updateRow(ex.id, i, patch)}
-              onAdd={() => addRow(ex.id)}
+              rows={ex.rows}
+              onChange={(i, patch) => updateRow(ex.key, i, patch)}
+              onAdd={() => addRow(ex.key)}
             />
           ))}
 
-          <Button variant="outline" className="h-11 border-dashed text-muted-foreground">
-            <PlusIcon /> Adicionar exercício (busca na biblioteca)
-          </Button>
+          <div className="flex flex-col gap-2 rounded-xl border border-dashed p-3">
+            <Label htmlFor="add-exercise" className="flex items-center gap-1.5 text-muted-foreground">
+              <PlusIcon className="size-4" /> Adicionar exercício
+            </Label>
+            <NativeSelect
+              id="add-exercise"
+              value={adding}
+              disabled={!!adding}
+              onChange={(e) => addExercise(e.target.value)}
+              className="w-full [&_select]:h-11 [&_select]:text-base md:[&_select]:text-sm"
+            >
+              <NativeSelectOption value="">Escolha na biblioteca…</NativeSelectOption>
+              {catalog.map((ex) => (
+                <NativeSelectOption key={ex.id} value={ex.id}>
+                  {ex.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
         </div>
 
         {/* Coluna lateral */}
@@ -146,7 +239,7 @@ export function WorkoutLogger() {
             <CardContent className="flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-2">
                 <SummaryTile label="Séries feitas" value={`${summary.done}/${summary.total}`} />
-                <SummaryTile label="Volume" value={`${formatKg(summary.volume)} kg`} />
+                <SummaryTile label="Volume" value={`${formatNumber(summary.volume)} kg`} />
                 <SummaryTile label="FC média" value="— bpm" />
                 <SummaryTile label="Calorias" value="— kcal" />
               </div>
@@ -186,17 +279,35 @@ export function WorkoutLogger() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="energia">Energia (1–5)</Label>
-                  <Input id="energia" inputMode="numeric" defaultValue="4" className="h-11 text-center" />
+                  <Input
+                    id="energia"
+                    inputMode="numeric"
+                    placeholder="4"
+                    value={energy}
+                    onChange={(e) => setEnergy(e.target.value)}
+                    className="h-11 text-center"
+                  />
                 </div>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="dor">Dor muscular (0–10)</Label>
-                  <Input id="dor" inputMode="numeric" defaultValue="2" className="h-11 text-center" />
+                  <Input
+                    id="dor"
+                    inputMode="numeric"
+                    placeholder="2"
+                    value={soreness}
+                    onChange={(e) => setSoreness(e.target.value)}
+                    className="h-11 text-center"
+                  />
                 </div>
               </div>
 
               <div className="flex flex-col gap-2">
                 <Label htmlFor="equipamento">Equipamento</Label>
-                <NativeSelect id="equipamento" className="w-full [&_select]:h-11 [&_select]:text-base md:[&_select]:text-sm">
+                <NativeSelect
+                  id="equipamento"
+                  value={equipment}
+                  onChange={(e) => setEquipment(e.target.value)}
+                  className="w-full [&_select]:h-11 [&_select]:text-base md:[&_select]:text-sm">
                   {equipmentOptions.map((opt) => (
                     <NativeSelectOption key={opt} value={opt}>
                       {opt}
@@ -207,11 +318,19 @@ export function WorkoutLogger() {
 
               <div className="flex flex-col gap-2">
                 <Label htmlFor="notas">Notas</Label>
-                <Textarea id="notas" placeholder="Como se sentiu, dores, ajustes de carga…" />
+                <Textarea
+                  id="notas"
+                  placeholder="Como se sentiu, dores, ajustes de carga…"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
               </div>
 
-              <Button size="lg" className="h-12 text-base font-semibold" onClick={finish}>
-                <CheckIcon /> Finalizar treino
+              <Button size="lg" className="h-12 text-base font-semibold" onClick={finish} disabled={saving}>
+                <CheckIcon /> {saving ? "Salvando…" : "Finalizar treino"}
+              </Button>
+              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/treino?trocar=1" />}>
+                Trocar de treino
               </Button>
             </CardContent>
           </Card>
@@ -236,7 +355,7 @@ function ExerciseCard({
   onChange,
   onAdd,
 }: {
-  exercise: PlannedExercise
+  exercise: ExerciseEntry
   rows: SetRow[]
   onChange: (index: number, patch: Partial<SetRow>) => void
   onAdd: () => void
@@ -274,7 +393,7 @@ function ExerciseCard({
             <Input
               aria-label={`${exercise.columns[1]} série ${i + 1}`}
               value={row.b}
-              inputMode={exercise.columns[1] === "Lado" ? "text" : "decimal"}
+              inputMode={exercise.fields[1] === "side" ? "text" : "decimal"}
               onChange={(e) => onChange(i, { b: e.target.value })}
               className={cn("h-11 text-center tabular-nums", row.done && "border-primary/30 text-primary")}
             />
