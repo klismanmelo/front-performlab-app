@@ -324,6 +324,11 @@ export function WorkoutLogger({
                 </NativeSelectOption>
               ))}
             </NativeSelect>
+            {newName === null && (
+              <Button variant="outline" className="h-11 w-full border-dashed" onClick={() => setNewName("")}>
+                <PlusIcon /> Não está na lista? Criar exercício com outro nome
+              </Button>
+            )}
             {newName !== null && (
               <div className="flex flex-wrap gap-2">
                 <Input
