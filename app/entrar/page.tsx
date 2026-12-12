@@ -12,8 +12,14 @@ const errors: Record<string, string> = {
   other_athlete: "Este PerformLab já está ligado a outra conta do Strava. Desconecte na tela Atleta antes de trocar.",
   athlete_not_allowed: "Esta conta do Strava não tem acesso a este PerformLab.",
   AccessDenied: "O Strava não liberou o acesso. Tente de novo e autorize o PerformLab.",
-  Configuration: "O login com o Strava não está configurado. Confira AUTH_STRAVA_ID, AUTH_STRAVA_SECRET e AUTH_SECRET no .env.",
+  // O Auth.js devolve "Configuration" também quando o Strava recusa o Client
+  // ID/Secret na troca do código pelo token.
+  Configuration:
+    "O Strava recusou o login do app. Confira se AUTH_STRAVA_ID e AUTH_STRAVA_SECRET no .env são o Client ID e o Client Secret de strava.com/settings/api e reinicie o npm run dev.",
 }
+
+const notConfigured =
+  "O login com o Strava não está configurado. Preencha AUTH_STRAVA_ID, AUTH_STRAVA_SECRET e AUTH_SECRET no .env."
 
 export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
   return (
@@ -47,7 +53,7 @@ async function LoginForm({ searchParams }: { searchParams: PageProps<"/entrar">[
   return (
     <>
       {!stravaLoginEnabled() && (
-        <p className="rounded-lg bg-muted/60 p-3 text-sm">{errors.Configuration}</p>
+        <p className="rounded-lg bg-muted/60 p-3 text-sm">{notConfigured}</p>
       )}
       {error && (
         <p role="alert" className="rounded-lg bg-destructive/15 p-3 text-sm text-destructive">
