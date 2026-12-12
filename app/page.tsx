@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { getDashboard } from "@/lib/services/dashboard"
+import { getDashboard, getDashboardStrava, type Dashboard, type DashboardStrava } from "@/lib/services/dashboard"
 import { cn } from "@/lib/utils"
 
 export default function PainelPage() {
@@ -34,6 +34,10 @@ async function Painel() {
   await connection()
   const { header, readiness, loadRatio, weekSessions, weekPlan, stats, weeklyLoad, recentSessions } =
     await getDashboard()
+  // O Strava carrega à parte (Suspense), para não segurar o resto do Painel.
+  const strava = getDashboardStrava(
+    recentSessions.map((s) => s.stravaActivityId).filter((id): id is string => Boolean(id))
+  )
 
   return (
     <>
@@ -118,6 +122,10 @@ async function Painel() {
         ))}
       </div>
 
+      <Suspense fallback={<StravaStatsSkeleton />}>
+        <StravaStats strava={strava} />
+      </Suspense>
+
       <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHeader>
@@ -169,69 +177,143 @@ async function Painel() {
         </Card>
       </div>
 
-      <Card className="mt-3 md:mt-4">
-        <CardHeader>
-          <CardTitle className="text-lg font-bold">Últimas sessões</CardTitle>
-          <CardAction>
-            <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link href="/evolucao" />}>
-              Ver histórico
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          {recentSessions.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Nenhum treino registrado ainda. Use “Iniciar treino” para registrar o primeiro.
-            </p>
-          )}
-          {/* Mobile: lista */}
-          <ul className="flex flex-col divide-y md:hidden">
-            {recentSessions.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <span
-                  className={cn(
-                    "h-10 w-1 shrink-0 rounded-full",
-                    s.kind === "FOOTBALL" ? "bg-football" : "bg-primary"
-                  )}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{s.title}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {s.date} · {s.durationMin ?? "—"} min · RPE {s.rpe ?? "—"}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">{s.highlight}</p>
-                </div>
-                <ChevronRightIcon className="size-4 text-muted-foreground" />
-              </li>
-            ))}
-          </ul>
-
-          {/* Desktop: tabela */}
-          <Table className="hidden md:table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Data</TableHead>
-                <TableHead>Sessão</TableHead>
-                <TableHead>Duração</TableHead>
-                <TableHead>RPE</TableHead>
-                <TableHead>Destaque</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentSessions.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell className="text-muted-foreground">{s.date}</TableCell>
-                  <TableCell className="font-medium">{s.title}</TableCell>
-                  <TableCell>{s.durationMin ?? "—"} min</TableCell>
-                  <TableCell>{s.rpe ?? "—"}</TableCell>
-                  <TableCell className="text-muted-foreground">{s.highlight}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <Suspense fallback={<RecentSessions sessions={recentSessions} lines={{}} />}>
+        <RecentSessionsWithStrava sessions={recentSessions} strava={strava} />
+      </Suspense>
     </>
+  )
+}
+
+async function StravaStats({ strava }: { strava: Promise<DashboardStrava> }) {
+  const result = await strava
+  if (result.status === "disconnected") {
+    return (
+      <p className="mt-3 rounded-xl border border-dashed p-3 text-sm text-muted-foreground md:mt-4">
+        Conecte o Strava na tela{" "}
+        <Link href="/atleta" className="font-medium text-foreground underline underline-offset-4">
+          Atleta
+        </Link>{" "}
+        para ver FC, esforço relativo e os números do futebol aqui.
+      </p>
+    )
+  }
+  if (result.status === "error") {
+    return (
+      <p className="mt-3 rounded-xl border border-dashed p-3 text-sm text-muted-foreground md:mt-4">
+        Não deu para ler o Strava agora: {result.message}
+      </p>
+    )
+  }
+  return (
+    <section aria-label="Strava, últimos 7 dias" className="mt-3 md:mt-4">
+      <h2 className="mb-2 text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+        Strava · últimos 7 dias
+      </h2>
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        {result.data.stats.map((stat) => (
+          <StatCard key={stat.label} {...stat} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function StravaStatsSkeleton() {
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 lg:grid-cols-4" aria-busy="true" aria-label="Carregando Strava">
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={i} className="h-28" />
+      ))}
+    </div>
+  )
+}
+
+async function RecentSessionsWithStrava({
+  sessions,
+  strava,
+}: {
+  sessions: Dashboard["recentSessions"]
+  strava: Promise<DashboardStrava>
+}) {
+  const result = await strava
+  return <RecentSessions sessions={sessions} lines={result.status === "ok" ? result.data.lines : {}} />
+}
+
+function RecentSessions({
+  sessions: recentSessions,
+  lines,
+}: {
+  sessions: Dashboard["recentSessions"]
+  lines: Record<string, string>
+}) {
+  const line = (s: Dashboard["recentSessions"][number]) => (s.stravaActivityId ? lines[s.stravaActivityId] : undefined)
+  return (
+    <Card className="mt-3 md:mt-4">
+      <CardHeader>
+        <CardTitle className="text-lg font-bold">Últimas sessões</CardTitle>
+        <CardAction>
+          <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link href="/evolucao" />}>
+            Ver histórico
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        {recentSessions.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Nenhum treino registrado ainda. Use “Iniciar treino” para registrar o primeiro.
+          </p>
+        )}
+        {/* Mobile: lista */}
+        <ul className="flex flex-col divide-y md:hidden">
+          {recentSessions.map((s) => (
+            <li key={s.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <span
+                className={cn(
+                  "h-10 w-1 shrink-0 rounded-full",
+                  s.kind === "FOOTBALL" ? "bg-football" : "bg-primary"
+                )}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{s.title}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {s.date} · {s.durationMin ?? "—"} min · RPE {s.rpe ?? "—"}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">{s.highlight}</p>
+                {line(s) && <p className="truncate text-xs text-strava">{line(s)}</p>}
+              </div>
+              <ChevronRightIcon className="size-4 text-muted-foreground" />
+            </li>
+          ))}
+        </ul>
+
+        {/* Desktop: tabela */}
+        <Table className="hidden md:table">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Data</TableHead>
+              <TableHead>Sessão</TableHead>
+              <TableHead>Duração</TableHead>
+              <TableHead>RPE</TableHead>
+              <TableHead>Destaque</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {recentSessions.map((s) => (
+              <TableRow key={s.id}>
+                <TableCell className="text-muted-foreground">{s.date}</TableCell>
+                <TableCell className="font-medium">{s.title}</TableCell>
+                <TableCell>{s.durationMin ?? "—"} min</TableCell>
+                <TableCell>{s.rpe ?? "—"}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {s.highlight}
+                  {line(s) && <span className="block text-xs text-strava">{line(s)}</span>}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   )
 }
 

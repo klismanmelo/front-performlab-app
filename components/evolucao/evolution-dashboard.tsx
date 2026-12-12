@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense, use, useState } from "react"
+import Link from "next/link"
 
 import { PageHeader } from "@/components/app/page-header"
 import { StatCard } from "@/components/app/stat-card"
@@ -15,15 +16,20 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { evolutionPeriods, periodWeeks, stravaKpis, type EvolutionPeriod } from "@/lib/mock-data"
-import type { Evolution } from "@/lib/services/evolution"
+import { Skeleton } from "@/components/ui/skeleton"
+import { formatNumber } from "@/lib/format"
+import { evolutionPeriods, periodWeeks, type EvolutionPeriod } from "@/lib/mock-data"
+import type { Evolution, FootballGame, StravaEvolution } from "@/lib/services/evolution"
+import type { StatCardData } from "@/lib/types"
 import { FootballChart } from "./football-chart"
 import { StrengthChart } from "./strength-chart"
 
 export function EvolutionDashboard({
   data: { lifts, strengthSeries, personalRecords, bodyMeasurements, measurementTrend, frequencyKpis },
+  strava,
 }: {
   data: Evolution
+  strava: Promise<StravaEvolution>
 }) {
   const [period, setPeriod] = useState<EvolutionPeriod>("12s")
   const hasStrength = lifts.length > 0
@@ -128,19 +134,25 @@ export function EvolutionDashboard({
         <Card>
           <CardHeader>
             <CardTitle className="text-lg font-bold">Futebol · por jogo</CardTitle>
-            <CardDescription>Distância (km) e número de sprints</CardDescription>
+            <CardDescription>Distância (km) e sprints (≥ 20 km/h) de cada jogo no Strava</CardDescription>
             <StravaBadge />
           </CardHeader>
           <CardContent>
-            <FootballChart />
+            <Suspense fallback={<Skeleton className="h-56" />}>
+              <FootballSection strava={strava} weeks={periodWeeks[period]} />
+            </Suspense>
           </CardContent>
         </Card>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 lg:grid-cols-4">
-        {stravaKpis.map((kpi) => (
-          <StatCard key={kpi.label} {...kpi} hint={`${kpi.hint} · exemplo`} className="border-dashed opacity-80" />
-        ))}
+        <Suspense
+          fallback={Array.from({ length: 2 }, (_, i) => (
+            <Skeleton key={i} className="h-28" />
+          ))}
+        >
+          <FootballKpis strava={strava} weeks={periodWeeks[period]} />
+        </Suspense>
         {frequencyKpis.map((kpi) => (
           <StatCard key={kpi.label} {...kpi} />
         ))}
@@ -153,11 +165,65 @@ function EmptyText({ children }: { children: React.ReactNode }) {
   return <p className="py-6 text-center text-sm text-muted-foreground">{children}</p>
 }
 
-/** Marca o que ainda é exemplo: esses dados virão do Strava/Apple Watch. */
+/** Marca os números que vêm do Strava (cache de até 7 dias). */
 function StravaBadge() {
   return (
-    <Badge variant="outline" className="col-start-2 row-start-1 self-start justify-self-end border-dashed text-muted-foreground">
-      Exemplo · Strava
+    <Badge variant="outline" className="col-start-2 row-start-1 self-start justify-self-end border-strava/40 text-strava">
+      Strava
     </Badge>
   )
+}
+
+/** Jogos dentro do período escolhido (últimas `weeks` semanas). */
+function gamesInPeriod(games: FootballGame[], weeks: number) {
+  const from = new Date(Date.now() - weeks * 7 * 86400000).toISOString().slice(0, 10)
+  return games.filter((g) => g.key >= from)
+}
+
+function FootballSection({ strava, weeks }: { strava: Promise<StravaEvolution>; weeks: number }) {
+  const result = use(strava)
+  if (result.status === "disconnected") {
+    return (
+      <EmptyText>
+        Conecte o Strava na tela{" "}
+        <Link href="/atleta" className="font-medium text-foreground underline underline-offset-4">
+          Atleta
+        </Link>{" "}
+        para ver distância e sprints de cada jogo.
+      </EmptyText>
+    )
+  }
+  if (result.status === "error") return <EmptyText>Não deu para ler o Strava agora: {result.message}</EmptyText>
+  const games = gamesInPeriod(result.data, weeks)
+  if (!games.length) return <EmptyText>Nenhum jogo de futebol (Soccer) no Strava neste período.</EmptyText>
+  return <FootballChart games={games} />
+}
+
+function FootballKpis({ strava, weeks }: { strava: Promise<StravaEvolution>; weeks: number }) {
+  const result = use(strava)
+  const games = result.status === "ok" ? gamesInPeriod(result.data, weeks) : []
+  const withKm = games.filter((g) => g.distancia !== null)
+  const withSprints = games.filter((g) => g.sprints !== null)
+  const avgKm = withKm.length ? withKm.reduce((a, g) => a + g.distancia!, 0) / withKm.length : null
+  const avgSprints = withSprints.length ? withSprints.reduce((a, g) => a + g.sprints!, 0) / withSprints.length : null
+  const top = games.reduce<FootballGame | null>(
+    (best, g) => (g.maxSpeedKmh !== null && (!best || g.maxSpeedKmh > (best.maxSpeedKmh ?? 0)) ? g : best),
+    null
+  )
+  const empty = result.status === "ok" ? "Sem jogos no período" : "Conecte o Strava"
+  const kpis: StatCardData[] = [
+    {
+      label: "Distância por jogo",
+      value: avgKm === null ? "—" : formatNumber(avgKm, 1),
+      unit: avgKm === null ? undefined : "km",
+      hint: avgKm === null ? empty : `${games.length} ${games.length === 1 ? "jogo" : "jogos"} · ${avgSprints === null ? "—" : formatNumber(avgSprints, 0)} sprints/jogo`,
+    },
+    {
+      label: "Velocidade máxima",
+      value: top?.maxSpeedKmh ? formatNumber(top.maxSpeedKmh, 1) : "—",
+      unit: top?.maxSpeedKmh ? "km/h" : undefined,
+      hint: top ? `Em ${top.game}` : empty,
+    },
+  ]
+  return kpis.map((kpi) => <StatCard key={kpi.label} {...kpi} />)
 }

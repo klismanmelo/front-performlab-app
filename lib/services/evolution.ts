@@ -4,6 +4,7 @@ import { formatNumber } from "@/lib/format"
 import type { StatCardData } from "@/lib/types"
 import { bestOneRepMaxByExercise, sessionsBetween } from "./analytics"
 import { getCurrentAthleteId } from "./athlete"
+import { FOOTBALL_TYPES, getActivitiesBetween, withStrava } from "./strava-data"
 
 export const EVOLUTION_WEEKS = 26
 const CHART_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"]
@@ -140,3 +141,37 @@ function trendText(
   if (!parts.length) return "Registre braço, peitoral e cintura para ver a tendência."
   return `Tendência: ${parts.join(", ")}.`
 }
+
+/* ------------------------------ Dados do Strava ----------------------------- */
+
+/**
+ * Futebol por jogo, direto do Strava (atividades "Soccer" das últimas 26
+ * semanas): distância, sprints, FC e velocidade. Passa pelo cache de 7 dias.
+ */
+export async function getStravaEvolution() {
+  const thisWeek = weekStartKey(dayKey())
+  const firstWeek = addDays(thisWeek, -7 * (EVOLUTION_WEEKS - 1))
+  return withStrava(async () => {
+    const games = await getActivitiesBetween(startOfDayInstant(firstWeek), new Date(), (t) =>
+      FOOTBALL_TYPES.includes(t)
+    )
+    return games.map((g) => {
+      const key = dayKey(new Date(g.start))
+      return {
+        id: g.id,
+        key,
+        game: dayMonthLabel(key),
+        name: g.name,
+        distancia: g.distanceKm,
+        sprints: g.sprints,
+        avgHr: g.avgHr,
+        maxSpeedKmh: g.maxSpeedKmh,
+        relativeEffort: g.relativeEffort,
+        minutes: g.movingMin,
+      }
+    })
+  })
+}
+
+export type StravaEvolution = Awaited<ReturnType<typeof getStravaEvolution>>
+export type FootballGame = Extract<StravaEvolution, { status: "ok" }>["data"][number]

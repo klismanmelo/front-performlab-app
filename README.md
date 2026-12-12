@@ -116,6 +116,23 @@ RPE 8 · 58 min · carga 464 UA
 ### Dados do Strava
 
 A política da API do Strava não permite guardar dados das atividades por mais
-de 7 dias. O banco guarda só o que o atleta digita (treinos, séries, cargas,
-RPE, check-ins, medidas) e o ID da atividade/atleta no Strava; distância,
-sprints e FC são buscados na API quando necessário.
+de 7 dias. O banco guarda de forma permanente só o que o atleta digita (treinos,
+séries, cargas, RPE, check-ins, medidas) e o ID da atividade/atleta no Strava.
+
+Os números do Strava (FC, tempo, esforço relativo, distância, velocidade e
+sprints) passam pela tabela `strava_cache` (`lib/services/strava-data.ts`):
+
+- a lista de atividades vale 15 min e os números de cada atividade, 24 h;
+- antes de cada leitura, tudo o que tiver mais de 7 dias é apagado;
+- se o Strava falhar, a tela mostra o aviso e o resto do app continua.
+
+Onde aparecem:
+
+- **Painel:** linha "Strava · últimos 7 dias" (tempo em atividade, esforço relativo
+  comparado aos 7 dias anteriores, FC média e futebol em km/sprints) e, em
+  "Últimas sessões", os números da atividade ligada a cada treino.
+- **Evolução:** "Futebol · por jogo" com as atividades *Soccer* do Strava no
+  período, distância média por jogo e velocidade máxima.
+
+Sprint = velocidade ≥ 20 km/h por pelo menos 2 s (stream `velocity_smooth`);
+um novo sprint só conta depois de 3 s abaixo disso. Ajuste em `SPRINT_KMH`.

@@ -21,6 +21,7 @@ import {
 } from "./analytics"
 import { getCurrentAthlete } from "./athlete"
 import { readinessHeadline, readinessScore } from "./check-ins"
+import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, type ActivityStats } from "./strava-data"
 
 const WEEKS_OF_LOAD = 8
 
@@ -191,6 +192,7 @@ export async function getDashboard() {
       durationMin: s.durationMin,
       rpe: s.rpe,
       highlight: sessionHighlight(s),
+      stravaActivityId: s.stravaActivityId,
     }))
 
   return {
@@ -235,4 +237,88 @@ function mainLift(completed: Parameters<typeof bestOneRepMaxByExercise>[0][], to
   if (!top) return null
   const before = older.get(top.id)
   return { name: top.name, current: top.e1rm, change: before ? top.e1rm - before : null }
+}
+
+/* ------------------------------ Dados do Strava ----------------------------- */
+
+/**
+ * Parte do Painel que vem do Strava: resumo dos últimos 7 dias (comparado aos
+ * 7 anteriores) e os números das atividades ligadas às últimas sessões.
+ * Passa pelo cache de 7 dias e nunca derruba a tela se o Strava falhar.
+ */
+export async function getDashboardStrava(linkedActivityIds: string[]) {
+  return withStrava(async () => {
+    const now = Date.now()
+    const day = 24 * 3600_000
+    const [activities, linked] = await Promise.all([
+      getActivitiesBetween(new Date(now - 14 * day), new Date(now)),
+      getActivityStats(linkedActivityIds),
+    ])
+    const last7 = activities.filter((a) => Date.parse(a.start) >= now - 7 * day)
+    const prev7 = activities.filter((a) => Date.parse(a.start) < now - 7 * day)
+
+    const sum = (items: ActivityStats[], f: (a: ActivityStats) => number | null) =>
+      items.reduce((acc, a) => acc + (f(a) ?? 0), 0)
+    const minutes = sum(last7, (a) => a.movingMin)
+    const withHr = last7.filter((a) => a.avgHr)
+    const hrMinutes = sum(withHr, (a) => a.movingMin)
+    const avgHr = hrMinutes ? Math.round(sum(withHr, (a) => (a.avgHr ?? 0) * a.movingMin) / hrMinutes) : null
+    const effort = sum(last7, (a) => a.relativeEffort)
+    const prevEffort = sum(prev7, (a) => a.relativeEffort)
+    const football = last7.filter((a) => FOOTBALL_TYPES.includes(a.sportType))
+    const effortChange = prevEffort ? ((effort - prevEffort) / prevEffort) * 100 : null
+
+    const stats: StatCardData[] = [
+      {
+        label: "Tempo em atividade (7d)",
+        value: formatDuration(minutes),
+        hint: `${last7.length} ${last7.length === 1 ? "atividade" : "atividades"} no Strava`,
+      },
+      {
+        label: "Esforço relativo (7d)",
+        value: formatNumber(effort, 0),
+        hint:
+          effortChange === null
+            ? "Soma do esforço relativo do Strava"
+            : `${formatSigned(effortChange, 0)}% vs 7 dias anteriores`,
+      },
+      {
+        label: "FC média (7d)",
+        value: avgHr ? String(avgHr) : "—",
+        unit: avgHr ? "bpm" : undefined,
+        hint: avgHr ? `Máx. ${Math.max(...withHr.map((a) => a.maxHr ?? 0))} bpm` : "Sem frequência cardíaca",
+      },
+      {
+        label: "Futebol no Strava (7d)",
+        value: formatNumber(sum(football, (a) => a.distanceKm), 1),
+        unit: "km",
+        hint: football.length
+          ? `${football.length} ${football.length === 1 ? "jogo" : "jogos"} · ${sum(football, (a) => a.sprints)} sprints`
+          : "Nenhum jogo",
+      },
+    ]
+
+    /** Linha curta com os números do Strava para cada sessão ligada. */
+    const lines: Record<string, string> = {}
+    for (const [id, a] of linked) lines[id] = stravaLine(a)
+    return { stats, lines }
+  })
+}
+
+export type DashboardStrava = Awaited<ReturnType<typeof getDashboardStrava>>
+
+function stravaLine(a: ActivityStats) {
+  const parts = [
+    a.distanceKm && FOOTBALL_TYPES.includes(a.sportType) ? `${formatNumber(a.distanceKm, 1)} km` : null,
+    a.sprints !== null && FOOTBALL_TYPES.includes(a.sportType) ? `${a.sprints} sprints` : null,
+    a.avgHr ? `FC ${a.avgHr}${a.maxHr ? `/${a.maxHr}` : ""}` : null,
+    a.relativeEffort ? `esforço ${a.relativeEffort}` : null,
+  ].filter(Boolean)
+  return parts.join(" · ")
+}
+
+function formatDuration(minutes: number) {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return h ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`
 }
