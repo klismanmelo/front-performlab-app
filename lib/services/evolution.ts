@@ -4,6 +4,7 @@ import { formatNumber } from "@/lib/format"
 import type { StatCardData } from "@/lib/types"
 import { bestOneRepMaxByExercise, sessionsBetween } from "./analytics"
 import { getCurrentAthleteId } from "./athlete"
+import { healthBetween } from "./recovery"
 import { FOOTBALL_TYPES, getActivitiesBetween, withStrava } from "./strava-data"
 
 export const EVOLUTION_WEEKS = 26
@@ -16,9 +17,10 @@ export async function getEvolution() {
   const thisWeek = weekStartKey(today)
   const firstWeek = addDays(thisWeek, -7 * (EVOLUTION_WEEKS - 1))
 
-  const [sessions, measurements] = await Promise.all([
+  const [sessions, measurements, healthRows] = await Promise.all([
     sessionsBetween(userId, startOfDayInstant(firstWeek), startOfDayInstant(addDays(thisWeek, 7))),
     prisma.bodyMeasurement.findMany({ where: { userId }, orderBy: { date: "desc" }, take: 6 }),
+    healthBetween(userId, addDays(today, -(EVOLUTION_WEEKS * 7 + 6)), today),
   ])
   const completed = sessions.filter((s) => s.status === "COMPLETED")
   const weekIndex = (d: Date) => Math.floor((Date.parse(dayKey(d)) - Date.parse(firstWeek)) / (7 * 86400000))
@@ -116,8 +118,53 @@ export async function getEvolution() {
     { label: "Treinos perdidos", value: String(missed), hint: "nas últimas 12 semanas" },
   ]
 
-  return { lifts, strengthSeries, personalRecords, bodyMeasurements, measurementTrend, frequencyKpis }
+  const health = healthSeries(healthRows, today)
+
+  return { lifts, strengthSeries, personalRecords, bodyMeasurements, measurementTrend, frequencyKpis, health }
 }
+
+/**
+ * Série diária do Apple Health (sono por estágio, VFC e FC de repouso com
+ * média móvel de 7 dias) para as últimas 26 semanas; dias sem dado ficam null.
+ */
+function healthSeries(rows: Awaited<ReturnType<typeof healthBetween>>, today: string) {
+  const byDay = new Map(rows.map((r) => [r.date.toISOString().slice(0, 10), r]))
+  const days = EVOLUTION_WEEKS * 7
+  const rolling = (key: string, pick: (r: (typeof rows)[number]) => number | null) => {
+    const values: number[] = []
+    for (let i = 0; i < 7; i++) {
+      const r = byDay.get(addDays(key, -i))
+      const v = r ? pick(r) : null
+      if (v !== null) values.push(v)
+    }
+    return values.length >= 3 ? Math.round((values.reduce((a, v) => a + v, 0) / values.length) * 10) / 10 : null
+  }
+  const hours = (m: number | null) => (m === null ? null : Math.round((m / 60) * 100) / 100)
+  const series = Array.from({ length: days }, (_, i) => {
+    const key = addDays(today, i - days + 1)
+    const r = byDay.get(key)
+    const staged = r ? (r.deepMinutes ?? 0) + (r.coreMinutes ?? 0) + (r.remMinutes ?? 0) : 0
+    return {
+      key,
+      day: dayMonthLabel(key),
+      sleep: hours(r?.sleepMinutes ?? null),
+      deep: hours(r?.deepMinutes ?? null),
+      core: hours(r?.coreMinutes ?? null),
+      rem: hours(r?.remMinutes ?? null),
+      // Sono sem estágio (ex.: AutoSleep sem o Watch) entra como uma barra só.
+      other: r?.sleepMinutes != null ? hours(r.sleepMinutes - staged >= 5 ? r.sleepMinutes - staged : 0) : null,
+      efficiency: r?.sleepEfficiency ?? null,
+      sleep7: hours(rolling(key, (x) => x.sleepMinutes)),
+      hrv: r?.hrvMs ?? null,
+      hrv7: rolling(key, (x) => x.hrvMs),
+      rhr: r?.restingHr ?? null,
+      rhr7: rolling(key, (x) => x.restingHr),
+    }
+  })
+  return { hasData: rows.length > 0, series }
+}
+
+export type HealthPoint = Evolution["health"]["series"][number]
 
 export type Evolution = Awaited<ReturnType<typeof getEvolution>>
 

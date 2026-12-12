@@ -136,3 +136,10 @@ Onde aparecem:
 
 Sprint = velocidade ≥ 20 km/h por pelo menos 2 s (stream `velocity_smooth`);
 um novo sprint só conta depois de 3 s abaixo disso. Ajuste em `SPRINT_KMH`.
+
+## Sono e recuperação (Apple Health)
+
+Exporte um JSON no app Health Auto Export (iPhone) com sono, VFC, FC de repouso,
+VO2máx e peso e envie no card **Apple Health** da tela Atleta. A automação do app
+(assinatura paga) também funciona, por `POST /api/health/import` com
+`HEALTH_IMPORT_TOKEN`. Passo a passo em [docs/apple-health.md](docs/apple-health.md).

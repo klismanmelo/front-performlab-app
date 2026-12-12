@@ -47,28 +47,7 @@ export async function listCheckIns(limit = 30) {
   })
 }
 
-/**
- * Prontidão de 0 a 100 a partir do check-in: sono (horas e qualidade),
- * disposição e dor muscular. É uma estimativa simples, sem HRV do Watch.
- */
-export function readinessScore(checkIn: {
-  sleepMinutes: number | null
-  sleepQuality: number | null
-  soreness: number | null
-  energy: number | null
-}) {
-  const parts: { value: number; weight: number }[] = []
-  if (checkIn.sleepMinutes !== null)
-    parts.push({ value: Math.min(checkIn.sleepMinutes / 480, 1), weight: 0.3 })
-  if (checkIn.sleepQuality !== null)
-    parts.push({ value: (checkIn.sleepQuality - 1) / 4, weight: 0.2 })
-  if (checkIn.energy !== null) parts.push({ value: (checkIn.energy - 1) / 4, weight: 0.25 })
-  if (checkIn.soreness !== null) parts.push({ value: 1 - checkIn.soreness / 10, weight: 0.25 })
-  if (!parts.length) return null
-  const total = parts.reduce((sum, p) => sum + p.weight, 0)
-  return Math.round((parts.reduce((sum, p) => sum + p.value * p.weight, 0) / total) * 100)
-}
-
+/** Frase da prontidão (o cálculo está em recovery.ts). */
 export function readinessHeadline(score: number) {
   if (score >= 75) return "Pronto para treinar pesado"
   if (score >= 55) return "Bom para treinar, sem exagero"
