@@ -1,22 +1,48 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import { Geist } from "next/font/google";
-import { cn } from "@/lib/utils";
+import type { Metadata, Viewport } from "next"
+import { Geist, Space_Grotesk } from "next/font/google"
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+import { AppShell } from "@/components/app/app-shell"
+import { Toaster } from "@/components/ui/toast"
+import { cn } from "@/lib/utils"
+import "./globals.css"
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
+const display = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-display",
+})
 
 export const metadata: Metadata = {
-  title: "PerformLab App",
-  description: "PerformLab Management App for your body",
-};
+  title: {
+    default: "PerformLab",
+    template: "%s · PerformLab",
+  },
+  description: "Performance do atleta: academia + futebol",
+  appleWebApp: {
+    capable: true,
+    title: "PerformLab",
+    statusBarStyle: "black-translucent",
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: "#0f1114",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
-      className={cn("antialiased", "font-sans", geist.variable)}
+      lang="pt-BR"
+      className={cn("dark antialiased", geist.variable, display.variable)}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-dvh bg-background font-sans">
+        <Toaster>
+          <AppShell>{children}</AppShell>
+        </Toaster>
+      </body>
     </html>
-  );
+  )
 }
