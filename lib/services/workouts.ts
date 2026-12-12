@@ -150,7 +150,7 @@ export type LoggerExercise = {
 export type WorkoutForLogger = {
   plannedSessionId: string | null
   templateId: string | null
-  /** Treino livre: fora do protocolo, título editável e sem exercícios prontos. */
+  /** Treino personalizado: fora do protocolo, título editável e sem exercícios prontos. */
   free?: boolean
   title: string
   dateLabel: string
@@ -240,7 +240,7 @@ export async function getWorkoutForLogger(templateId?: string): Promise<WorkoutF
 }
 
 /**
- * Treino livre (fora do protocolo): começa vazio e o atleta adiciona os
+ * Treino personalizado (fora do protocolo): começa vazio e o atleta adiciona os
  * exercícios. Se hoje havia outro treino planejado (ex.: "Jogo"), o Painel
  * mostra o dia como feito com este treino, e o planejado como substituído.
  */
@@ -260,8 +260,8 @@ export async function getFreeWorkout(): Promise<WorkoutForLogger> {
     plannedSessionId: null,
     templateId: null,
     free: true,
-    title: "Musculação",
-    dateLabel: `${shortDateLabel(today)} · Treino livre`,
+    title: "Treino personalizado",
+    dateLabel: `${shortDateLabel(today)} · Treino personalizado`,
     subtitle: planned ? `Fora do plano · no lugar de ${planned.title}` : "Fora do plano",
     exercises: [],
   }
@@ -288,6 +288,43 @@ export async function createExercise(input: z.infer<typeof newExerciseSchema>) {
       category: input.tracking === "TIME" ? "CORE" : input.tracking === "REPS_HEIGHT" ? "POWER" : "STRENGTH",
       countsVolume: input.tracking === "REPS_LOAD",
     },
+    select: { id: true, name: true },
+  })
+}
+
+export const newTemplateSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  exercises: z
+    .array(
+      z.object({
+        exerciseId: z.string(),
+        sets: z.number().int().min(1).max(30),
+        reps: z.number().int().min(1).max(500).nullable().optional(),
+        seconds: z.number().int().min(1).max(36000).nullable().optional(),
+      })
+    )
+    .min(1)
+    .max(30),
+})
+
+/**
+ * Salva um treino montado pelo atleta como modelo, para escolher de novo em
+ * "Qual treino hoje?". Mesmo nome = atualiza o modelo existente.
+ */
+export async function saveTemplate(input: z.infer<typeof newTemplateSchema>) {
+  const userId = await getCurrentAthleteId()
+  const exercises = input.exercises.map((e, order) => ({
+    order,
+    exerciseId: e.exerciseId,
+    targetSets: e.sets,
+    targetRepsMin: e.reps ?? null,
+    targetRepsMax: e.reps ?? null,
+    targetSeconds: e.seconds ?? null,
+  }))
+  return prisma.workoutTemplate.upsert({
+    where: { userId_name: { userId, name: input.name } },
+    create: { userId, name: input.name, kind: "GYM", exercises: { create: exercises } },
+    update: { exercises: { deleteMany: {}, create: exercises } },
     select: { id: true, name: true },
   })
 }

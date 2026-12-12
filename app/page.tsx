@@ -171,7 +171,7 @@ async function Painel() {
                     {d.day}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className={cn("truncate", !d.done && !d.today && "text-muted-foreground", d.today && "font-semibold")}>
+                    <span className={cn("line-clamp-2", !d.done && !d.today && "text-muted-foreground", d.today && "font-semibold")}>
                       {d.title}
                     </span>
                     {d.replaced && (

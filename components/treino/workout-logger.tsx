@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CheckIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react"
+import { CheckIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
 import { Button } from "@/components/ui/button"
@@ -51,6 +51,13 @@ function toEntry(ex: LoggerExercise, i: number, free = false): ExerciseEntry {
   return { ...ex, key: `${ex.exerciseId}-${i}`, rows }
 }
 
+type NewTracking = "REPS_ONLY" | "REPS_LOAD" | "TIME"
+const trackingOptions: { value: NewTracking; label: string }[] = [
+  { value: "REPS_ONLY", label: "Repetições" },
+  { value: "REPS_LOAD", label: "Reps + carga" },
+  { value: "TIME", label: "Tempo (s)" },
+]
+
 /** Série que entra no registro: marcada como feita ou, no treino livre, preenchida. */
 const counts = (row: SetRow, free: boolean) => row.done || (free && row.a.trim() !== "")
 
@@ -72,7 +79,9 @@ export function WorkoutLogger({
   const [adding, setAdding] = useState("")
   const [saving, setSaving] = useState(false)
   const free = !!workout.free
-  const [title, setTitle] = useState(workout.title)
+  const [title, setTitle] = useState(free ? "" : workout.title)
+  const [newTracking, setNewTracking] = useState<NewTracking>("REPS_ONLY")
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false)
   const [manualMinutes, setManualMinutes] = useState("")
   const [catalogList, setCatalogList] = useState(catalog)
   const [newName, setNewName] = useState<string | null>(null)
@@ -129,7 +138,7 @@ export function WorkoutLogger({
     if (!name) return
     setAdding("new")
     try {
-      const created = await api<{ id: string; name: string }>("/exercises", { body: { name } })
+      const created = await api<{ id: string; name: string }>("/exercises", { body: { name, tracking: newTracking } })
       setCatalogList((prev) =>
         prev.some((e) => e.id === created.id)
           ? prev
@@ -142,6 +151,10 @@ export function WorkoutLogger({
       toast.add({ title: "Não deu para criar", description: errorMessage(error), type: "error" })
       setAdding("")
     }
+  }
+
+  function removeExercise(key: string) {
+    setEntries((prev) => prev.filter((ex) => ex.key !== key))
   }
 
   async function finish() {
@@ -175,9 +188,32 @@ export function WorkoutLogger({
           exercises,
         },
       })
+      let templateNote = ""
+      if (free && saveAsTemplate) {
+        const used = entries
+          .map((ex) => {
+            const rows = ex.rows.filter((row) => counts(row, free))
+            const first = rows[0] ? fieldValue(ex.fields[0], rows[0].a) : null
+            return {
+              exerciseId: ex.exerciseId,
+              sets: rows.length,
+              reps: ex.fields[0] === "reps" && typeof first === "number" ? first : null,
+              seconds: ex.fields[0] === "durationSec" && typeof first === "number" ? first : null,
+            }
+          })
+          .filter((e) => e.sets > 0)
+        if (used.length) {
+          try {
+            await api("/templates", { body: { name: title.trim() || workout.title, exercises: used } })
+            templateNote = " · salvo em Meus treinos"
+          } catch (error) {
+            toast.add({ title: "Treino salvo, mas o modelo não", description: errorMessage(error), type: "error" })
+          }
+        }
+      }
       toast.add({
         title: "Treino salvo",
-        description: `${summary.done}/${summary.total} séries · ${formatNumber(summary.volume)} kg · ${minutes > 0 ? `${minutes} min` : timer.label}${rpe ? ` · RPE ${rpe}` : ""}${saved.strava?.linked ? ` · ligado ao Strava (${saved.strava.code})` : ""}`,
+        description: `${summary.done}/${summary.total} séries · ${formatNumber(summary.volume)} kg · ${minutes > 0 ? `${minutes} min` : timer.label}${rpe ? ` · RPE ${rpe}` : ""}${saved.strava?.linked ? ` · ligado ao Strava (${saved.strava.code})` : ""}${templateNote}`,
         type: "success",
       })
       router.push("/")
@@ -193,12 +229,13 @@ export function WorkoutLogger({
 
   return (
     <>
-      <PageHeader eyebrow={plannedWorkout.dateLabel} title={free ? title || "Treino livre" : plannedWorkout.title} className="md:hidden" />
+      <PageHeader eyebrow={plannedWorkout.dateLabel} title={free ? title || "Treino personalizado" : plannedWorkout.title} className="md:hidden" />
       {free && (
         <div className="mb-3 flex flex-col gap-2 md:hidden">
           <Label htmlFor="nome-treino-m">Nome do treino</Label>
           <Input
             id="nome-treino-m"
+            placeholder="Ex.: Funcional circuito"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="h-11 text-base"
@@ -219,6 +256,7 @@ export function WorkoutLogger({
                 {free ? (
                   <Input
                     aria-label="Nome do treino"
+                    placeholder="Nome do treino (ex.: Funcional circuito)"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     className="mt-1 h-12 font-heading text-2xl font-bold md:text-3xl"
@@ -263,6 +301,7 @@ export function WorkoutLogger({
               rows={ex.rows}
               onChange={(i, patch) => updateRow(ex.key, i, patch)}
               onAdd={() => addRow(ex.key)}
+              onRemove={() => removeExercise(ex.key)}
             />
           ))}
 
@@ -286,16 +325,28 @@ export function WorkoutLogger({
               ))}
             </NativeSelect>
             {newName !== null && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Input
                   autoFocus
                   aria-label="Nome do exercício novo"
-                  placeholder="Ex.: Leg press 45°"
+                  placeholder="Ex.: Burpee, Kettlebell swing"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && createAndAdd()}
-                  className="h-11 flex-1 text-base md:text-sm"
+                  className="h-11 min-w-48 flex-1 text-base md:text-sm"
                 />
+                <NativeSelect
+                  aria-label="Como medir"
+                  value={newTracking}
+                  onChange={(e) => setNewTracking(e.target.value as NewTracking)}
+                  className="[&_select]:h-11"
+                >
+                  {trackingOptions.map((o) => (
+                    <NativeSelectOption key={o.value} value={o.value}>
+                      {o.label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
                 <Button className="h-11" onClick={createAndAdd} disabled={!newName.trim() || !!adding}>
                   Criar
                 </Button>
@@ -306,7 +357,7 @@ export function WorkoutLogger({
             )}
             {free && (
               <p className="text-xs text-muted-foreground">
-                Séries com reps preenchidas já contam como feitas. Exercícios novos entram como reps + carga.
+                Séries preenchidas já contam como feitas. No exercício novo, escolha se mede repetições, reps + carga ou tempo.
               </p>
             )}
           </div>
@@ -423,6 +474,23 @@ export function WorkoutLogger({
                 />
               </div>
 
+              {free && (
+                <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={saveAsTemplate}
+                    onChange={(e) => setSaveAsTemplate(e.target.checked)}
+                    className="mt-0.5 size-4 accent-primary"
+                  />
+                  <span>
+                    <span className="font-medium">Salvar como meu treino</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Aparece em &quot;Qual treino hoje?&quot; para repetir com os mesmos exercícios
+                    </span>
+                  </span>
+                </label>
+              )}
+
               <Button size="lg" className="h-12 text-base font-semibold" onClick={finish} disabled={saving}>
                 <CheckIcon /> {saving ? "Salvando…" : "Finalizar treino"}
               </Button>
@@ -451,17 +519,29 @@ function ExerciseCard({
   rows,
   onChange,
   onAdd,
+  onRemove,
 }: {
   exercise: ExerciseEntry
   rows: SetRow[]
   onChange: (index: number, patch: Partial<SetRow>) => void
   onAdd: () => void
+  onRemove: () => void
 }) {
   const allDone = rows.every((r) => r.done)
   return (
     <Card className={cn(allDone && "ring-primary/40")}>
       <CardHeader>
-        <CardTitle className="text-base font-bold">{exercise.name}</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base font-bold">
+          <span className="min-w-0 flex-1 truncate">{exercise.name}</span>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Tirar ${exercise.name} do treino`}
+            className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <XIcon className="size-4" />
+          </button>
+        </CardTitle>
         <CardDescription className="flex flex-col gap-0.5 text-xs md:flex-row md:justify-between">
           <span>{exercise.last}</span>
           <span className="md:order-first md:hidden">{exercise.target}</span>

@@ -50,9 +50,9 @@ function TemplatePicker({ templates }: { templates: Awaited<ReturnType<typeof li
         <Card className="border-dashed transition-colors group-hover:bg-muted/40">
           <CardContent className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="font-heading text-lg font-bold">Treino livre</p>
+              <p className="font-heading text-lg font-bold">Treino personalizado</p>
               <p className="text-sm text-muted-foreground">
-                Fora do protocolo: escolha os exercícios e anote séries, reps e carga
+                Monte o seu (funcional, musculação…): exercícios por reps ou tempo. Dá para salvar e repetir
               </p>
             </div>
             <ChevronRightIcon className="size-5 text-muted-foreground" />
