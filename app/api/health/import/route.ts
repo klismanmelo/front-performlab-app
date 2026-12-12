@@ -22,6 +22,9 @@ export const POST = handle(async (request: Request) => {
   const body = await readJson(request, healthExportSchema)
   if (!body.ok) return body.response
   const result = await importHealthExport(body.data)
-  console.info(`[health] ${result.days} dia(s) importado(s) de ${result.from} a ${result.to}`, result.metrics)
+  console.info(
+    `[health] ${result.days} dia(s) de ${result.from} a ${result.to} e ${result.workouts} treino(s) importados`,
+    result.metrics
+  )
   return Response.json(result)
 })

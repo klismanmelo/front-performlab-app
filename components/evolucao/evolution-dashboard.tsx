@@ -22,7 +22,7 @@ import { evolutionPeriods, periodWeeks, type EvolutionPeriod } from "@/lib/mock-
 import type { Evolution, FootballGame, StravaEvolution } from "@/lib/services/evolution"
 import type { StatCardData } from "@/lib/types"
 import { FootballChart } from "./football-chart"
-import { DailyTrendChart, SleepChart } from "./health-charts"
+import { DailyTrendChart, SleepChart, WaterChart } from "./health-charts"
 import { StrengthChart } from "./strength-chart"
 
 export function EvolutionDashboard({
@@ -225,7 +225,34 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
           </CardContent>
         </Card>
       </div>
+      <WaterSection data={data} goal={health.waterGoalL} />
     </div>
+  )
+}
+
+function WaterSection({ data, goal }: { data: Evolution["health"]["series"]; goal: number }) {
+  const days = data.filter((d) => d.water !== null)
+  const avg = days.length ? days.reduce((a, d) => a + d.water!, 0) / days.length : null
+  const onGoal = days.filter((d) => d.water! >= goal).length
+  return (
+    <Card className="lg:col-span-2">
+      <CardHeader>
+        <CardTitle className="text-lg font-bold">Água · litros por dia</CardTitle>
+        <CardDescription>
+          {avg === null
+            ? `Meta-base ${formatNumber(goal, 1)} L por dia`
+            : `Média ${formatNumber(avg, 1)} L · meta (${formatNumber(goal, 1)} L) batida em ${onGoal} de ${days.length} ${days.length === 1 ? "dia" : "dias"} com registro`}
+        </CardDescription>
+        <HealthBadge />
+      </CardHeader>
+      <CardContent>
+        {days.length ? (
+          <WaterChart data={data} goal={goal} />
+        ) : (
+          <EmptyText>Sem água registrada neste período. Registre no app Saúde e envie o JSON na aba Atleta.</EmptyText>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -271,7 +298,7 @@ function FootballSection({ strava, weeks }: { strava: Promise<StravaEvolution>; 
   }
   if (result.status === "error") return <EmptyText>Não deu para ler o Strava agora: {result.message}</EmptyText>
   const games = gamesInPeriod(result.data, weeks)
-  if (!games.length) return <EmptyText>Nenhum jogo de futebol (Soccer) no Strava neste período.</EmptyText>
+  if (!games.length) return <EmptyText>Nenhum jogo de futebol neste período.</EmptyText>
   return <FootballChart games={games} />
 }
 

@@ -48,6 +48,7 @@ model User {
   checkIns     DailyCheckIn[]
   measurements BodyMeasurement[]
   healthDays   HealthDaily[]
+  healthWorkouts HealthWorkout[]
   stravaToken  StravaToken?
 
   @@map("users")
@@ -377,6 +378,8 @@ model HealthDaily {
   /// VO2máx em mL/(kg·min).
   vo2Max            Float?
   weightKg          Float?
+  /// Água bebida no dia, em mL (soma dos registros do Apple Health).
+  waterMl           Float?
 
   /// Fonte de cada campo, ex.: { "sleep": "AutoSleep", "hrvMs": "Apple Watch" }.
   sources           Json     @default("{}")
@@ -386,4 +389,45 @@ model HealthDaily {
 
   @@unique([userId, date])
   @@map("health_daily")
+}
+
+/// Treino gravado no Apple Health (Apple Watch), vindo do Health Auto Export.
+/// Diferente do Strava, são dados do próprio atleta: ficam guardados sem prazo.
+/// O `externalId` é o UUID do treino no Apple Health, então reimportar o mesmo
+/// período só atualiza. Nas telas, um treino que também está no Strava
+/// (mesmo horário) aparece uma vez só.
+model HealthWorkout {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  externalId String
+
+  /// Nome como veio do app Saúde, ex.: "Outdoor Correr".
+  name       String
+  /// Tipo no padrão do Strava (Run, Walk, WeightTraining, Soccer...).
+  sportType  String
+  start      DateTime
+  end        DateTime
+  durationSec Int
+
+  /// Calorias ativas (kcal).
+  activeKcal  Float?
+  distanceKm  Float?
+  avgHr       Float?
+  maxHr       Float?
+  minHr       Float?
+  /// Intensidade média do Watch em kcal/(h·kg) (MET).
+  intensityMet Float?
+  /// Queda da FC 1 minuto depois do fim do treino (bpm).
+  hrRecovery1Min Float?
+  /// FC minuto a minuto: [[segundos desde o início, bpm médio], ...].
+  hrSeries    Json?
+  source      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, externalId])
+  @@index([userId, start])
+  @@map("health_workouts")
 }

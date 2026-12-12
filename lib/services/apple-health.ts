@@ -17,6 +17,10 @@ import { getCurrentAthleteId } from "./athlete"
  * Cada dia vira uma linha em `health_daily`. A noite de sono pertence ao dia
  * em que o atleta acordou. Reenviar o mesmo período não duplica nada: o upsert
  * só sobrescreve os campos que vieram no envio.
+ *
+ * Quando a exportação inclui treinos ("data.workouts"), cada um vira uma linha
+ * em `health_workouts`, identificada pelo UUID do Apple Health.
+ * Formato: https://help.healthyapps.dev/en/health-auto-export/export-format/workouts
  */
 
 /* --------------------------------- Token ---------------------------------- */
@@ -45,7 +49,12 @@ const metricSchema = z.object({
 })
 
 export const healthExportSchema = z.object({
-  data: z.object({ metrics: z.array(metricSchema).default([]) }).loose(),
+  data: z
+    .object({
+      metrics: z.array(metricSchema).default([]),
+      workouts: z.array(pointSchema).default([]),
+    })
+    .loose(),
 })
 
 export type HealthExport = z.infer<typeof healthExportSchema>
@@ -60,9 +69,11 @@ const METRIC_ALIASES: Record<string, Field> = {
   weight_body_mass: "weightKg",
   body_mass: "weightKg",
   weight: "weightKg",
+  dietary_water: "waterMl",
+  water: "waterMl",
 }
 
-type Field = "sleep" | "hrvMs" | "restingHr" | "vo2Max" | "weightKg"
+type Field = "sleep" | "hrvMs" | "restingHr" | "vo2Max" | "weightKg" | "waterMl"
 
 /* ---------------------------------- Datas ---------------------------------- */
 
@@ -115,6 +126,7 @@ type DayData = {
   rhr: { v: number; source: string | null }[]
   vo2?: { v: number; t: number; source: string | null }
   weight?: { v: number; t: number; source: string | null }
+  water: { v: number; source: string | null }[]
 }
 
 export type ParsedDay = {
@@ -133,7 +145,7 @@ export function parseHealthExport(payload: HealthExport) {
   const days = new Map<string, DayData>()
   const day = (key: string) => {
     let d = days.get(key)
-    if (!d) days.set(key, (d = { hrv: [], rhr: [] }))
+    if (!d) days.set(key, (d = { hrv: [], rhr: [], water: [] }))
     return d
   }
   const ignored = new Set<string>()
@@ -179,6 +191,9 @@ export function parseHealthExport(payload: HealthExport) {
         else if (units === "st") value *= 6.35029318
         if (value >= 30 && value <= 250 && (!d.weight || when.instant.getTime() >= d.weight.t))
           d.weight = { v: value, t: when.instant.getTime(), source }
+      } else if (field === "waterMl") {
+        value *= waterFactor(units)
+        if (value > 0 && value < 20_000) d.water.push({ v: value, source })
       }
     }
   }
@@ -211,9 +226,146 @@ export function parseHealthExport(payload: HealthExport) {
       data.weightKg = round1(d.weight.v)
       if (d.weight.source) sources.weightKg = d.weight.source
     }
+    if (d.water.length) {
+      // Resumo diário: um valor por dia. Sem resumo: um por copo, então soma.
+      data.waterMl = Math.round(d.water.reduce((a, p) => a + p.v, 0))
+      const s = d.water.find((p) => p.source)?.source
+      if (s) sources.waterMl = s
+    }
     if (Object.keys(data).length) result.push({ date: key, data, sources })
   }
   return { days: result, ignored: [...ignored], counts }
+}
+
+/** Fator para mL a partir da unidade da água no Health Auto Export. */
+function waterFactor(units: string) {
+  const u = units.replace(/\s+/g, "_")
+  if (u === "l" || u === "liter" || u === "litre") return 1000
+  if (u === "cl") return 10
+  if (u === "dl") return 100
+  if (u.includes("oz")) return u.includes("imp") ? 28.4131 : 29.5735
+  if (u.includes("cup")) return 236.588
+  if (u.includes("gal")) return 3785.41
+  return 1
+}
+
+/* --------------------------------- Treinos --------------------------------- */
+
+export type ParsedWorkout = Omit<Prisma.HealthWorkoutUncheckedCreateInput, "id" | "userId" | "createdAt" | "updatedAt">
+
+const qtyOf = (v: unknown) => num(v) ?? (v && typeof v === "object" ? num((v as Record<string, unknown>).qty) : null)
+const unitsOf = (v: unknown, fallback = "") =>
+  (v && typeof v === "object" ? str((v as Record<string, unknown>).units) : null)?.toLowerCase() ?? fallback
+
+const deburr = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
+/**
+ * Tipo do treino no padrão do Strava, a partir do nome que o app Saúde dá
+ * (em português ou inglês, ex.: "Outdoor Correr", "Treinamento de Força Tradicional").
+ */
+export function workoutSportType(name: string) {
+  const n = deburr(name)
+  if (/futebol|soccer/.test(n)) return "Soccer"
+  if (/hiit|intervalad|high intensity/.test(n)) return "HighIntensityIntervalTraining"
+  if (/trilha|trail|hiking|caminhada na montanha/.test(n)) return "Hike"
+  if (/corr|run/.test(n)) return "Run"
+  if (/caminh|walk/.test(n)) return "Walk"
+  if (/forca|strength|muscula|weight/.test(n)) return "WeightTraining"
+  if (/cicl|bicic|bike|cycl|pedal/.test(n)) return "Ride"
+  if (/natac|swim/.test(n)) return "Swim"
+  if (/ioga|yoga/.test(n)) return "Yoga"
+  if (/pilates/.test(n)) return "Pilates"
+  if (/eliptic|elliptical/.test(n)) return "Elliptical"
+  if (/remo|rowing/.test(n)) return "Rowing"
+  return "Workout"
+}
+
+/** Converte `data.workouts` em treinos prontos para gravar. Sem id ou datas, fica de fora. */
+export function parseWorkouts(list: Record<string, unknown>[]) {
+  const out: ParsedWorkout[] = []
+  for (const w of list) {
+    const externalId = str(w.id)
+    const start = parseHaeDate(w.start)
+    const end = parseHaeDate(w.end)
+    if (!externalId || !start || !end || end.instant <= start.instant) continue
+    const name = str(w.name) ?? "Treino"
+    const durationSec = Math.round(qtyOf(w.duration) ?? (end.instant.getTime() - start.instant.getTime()) / 1000)
+
+    // Energia: kJ nas versões novas, kcal nas antigas.
+    let kcal = qtyOf(w.activeEnergyBurned) ?? qtyOf(w.activeEnergy)
+    if (kcal !== null && unitsOf(w.activeEnergyBurned ?? w.activeEnergy, "kcal") === "kj") kcal /= 4.184
+
+    let km = qtyOf(w.distance)
+    const distUnits = unitsOf(w.distance, "km")
+    if (km !== null) {
+      if (distUnits === "mi") km *= 1.609344
+      else if (distUnits === "m") km /= 1000
+      else if (distUnits === "yd") km *= 0.0009144
+    }
+
+    const hr = (w.heartRate ?? {}) as Record<string, unknown>
+    const avgHr = qtyOf(w.avgHeartRate) ?? qtyOf(hr.avg)
+    const maxHr = qtyOf(w.maxHeartRate) ?? qtyOf(hr.max)
+    const minHr = qtyOf(hr.min)
+
+    out.push({
+      externalId,
+      name,
+      sportType: workoutSportType(name),
+      start: start.instant,
+      end: end.instant,
+      durationSec,
+      activeKcal: kcal !== null && kcal >= 0 ? Math.round(kcal) : null,
+      distanceKm: km !== null && km > 0 ? Math.round(km * 100) / 100 : null,
+      avgHr: avgHr ? round1(avgHr) : null,
+      maxHr: maxHr ? Math.round(maxHr) : null,
+      minHr: minHr ? Math.round(minHr) : null,
+      intensityMet: qtyOf(w.intensity) !== null ? round1(qtyOf(w.intensity)!) : null,
+      hrRecovery1Min: heartRateRecovery(w.heartRateRecovery, end.instant),
+      hrSeries: heartRateSeries(w.heartRateData, start.instant),
+      source: str((w.source as Record<string, unknown> | undefined)?.name) ?? str(w.source),
+    })
+  }
+  return out
+}
+
+type HrPoint = { t: number; bpm: number }
+
+function hrPoints(list: unknown): HrPoint[] {
+  if (!Array.isArray(list)) return []
+  const points: HrPoint[] = []
+  for (const p of list as Record<string, unknown>[]) {
+    const when = parseHaeDate(p?.date)
+    const bpm = num(p?.Avg) ?? num(p?.avg) ?? num(p?.qty)
+    if (when && bpm !== null && bpm > 20 && bpm < 250) points.push({ t: when.instant.getTime(), bpm })
+  }
+  return points.sort((a, b) => a.t - b.t)
+}
+
+/** FC minuto a minuto: [[segundos desde o início, bpm], ...]. */
+function heartRateSeries(list: unknown, start: Date) {
+  const points = hrPoints(list)
+  if (!points.length) return undefined
+  return points.map((p) => [Math.round((p.t - start.getTime()) / 1000), Math.round(p.bpm)])
+}
+
+/**
+ * Recuperação da FC em 1 minuto: FC no fim do treino menos a FC 60 s depois.
+ * Precisa de leituras perto dos dois instantes.
+ */
+function heartRateRecovery(list: unknown, end: Date) {
+  const points = hrPoints(list)
+  if (points.length < 2) return null
+  const at = (t: number, tolerance: number) => {
+    let best: HrPoint | null = null
+    for (const p of points) if (!best || Math.abs(p.t - t) < Math.abs(best.t - t)) best = p
+    return best && Math.abs(best.t - t) <= tolerance ? best : null
+  }
+  const first = at(end.getTime(), 20_000)
+  const after = first && at(first.t + 60_000, 15_000)
+  if (!first || !after || after.t <= first.t) return null
+  const drop = first.bpm - after.bpm
+  return drop >= 0 && drop < 120 ? Math.round(drop) : null
 }
 
 /** Sono resumido (um objeto por noite) ou em trechos (um por estágio). */
@@ -323,6 +475,7 @@ function summarizeSegments(
 export async function importHealthExport(payload: HealthExport) {
   const userId = await getCurrentAthleteId()
   const parsed = parseHealthExport(payload)
+  const workouts = parseWorkouts(payload.data.workouts)
 
   await prisma.$transaction(async (tx) => {
     for (const d of parsed.days) {
@@ -338,6 +491,13 @@ export async function importHealthExport(payload: HealthExport) {
         update: { ...d.data, sources },
       })
     }
+    for (const w of workouts) {
+      await tx.healthWorkout.upsert({
+        where: { userId_externalId: { userId, externalId: w.externalId } },
+        create: { userId, ...w },
+        update: w,
+      })
+    }
   })
 
   return {
@@ -346,6 +506,7 @@ export async function importHealthExport(payload: HealthExport) {
     from: parsed.days[0]?.date ?? null,
     to: parsed.days.at(-1)?.date ?? null,
     metrics: parsed.counts,
+    workouts: workouts.length,
     ignored: parsed.ignored,
   }
 }
@@ -355,7 +516,7 @@ export async function importHealthExport(payload: HealthExport) {
 /** Quantos dias do Apple Health já estão no banco e quando foi o último envio. */
 export async function getHealthImportStatus() {
   const userId = await getCurrentAthleteId()
-  const [agg, nights] = await Promise.all([
+  const [agg, nights, waterDays, workouts] = await Promise.all([
     prisma.healthDaily.aggregate({
       where: { userId },
       _count: true,
@@ -363,13 +524,20 @@ export async function getHealthImportStatus() {
       _max: { date: true, updatedAt: true },
     }),
     prisma.healthDaily.count({ where: { userId, sleepMinutes: { not: null } } }),
+    prisma.healthDaily.count({ where: { userId, waterMl: { not: null } } }),
+    prisma.healthWorkout.aggregate({ where: { userId }, _count: true, _max: { updatedAt: true } }),
   ])
+  const lastDay = agg._max.updatedAt
+  const lastWorkout = workouts._max.updatedAt
+  const lastImportAt = !lastDay ? lastWorkout : !lastWorkout ? lastDay : lastDay > lastWorkout ? lastDay : lastWorkout
   return {
     days: agg._count,
     nights,
+    waterDays,
+    workouts: workouts._count,
     from: agg._min.date?.toISOString().slice(0, 10) ?? null,
     to: agg._max.date?.toISOString().slice(0, 10) ?? null,
-    lastImportAt: agg._max.updatedAt?.toISOString() ?? null,
+    lastImportAt: lastImportAt?.toISOString() ?? null,
   }
 }
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { Bar, CartesianGrid, ComposedChart, Line, LineChart, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
 
 import {
   ChartContainer,
@@ -102,6 +102,45 @@ export function DailyTrendChart({
         />
         <Line dataKey={avgKey} type="monotone" stroke={`var(--color-${avgKey})`} strokeWidth={2.5} dot={false} connectNulls />
       </LineChart>
+    </ChartContainer>
+  )
+}
+
+const waterConfig = {
+  water: { label: "Água (L)", color: "oklch(0.75 0.14 230)" },
+} satisfies ChartConfig
+
+/** Água por dia (litros) com a linha da meta-base. */
+export function WaterChart({ data, goal }: { data: HealthPoint[]; goal: number }) {
+  const max = Math.max(goal, ...data.map((d) => d.water ?? 0))
+  return (
+    <ChartContainer config={waterConfig} className="aspect-auto h-48 w-full">
+      <BarChart data={data} margin={{ left: 0, right: 8, top: 8 }}>
+        <CartesianGrid vertical={false} />
+        <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} minTickGap={20} />
+        <YAxis tickLine={false} axisLine={false} width={32} domain={[0, Math.ceil(max + 0.5)]} allowDecimals={false} />
+        <ChartTooltip
+          content={
+            <ChartTooltipContent
+              formatter={(value) => (
+                <div className="flex w-full items-center justify-between gap-3">
+                  <span className="text-muted-foreground">Água</span>
+                  <span className="font-mono tabular-nums">
+                    {Number(value).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} L
+                  </span>
+                </div>
+              )}
+            />
+          }
+        />
+        <ReferenceLine
+          y={goal}
+          stroke="var(--muted-foreground)"
+          strokeDasharray="4 4"
+          label={{ value: "Meta", position: "insideTopRight", fill: "var(--muted-foreground)", fontSize: 11 }}
+        />
+        <Bar dataKey="water" fill="var(--color-water)" radius={[3, 3, 0, 0]} />
+      </BarChart>
     </ChartContainer>
   )
 }

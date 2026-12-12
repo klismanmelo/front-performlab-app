@@ -14,7 +14,7 @@ AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ─�
 
 1. No Health Auto Export, toque em **Export**, escolha o formato **JSON** e marque
    Sono, Variabilidade da Frequência Cardíaca, Frequência Cardíaca em Repouso,
-   VO2 Máx e Peso.
+   VO2 Máx, Peso e Água. Inclua também os **Workouts** (treinos do Watch).
 2. Deixe **Summarize Data** ligado (agrupado por dia) e escolha o período (os
    últimos 7 ou 30 dias, por exemplo).
 3. Salve o arquivo em Arquivos.
@@ -72,7 +72,7 @@ Em **Automations › New Automation › REST API**:
 | URL | `http://<IP-do-Mac>:3000/api/health/import` |
 | Headers | `Authorization` = `Bearer <seu HEALTH_IMPORT_TOKEN>` |
 | Data Type | Health Metrics |
-| Metrics | Sleep Analysis, Heart Rate Variability, Resting Heart Rate, VO2 Max, Weight & Body Mass |
+| Metrics | Sleep Analysis, Heart Rate Variability, Resting Heart Rate, VO2 Max, Weight & Body Mass, Dietary Water |
 | Export Format | JSON |
 | Summarize Data | Ligado |
 | Time Grouping / Aggregation | Day |
@@ -95,10 +95,43 @@ Observações:
 - **Dia de cada noite**: a noite pertence ao dia em que você acordou.
 - **Prontidão (0–100)**: VFC de hoje contra o seu normal de 28 dias, FC de
   repouso contra a média de 28 dias, sono (duração e eficiência) e o check-in
-  (disposição, dor, qualidade do sono). O que faltar fica de fora do cálculo.
+  (disposição e dor muscular). Sono, VFC e FC de repouso vêm só do Apple Health:
+  o check-in não pede mais esses dados. O que faltar fica de fora do cálculo.
   VFC e FC de repouso só entram depois de 7 dias com leitura.
 - **Alertas**: FC de repouso 5 bpm ou mais acima da média de 28 dias, 3 noites
   ruins seguidas (menos de 6 h ou eficiência abaixo de 85%) e VFC bem abaixo do
   normal.
 - Os dados do Apple Health são seus e ficam guardados sem prazo (tabela
   `health_daily`), diferente dos dados do Strava.
+
+## Treinos do Apple Watch
+
+Quando a exportação traz os **Workouts**, cada treino vira uma linha em
+`health_workouts` (duração, calorias ativas, distância, FC média/máxima/mínima,
+intensidade, FC minuto a minuto e a queda da FC 1 minuto depois do fim). O
+UUID do Apple Health identifica o treino, então reenviar o mesmo período só
+atualiza. Ficam guardados sem prazo.
+
+Nas telas eles entram junto com as atividades do Strava, sem diferenciar a
+origem: "Atividades · últimos 7 dias" no Painel (tempo, FC média, futebol) e os
+jogos de futebol na Evolução. Se o mesmo treino também está no Strava (os
+horários se cruzam em pelo menos metade do treino mais curto), aparece uma vez
+só, pela versão do Strava, que tem esforço relativo e sprints. Sem o Strava
+conectado, os treinos do Watch preenchem esses números sozinhos.
+
+O tipo vem do nome do treino no Saúde: Correr → Run, Caminhada → Walk,
+Treinamento de Força → WeightTraining, Futebol → Soccer, e assim por diante.
+
+## Água
+
+A água registrada no app Saúde (direto, ou por apps como WaterMinder e Drink
+Water) entra em `health_daily.waterMl`, somada por dia.
+
+- **Meta diária**: 35 mL por kg do peso mais recente (entre 2 e 4,5 L; 3 L sem
+  peso registrado), mais 500 mL em dia de treino e 750 mL em dia de jogo.
+- **Painel**: card "Água" com o total de hoje, a meta, os últimos 7 dias e um
+  aviso quando é dia de treino ou jogo e ainda falta água.
+- **Evolução**: gráfico de litros por dia com a linha da meta.
+
+Os números só mudam quando o JSON é enviado de novo, então para acompanhar o dia
+vale reenviar a exportação de "hoje" (ou deixar a automação ligada).
