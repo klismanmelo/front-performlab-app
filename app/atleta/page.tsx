@@ -21,7 +21,7 @@ import { getStravaStatus, recentSessionLinks } from "@/lib/services/strava"
 
 export const metadata: Metadata = { title: "Atleta" }
 
-export default function AtletaPage() {
+export default function AtletaPage({ searchParams }: PageProps<"/atleta">) {
   return (
     <Suspense
       fallback={
@@ -34,14 +34,16 @@ export default function AtletaPage() {
         </div>
       }
     >
-      <Atleta />
+      <Atleta searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function Atleta() {
+async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams">) {
   await connection()
   await requirePageSession("/atleta")
+  // Resultado da conexão com o Strava (?strava=conectado, cancelado...).
+  const { strava: stravaNotice } = await searchParams
   const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks, health] = await Promise.all([
     getAthleteProfile(),
     getCheckIn(),
@@ -125,12 +127,12 @@ async function Atleta() {
           <CardHeader>
             <CardTitle className="text-lg font-bold">Strava</CardTitle>
             <CardDescription>
-              Cada treino é ligado à atividade do Strava pelo horário; o código da sessão e as cargas vão para a
-              descrição. Só o ID da atividade fica guardado aqui.
+              Opcional. Com o Strava conectado, cada treino é ligado à atividade pelo horário; o código da sessão e
+              as cargas vão para a descrição. Só o ID da atividade fica guardado aqui.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <StravaCard status={strava} sessions={sessionLinks} />
+            <StravaCard status={strava} sessions={sessionLinks} notice={typeof stravaNotice === "string" ? stravaNotice : undefined} />
           </CardContent>
         </Card>
 
