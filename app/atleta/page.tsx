@@ -16,6 +16,7 @@ import { getHealthImportStatus } from "@/lib/services/apple-health"
 import { getAthleteProfile } from "@/lib/services/athlete"
 import { getCheckIn } from "@/lib/services/check-ins"
 import { listMeasurements, nextMeasurementLabel } from "@/lib/services/measurements"
+import { requirePageSession } from "@/lib/services/session"
 import { getStravaStatus, recentSessionLinks } from "@/lib/services/strava"
 
 export const metadata: Metadata = { title: "Atleta" }
@@ -40,6 +41,7 @@ export default function AtletaPage() {
 
 async function Atleta() {
   await connection()
+  await requirePageSession("/atleta")
   const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks, health] = await Promise.all([
     getAthleteProfile(),
     getCheckIn(),

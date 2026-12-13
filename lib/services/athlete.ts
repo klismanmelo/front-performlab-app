@@ -2,20 +2,21 @@ import { z } from "zod"
 
 import { prisma } from "@/lib/db"
 import { dateFromKey, dayKey } from "@/lib/dates"
+import { requireUserId, UnauthorizedError } from "./session"
 
 /**
- * Enquanto não há login (Strava/Auth.js), o app tem um único atleta local:
- * o primeiro cadastrado. Quando o login entrar, só esta função muda para
- * buscar o atleta da sessão.
+ * Atleta logado. Todos os serviços passam por aqui (ou por
+ * getCurrentAthleteId), então cada um só enxerga os dados do próprio usuário.
+ * Sem sessão válida lança UnauthorizedError (401 nas rotas da API).
  */
 export async function getCurrentAthlete() {
-  const existing = await prisma.user.findFirst({ orderBy: { createdAt: "asc" } })
-  if (existing) return existing
-  return prisma.user.create({ data: { name: "Atleta" } })
+  const user = await prisma.user.findUnique({ where: { id: await requireUserId() } })
+  if (!user) throw new UnauthorizedError()
+  return user
 }
 
 export async function getCurrentAthleteId() {
-  return (await getCurrentAthlete()).id
+  return requireUserId()
 }
 
 export const athleteUpdateSchema = z.object({

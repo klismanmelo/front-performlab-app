@@ -5,6 +5,7 @@ import { connection } from "next/server"
 import { EvolutionDashboard } from "@/components/evolucao/evolution-dashboard"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getEvolution, getStravaEvolution } from "@/lib/services/evolution"
+import { requirePageSession } from "@/lib/services/session"
 
 export const metadata: Metadata = { title: "Evolução" }
 
@@ -26,6 +27,7 @@ export default function EvolucaoPage() {
 
 async function Evolucao() {
   await connection()
+  await requirePageSession("/evolucao")
   // O Strava chega depois (Suspense na tela), sem segurar o resto.
   const strava = getStravaEvolution()
   return <EvolutionDashboard data={await getEvolution()} strava={strava} />

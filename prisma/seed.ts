@@ -1,6 +1,6 @@
 /**
- * Dados iniciais: catálogo padrão de exercícios, um atleta local (enquanto o
- * login via Strava não existe), os treinos A/B/C e o plano do resto da semana.
+ * Dados iniciais: catálogo padrão de exercícios e, para a primeira conta, os
+ * treinos A/B/C e o plano do resto da semana.
  * Não cria treinos "feitos": o histórico é só o que você registrar.
  * Pode rodar quantas vezes quiser: `npm run db:seed`.
  */
@@ -103,14 +103,15 @@ async function main() {
     })
   }
 
-  const athlete =
-    (await prisma.user.findFirst({ orderBy: { createdAt: "asc" } })) ??
-    (await prisma.user.create({
-      data: {
-        name: "Atleta",
-        equipment: ["Colete 10 kg", "Minibands", "Academia completa"],
-      },
-    }))
+  // O seed não cria conta: a conta vem do cadastro ou do `npm run auth:owner`.
+  // Os treinos-modelo vão para a primeira conta.
+  const athlete = await prisma.user.findFirst({ orderBy: { createdAt: "asc" } })
+  if (!athlete) {
+    console.info(
+      "Seed ok: catálogo de exercícios. Ainda não há conta: rode `npm run auth:owner` (ou crie em /cadastro) e rode o seed de novo para os treinos A/B/C."
+    )
+    return
+  }
 
   const catalog = new Map(
     (await prisma.exercise.findMany({ where: { userId: null } })).map((e) => [e.name, e.id])

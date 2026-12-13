@@ -16,6 +16,7 @@ import {
   listExercises,
   listTemplates,
 } from "@/lib/services/workouts"
+import { requirePageSession } from "@/lib/services/session"
 
 export const metadata: Metadata = { title: "Registrar treino" }
 
@@ -29,6 +30,7 @@ export default function TreinoPage({ searchParams }: PageProps<"/treino">) {
 
 async function Treino({ searchParams }: Pick<PageProps<"/treino">, "searchParams">) {
   const params = await searchParams
+  await requirePageSession("/treino")
   const templateId = typeof params.templateId === "string" ? params.templateId : undefined
   const choosing = params.trocar === "1"
   const free = params.livre === "1"

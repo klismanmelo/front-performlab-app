@@ -39,6 +39,20 @@ export function checkImportToken(request: Request): "ok" | "disabled" | "denied"
   return given && timingSafeEqual(a, b) ? "ok" : "denied"
 }
 
+/**
+ * Dono dos dados que chegam pelo token global (HEALTH_IMPORT_TOKEN): a conta
+ * ADMIN mais antiga, que é o atleta de antes do login. Fica assim até cada
+ * usuário ter o próprio token de importação (próxima etapa do plano).
+ */
+export async function getImportOwnerId() {
+  const owner = await prisma.user.findFirst({
+    where: { role: "ADMIN" },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  })
+  return owner?.id ?? null
+}
+
 /* --------------------------------- Formato --------------------------------- */
 
 const pointSchema = z.record(z.string(), z.unknown())
@@ -471,9 +485,12 @@ function summarizeSegments(
 
 /* -------------------------------- Gravação --------------------------------- */
 
-/** Grava os dias (upsert por atleta + dia). Reenviar o mesmo período é seguro. */
-export async function importHealthExport(payload: HealthExport) {
-  const userId = await getCurrentAthleteId()
+/**
+ * Grava os dias (upsert por atleta + dia). Reenviar o mesmo período é seguro.
+ * Sem `userId`, grava no usuário logado (upload pela tela Atleta).
+ */
+export async function importHealthExport(payload: HealthExport, userId?: string) {
+  userId ??= await getCurrentAthleteId()
   const parsed = parseHealthExport(payload)
   const workouts = parseWorkouts(payload.data.workouts)
 

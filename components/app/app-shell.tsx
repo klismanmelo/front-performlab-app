@@ -3,6 +3,7 @@ import { RefreshCwIcon } from "lucide-react"
 import { syncStatus } from "@/lib/mock-data"
 import { BottomNav, SideNav } from "./app-nav"
 import { Brand } from "./brand"
+import { SignOutButton } from "./sign-out-button"
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -12,9 +13,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Brand />
         </div>
         <SideNav />
-        <div className="rounded-xl border bg-card/60 p-3 text-xs leading-relaxed text-muted-foreground">
-          <RefreshCwIcon className="mb-1.5 size-3.5 text-primary" />
-          {syncStatus.label}
+        <div className="mt-auto flex flex-col gap-3">
+          <SignOutButton />
+          <div className="rounded-xl border bg-card/60 p-3 text-xs leading-relaxed text-muted-foreground">
+            <RefreshCwIcon className="mb-1.5 size-3.5 text-primary" />
+            {syncStatus.label}
+          </div>
         </div>
       </aside>
 
@@ -23,10 +27,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex h-14 items-center">
             <Brand />
           </div>
-          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <RefreshCwIcon className="size-3 text-primary" />
-            {syncStatus.short}
-          </span>
+          <div className="flex items-center gap-1">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <RefreshCwIcon className="size-3 text-primary" />
+              {syncStatus.short}
+            </span>
+            <SignOutButton className="px-2 text-xs text-muted-foreground" />
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-12">

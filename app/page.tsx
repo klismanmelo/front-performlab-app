@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { getDashboard, getDashboardStrava, type Dashboard, type DashboardStrava } from "@/lib/services/dashboard"
+import { requirePageSession } from "@/lib/services/session"
 import { cn } from "@/lib/utils"
 
 export default function PainelPage() {
@@ -34,6 +35,7 @@ export default function PainelPage() {
 
 async function Painel() {
   await connection()
+  await requirePageSession()
   const { header, readiness, recovery, loadRatio, weekSessions, weekPlan, stats, weeklyLoad, recentSessions, water } =
     await getDashboard()
   // O Strava carrega à parte (Suspense), para não segurar o resto do Painel.
