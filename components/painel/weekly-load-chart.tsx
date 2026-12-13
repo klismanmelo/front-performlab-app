@@ -12,14 +12,15 @@ import {
 } from "@/components/ui/chart"
 
 const config = {
-  academia: { label: "Academia e outros", color: "var(--chart-1)" },
+  academia: { label: "Academia", color: "var(--chart-1)" },
   futebol: { label: "Futebol / campo", color: "var(--chart-2)" },
+  outros: { label: "Corrida e outros", color: "var(--chart-3)" },
 } satisfies ChartConfig
 
 export function WeeklyLoadChart({
   data,
 }: {
-  data: { week: string; academia: number; futebol: number }[]
+  data: { week: string; academia: number; futebol: number; outros: number }[]
 }) {
   return (
     <ChartContainer config={config} className="aspect-auto h-60 w-full md:h-64">
@@ -30,7 +31,8 @@ export function WeeklyLoadChart({
         <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
         <ChartLegend verticalAlign="top" content={<ChartLegendContent className="justify-end pb-3" />} />
         <Bar dataKey="academia" stackId="carga" fill="var(--color-academia)" radius={[0, 0, 4, 4]} />
-        <Bar dataKey="futebol" stackId="carga" fill="var(--color-futebol)" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="futebol" stackId="carga" fill="var(--color-futebol)" />
+        <Bar dataKey="outros" stackId="carga" fill="var(--color-outros)" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ChartContainer>
   )

@@ -1,6 +1,7 @@
 import type { HealthDaily } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
 import { addDays, dayKey, startOfDayInstant, weekdayShortOf } from "@/lib/dates"
+import { latestWeightKg } from "./weight"
 
 /*
  * Hidratação: água registrada no Apple Health (app Saúde, WaterMinder, Drink
@@ -23,24 +24,19 @@ export function waterGoalMl(weightKg: number | null | undefined) {
 }
 
 type SessionLike = { date: Date; kind: string; status: string }
-type HealthRow = Pick<HealthDaily, "date" | "waterMl" | "weightKg">
+type HealthRow = Pick<HealthDaily, "date" | "waterMl">
 
 /** Card de água do Painel: hoje, meta, últimos 7 dias e o aviso de dia de treino/jogo. */
 export async function getWaterToday(userId: string, today: string, health: HealthRow[], sessions: SessionLike[]) {
-  const [checkInWeight, workoutsToday] = await Promise.all([
-    prisma.dailyCheckIn.findFirst({
-      where: { userId, weightKg: { not: null } },
-      orderBy: { date: "desc" },
-      select: { weightKg: true },
-    }),
+  const [weight, workoutsToday] = await Promise.all([
+    latestWeightKg(userId),
     prisma.healthWorkout.findMany({
       where: { userId, start: { gte: startOfDayInstant(today), lt: startOfDayInstant(addDays(today, 1)) } },
       select: { sportType: true },
     }),
   ])
   const byDay = new Map(health.map((r) => [r.date.toISOString().slice(0, 10), r]))
-  const healthWeight = [...health].reverse().find((r) => r.weightKg !== null)?.weightKg ?? null
-  const baseGoal = waterGoalMl(checkInWeight?.weightKg ?? healthWeight)
+  const baseGoal = waterGoalMl(weight)
 
   const todaySessions = sessions.filter((s) => dayKey(s.date) === today && s.status !== "SKIPPED" && s.kind !== "RECOVERY")
   const gameDay =

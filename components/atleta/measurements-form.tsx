@@ -72,7 +72,7 @@ export function MeasurementsForm({ last }: { last: LastMeasurement }) {
       </div>
       <p className="text-xs text-muted-foreground">
         {last ? "Os valores em cinza são da última medição." : "Primeira medição: preencha o que tiver."} O peso vem do
-        check-in do dia.
+        check-in do dia ou, sem ele, do Apple Health.
       </p>
       <div className="grid grid-cols-3 gap-2">
         {photos.map((label) => (
