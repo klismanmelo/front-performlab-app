@@ -19,7 +19,7 @@ export default function BoasVindasPage() {
     <div className="mx-auto flex max-w-md flex-col gap-4 pt-6 md:pt-16">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Boas-vindas ao PerformLab</CardTitle>
+          <CardTitle className="text-2xl font-bold">Boas-vindas ao Prime Atleta</CardTitle>
           <CardDescription>
             Conte um pouco sobre você. Esses dados ajustam as zonas de frequência cardíaca e o Painel. Dá para
             pular e preencher depois na tela Atleta. Os treinos A, B e C de exemplo já vão estar prontos para

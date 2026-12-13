@@ -15,7 +15,7 @@ export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
     <div className="mx-auto flex max-w-md flex-col gap-4 pt-6 md:pt-16">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Entrar no PerformLab</CardTitle>
+          <CardTitle className="text-2xl font-bold">Entrar no Prime Atleta</CardTitle>
           <CardDescription>Entre com o Google ou com o e-mail e a senha da sua conta.</CardDescription>
         </CardHeader>
         <CardContent>

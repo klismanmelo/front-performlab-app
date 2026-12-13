@@ -1,4 +1,4 @@
-// Schema do PerformLab (Prisma ORM 7).
+// Schema do Prime Atleta (Prisma ORM 7).
 //
 // Regra de dados do Strava: a política da API do Strava não permite guardar
 // dados das atividades por mais de 7 dias. Por isso aqui só persistimos o que
@@ -265,7 +265,7 @@ model TrainingSession {
   templateId String?
   template   WorkoutTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
 
-  /// Número sequencial que vira o código da sessão (PL-0142), escrito na
+  /// Número sequencial que vira o código da sessão (PA-0142), escrito na
   /// descrição da atividade do Strava.
   number Int           @unique @default(autoincrement())
   kind   SessionKind

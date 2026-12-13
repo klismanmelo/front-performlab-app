@@ -50,7 +50,7 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* PerformLab: tema escuro único (design "Sistema de performance do atleta") */
+/* Prime Atleta: tema escuro único (design "Sistema de performance do atleta") */
 :root {
     --background: oklch(0.155 0.006 260);
     --foreground: oklch(0.97 0.003 260);

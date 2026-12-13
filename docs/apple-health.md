@@ -1,6 +1,6 @@
 # Sono e recuperação pelo Apple Health
 
-O PerformLab recebe do Apple Health, pelo app **Health Auto Export** (iPhone), o
+O Prime Atleta recebe do Apple Health, pelo app **Health Auto Export** (iPhone), o
 sono (AutoSleep ou Apple Watch), a VFC, a FC de repouso, o VO2máx e o peso. Esses
 dados alimentam a prontidão do Painel, o card "Sono e recuperação" e os gráficos
 da Evolução.
@@ -18,7 +18,7 @@ AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ─�
 2. Deixe **Summarize Data** ligado (agrupado por dia) e escolha o período (os
    últimos 7 ou 30 dias, por exemplo).
 3. Salve o arquivo em Arquivos.
-4. Abra o PerformLab no Safari do iPhone (mesmo Wi-Fi do Mac,
+4. Abra o Prime Atleta no Safari do iPhone (mesmo Wi-Fi do Mac,
    `http://<IP-do-Mac>:3000/atleta`), vá ao card **Apple Health**, escolha o
    arquivo e toque em **Importar**. Também dá para mandar o arquivo para o Mac
    (AirDrop) e importar pelo navegador do Mac.

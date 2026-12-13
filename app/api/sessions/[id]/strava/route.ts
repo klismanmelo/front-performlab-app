@@ -53,7 +53,7 @@ export const POST = handle(async (request: NextRequest, { params }: Context) => 
   }
 })
 
-/** DELETE: desfaz o vínculo e tira o bloco do PerformLab da descrição. */
+/** DELETE: desfaz o vínculo e tira o bloco do Prime Atleta da descrição. */
 export const DELETE = handle(async (_request: NextRequest, { params }: Context) => {
   const { id } = await params
   return (await unlinkSession(id)) ? Response.json({ ok: true }) : notFound("Sessão não encontrada")
