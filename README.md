@@ -28,7 +28,7 @@ Para desligar: `npm run db:stop`. Para checar a conexão: http://localhost:3000/
 | `npm run db:start` | Sobe o Postgres local |
 | `npm run db:stop` | Para o Postgres local |
 | `npm run db:migrate -- --name <nome>` | Cria uma migração depois de mudar `prisma/schema.prisma` |
-| `npm run db:seed` | Insere o catálogo de exercícios e os treinos A/B/C da primeira conta |
+| `npm run db:seed` | Insere o catálogo de exercícios e os treinos A/B/C da primeira conta (`lib/default-plan.ts`) |
 | `npm run auth:owner` | Cria a conta do dono (e-mail e senha) ou troca a senha dela |
 | `npm run db:studio` | Abre o Prisma Studio para ver os dados |
 | `npm run db:reset` | Apaga e recria o banco local (perde os dados) |
@@ -75,6 +75,9 @@ cookie. Google e outros provedores entram depois.
   nas rotas da API). A checagem de verdade é no servidor: `lib/services/session.ts`
   valida a sessão, e todos os serviços leem o usuário por `getCurrentAthlete()`.
 - `/cadastro` só aceita contas novas com `SIGNUP_ENABLED="true"` no `.env`.
+- Conta nova passa primeiro por `/boas-vindas`: perfil do atleta (dá para pular)
+  e criação dos treinos A/B/C e da semana-modelo (`lib/default-plan.ts`). Até
+  concluir, as páginas mandam para lá (`users.onboardedAt` vazio).
 - Ficam fora do login: `/api/health` (verificação do banco) e
   `/api/health/import` (webhook do iPhone, protegido por token).
 
