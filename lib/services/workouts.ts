@@ -267,6 +267,63 @@ export async function getFreeWorkout(): Promise<WorkoutForLogger> {
   }
 }
 
+export type FootballForLogger = {
+  dateLabel: string
+  /** Jogo ou campo planejado para hoje (o registro marca como feito). */
+  planned: { id: string; title: string }[]
+  /** Futebol gravado hoje no Apple Watch: preenche duração e horário. */
+  watch: { start: string; end: string; durationMin: number; distanceKm: number | null; avgHr: number | null }[]
+}
+
+/**
+ * Jogo ou sessão de campo para registrar com RPE. Usa o planejado de hoje
+ * (tipo futebol) e, se houver, o futebol gravado hoje no Apple Watch, para
+ * já sugerir a duração e o horário (assim o treino do Watch não conta duas vezes).
+ */
+export async function getFootballForLogger(): Promise<FootballForLogger> {
+  const userId = await getCurrentAthleteId()
+  const today = dayKey()
+  const range = { gte: startOfDayInstant(today), lt: startOfDayInstant(addDays(today, 1)) }
+  const [planned, watch] = await Promise.all([
+    prisma.trainingSession.findMany({
+      where: { userId, status: "PLANNED", kind: "FOOTBALL", date: range },
+      orderBy: { date: "asc" },
+      select: { id: true, title: true },
+    }),
+    prisma.healthWorkout.findMany({
+      where: { userId, sportType: "Soccer", start: range },
+      orderBy: { start: "asc" },
+      select: { start: true, end: true, durationSec: true, distanceKm: true, avgHr: true },
+    }),
+  ])
+  return {
+    dateLabel: `${shortDateLabel(today)} · Futebol`,
+    planned,
+    watch: watch.map((w) => ({
+      start: w.start.toISOString(),
+      end: w.end.toISOString(),
+      durationMin: Math.round(w.durationSec / 60),
+      distanceKm: w.distanceKm,
+      avgHr: w.avgHr === null ? null : Math.round(w.avgHr),
+    })),
+  }
+}
+
+/** True quando hoje tem jogo ou campo planejado (a tela de treino mostra o atalho primeiro). */
+export async function hasFootballPlannedToday() {
+  const userId = await getCurrentAthleteId()
+  const today = dayKey()
+  const count = await prisma.trainingSession.count({
+    where: {
+      userId,
+      status: "PLANNED",
+      kind: "FOOTBALL",
+      date: { gte: startOfDayInstant(today), lt: startOfDayInstant(addDays(today, 1)) },
+    },
+  })
+  return count > 0
+}
+
 export const newExerciseSchema = z.object({
   name: z.string().trim().min(2).max(60),
   tracking: z.enum(["REPS_LOAD", "REPS_ONLY", "REPS_HEIGHT", "TIME", "DISTANCE"]).default("REPS_LOAD"),

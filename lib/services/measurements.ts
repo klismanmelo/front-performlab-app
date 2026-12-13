@@ -3,6 +3,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/db"
 import { addDays, dateFromKey, dayKey } from "@/lib/dates"
 import { getCurrentAthleteId } from "./athlete"
+import { weightOnDay } from "./weight"
 
 const cm = z.number().min(10).max(250).nullish()
 
@@ -27,14 +28,8 @@ export async function saveMeasurement(input: MeasurementInput) {
   const date = dateFromKey(key)
   const { date: _, ...data } = input // eslint-disable-line @typescript-eslint/no-unused-vars
 
-  // Se o peso não veio, usa o peso em jejum do check-in do dia.
-  if (data.weightKg == null) {
-    const checkIn = await prisma.dailyCheckIn.findUnique({
-      where: { userId_date: { userId, date } },
-      select: { weightKg: true },
-    })
-    data.weightKg = checkIn?.weightKg ?? null
-  }
+  // Se o peso não veio, usa o do dia: check-in ou, sem ele, Apple Health.
+  if (data.weightKg == null) data.weightKg = await weightOnDay(userId, key)
 
   return prisma.bodyMeasurement.upsert({
     where: { userId_date: { userId, date } },

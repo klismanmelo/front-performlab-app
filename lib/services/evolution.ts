@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db"
-import { addDays, dayKey, dayMonthLabel, startOfDayInstant, weekStartKey } from "@/lib/dates"
+import { addDays, dayKey, dayMonthLabel, daysBetween, startOfDayInstant, weekStartKey } from "@/lib/dates"
 import { formatNumber } from "@/lib/format"
 import type { StatCardData } from "@/lib/types"
 import { bestOneRepMaxByExercise, sessionsBetween } from "./analytics"
@@ -8,6 +8,8 @@ import { healthBetween } from "./recovery"
 import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
 import { FOOTBALL_TYPES, getActivitiesBetween, withStrava } from "./strava-data"
 import { waterGoalMl } from "./water"
+import { latestWeightKg } from "./weight"
+import { weekDay } from "./week-days"
 
 export const EVOLUTION_WEEKS = 26
 const CHART_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"]
@@ -98,17 +100,36 @@ export async function getEvolution() {
 
   const measurementTrend = trendText(measurements)
 
-  /* Frequência e treinos perdidos (12 semanas) */
+  /*
+   * Frequência e treinos perdidos (12 semanas), contados dia a dia como no
+   * "Esta semana" do Painel: treino do Watch ou treino personalizado no lugar
+   * do planejado conta como feito, não como perdido.
+   */
   const twelveWeeksAgo = addDays(thisWeek, -7 * 11)
   const last12 = sessions.filter((s) => dayKey(s.date) >= twelveWeeksAgo)
-  const done12 = last12.filter((s) => s.status === "COMPLETED").length
+  const workouts12 = await prisma.healthWorkout.findMany({
+    where: { userId, start: { gte: startOfDayInstant(twelveWeeksAgo), lt: startOfDayInstant(addDays(today, 1)) } },
+    orderBy: { start: "asc" },
+    select: { name: true, sportType: true, start: true, end: true, distanceKm: true },
+  })
+  const days12 = Array.from({ length: daysBetween(twelveWeeksAgo, today) + 1 }, (_, i) => {
+    const key = addDays(twelveWeeksAgo, i)
+    return weekDay(
+      key,
+      today,
+      last12.filter((s) => dayKey(s.date) === key),
+      workouts12.filter((w) => dayKey(w.start) === key)
+    )
+  })
+  const done12 = days12.reduce((a, d) => a + d.doneCount, 0)
   // Conta só as semanas desde o primeiro registro (no máximo 12).
-  const firstKey = last12.length ? dayKey(last12[0].date) : today
+  const firstKey = [last12[0] && dayKey(last12[0].date), workouts12[0] && dayKey(workouts12[0].start)]
+    .filter((k): k is string => !!k)
+    .sort()[0] ?? today
   const since = firstKey > twelveWeeksAgo ? weekStartKey(firstKey) : twelveWeeksAgo
   const weeksElapsed = Math.max(1, Math.round((Date.parse(thisWeek) - Date.parse(since)) / (7 * 86400000)) + 1)
-  const missed = last12.filter(
-    (s) => s.status === "SKIPPED" || (s.status === "PLANNED" && dayKey(s.date) < today)
-  ).length
+  const missed =
+    days12.reduce((a, d) => a + d.missedCount, 0) + last12.filter((s) => s.status === "SKIPPED").length
 
   const frequencyKpis: StatCardData[] = [
     {
@@ -120,13 +141,7 @@ export async function getEvolution() {
     { label: "Treinos perdidos", value: String(missed), hint: "nas últimas 12 semanas" },
   ]
 
-  const latestWeight = [...healthRows].reverse().find((r) => r.weightKg !== null)?.weightKg ?? null
-  const checkInWeight = await prisma.dailyCheckIn.findFirst({
-    where: { userId, weightKg: { not: null } },
-    orderBy: { date: "desc" },
-    select: { weightKg: true },
-  })
-  const health = healthSeries(healthRows, today, waterGoalMl(checkInWeight?.weightKg ?? latestWeight))
+  const health = healthSeries(healthRows, today, waterGoalMl(await latestWeightKg(userId)))
 
   return { lifts, strengthSeries, personalRecords, bodyMeasurements, measurementTrend, frequencyKpis, health }
 }

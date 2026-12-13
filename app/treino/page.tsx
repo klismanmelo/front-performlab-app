@@ -4,10 +4,18 @@ import Link from "next/link"
 import { ChevronRightIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
+import { FootballLogger } from "@/components/treino/football-logger"
 import { WorkoutLogger } from "@/components/treino/workout-logger"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getFreeWorkout, getWorkoutForLogger, listExercises, listTemplates } from "@/lib/services/workouts"
+import {
+  getFootballForLogger,
+  getFreeWorkout,
+  getWorkoutForLogger,
+  hasFootballPlannedToday,
+  listExercises,
+  listTemplates,
+} from "@/lib/services/workouts"
 
 export const metadata: Metadata = { title: "Registrar treino" }
 
@@ -25,13 +33,16 @@ async function Treino({ searchParams }: Pick<PageProps<"/treino">, "searchParams
   const choosing = params.trocar === "1"
   const free = params.livre === "1"
 
-  const [workout, templates, catalog] = await Promise.all([
+  if (params.jogo === "1") return <FootballLogger data={await getFootballForLogger()} />
+
+  const [workout, templates, catalog, footballToday] = await Promise.all([
     free ? getFreeWorkout() : choosing ? null : getWorkoutForLogger(templateId),
     listTemplates(),
     listExercises(),
+    hasFootballPlannedToday(),
   ])
 
-  if (!workout) return <TemplatePicker templates={templates} />
+  if (!workout) return <TemplatePicker templates={templates} footballToday={footballToday} />
 
   return (
     <WorkoutLogger
@@ -42,10 +53,29 @@ async function Treino({ searchParams }: Pick<PageProps<"/treino">, "searchParams
   )
 }
 
-function TemplatePicker({ templates }: { templates: Awaited<ReturnType<typeof listTemplates>> }) {
+function TemplatePicker({
+  templates,
+  footballToday,
+}: {
+  templates: Awaited<ReturnType<typeof listTemplates>>
+  footballToday: boolean
+}) {
   return (
     <>
       <PageHeader eyebrow="Registrar treino" title="Qual treino hoje?" />
+      <Link href="/treino?jogo=1" className="group mb-3 block">
+        <Card className={footballToday ? "border-primary transition-colors group-hover:bg-muted/40" : "transition-colors group-hover:bg-muted/40"}>
+          <CardContent className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-heading text-lg font-bold">Jogo ou campo</p>
+              <p className="text-sm text-muted-foreground">
+                {footballToday ? "Planejado para hoje · " : ""}Duração e RPE para a carga; usa o futebol do Apple Watch se já chegou
+              </p>
+            </div>
+            <ChevronRightIcon className="size-5 text-muted-foreground" />
+          </CardContent>
+        </Card>
+      </Link>
       <Link href="/treino?livre=1" className="group mb-3 block">
         <Card className="border-dashed transition-colors group-hover:bg-muted/40">
           <CardContent className="flex items-center gap-3">
