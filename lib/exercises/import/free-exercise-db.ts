@@ -21,7 +21,8 @@ import type {
   ExerciseTracking,
   PrismaClient,
 } from "../../../generated/prisma/client"
-import { ensureExerciseTaxonomy, loadTaxonomyIds } from "../catalog"
+import { loadTaxonomyIds } from "../catalog"
+import { ensureDefaultCatalog } from "../defaults"
 
 /** Versão fixa da base: trocar aqui para importar uma release mais nova. */
 export const FREE_EXERCISE_DB_VERSION = "v1.1.0"
@@ -140,6 +141,8 @@ export type ImportReport = {
   keptReviewed: number
   /** Já existem no catálogo oficial com outro nome (ex.: exercícios padrão). */
   alreadyInCatalog: number
+  /** Rascunhos de importações anteriores que duplicavam um exercício oficial. */
+  removedDuplicates: number
   /** Nomes da base que não casaram com o catálogo de músculos/equipamentos. */
   unmapped: string[]
 }
@@ -149,7 +152,9 @@ export async function importFreeExercises(
   items: FreeExercise[],
   { dryRun = false, log }: { dryRun?: boolean; log?: (message: string) => void } = {}
 ): Promise<ImportReport> {
-  await ensureExerciseTaxonomy(db)
+  // Garante catálogos e a ficha dos exercícios padrão (com `nameEn`), para
+  // não importar de novo o que já existe com nome em português.
+  await ensureDefaultCatalog(db)
   const ids = await loadTaxonomyIds(db)
   const unmapped = new Set<string>()
 
@@ -163,7 +168,13 @@ export async function importFreeExercises(
 
   const existing = await db.exercise.findMany({
     where: { source: "FREE_EXERCISE_DB", externalId: { in: items.map((x) => x.id) } },
-    select: { id: true, externalId: true, status: true, reviewedAt: true },
+    select: {
+      id: true,
+      externalId: true,
+      status: true,
+      reviewedAt: true,
+      _count: { select: { templateItems: true, sessionItems: true } },
+    },
   })
   const byExternalId = new Map(existing.map((e) => [e.externalId!, e]))
 
@@ -173,15 +184,22 @@ export async function importFreeExercises(
     updated: 0,
     keptReviewed: 0,
     alreadyInCatalog: 0,
+    removedDuplicates: 0,
     unmapped: [],
   }
 
   for (const x of items) {
+    const current = byExternalId.get(x.id)
     if (officialEn.has(x.name.toLowerCase())) {
       report.alreadyInCatalog++
+      // Rascunho duplicado de uma importação anterior: some se ninguém usa.
+      const unused = current && current._count.templateItems === 0 && current._count.sessionItems === 0
+      if (current && unused && current.status === "DRAFT" && !current.reviewedAt) {
+        if (!dryRun) await db.exercise.delete({ where: { id: current.id } })
+        report.removedDuplicates++
+      }
       continue
     }
-    const current = byExternalId.get(x.id)
     if (current && (current.status !== "DRAFT" || current.reviewedAt)) {
       report.keptReviewed++
       continue
