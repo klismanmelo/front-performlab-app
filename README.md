@@ -28,7 +28,8 @@ Para desligar: `npm run db:stop`. Para checar a conexão: http://localhost:3000/
 | `npm run db:start` | Sobe o Postgres local |
 | `npm run db:stop` | Para o Postgres local |
 | `npm run db:migrate -- --name <nome>` | Cria uma migração depois de mudar `prisma/schema.prisma` |
-| `npm run db:seed` | Insere o catálogo de exercícios e um atleta local |
+| `npm run db:seed` | Insere o catálogo de exercícios e os treinos A/B/C da primeira conta |
+| `npm run auth:owner` | Cria a conta do dono (e-mail e senha) ou troca a senha dela |
 | `npm run db:studio` | Abre o Prisma Studio para ver os dados |
 | `npm run db:reset` | Apaga e recria o banco local (perde os dados) |
 
@@ -62,17 +63,42 @@ Todas as rotas respondem JSON; erros vêm como `{ error, issues? }`.
 | `/api/sessions` | GET, POST | Histórico e registro de treinos (o POST já tenta ligar ao Strava) |
 | `/api/sessions/:id/strava` | GET, POST, DELETE | Atividades candidatas, vincular (automático ou `{ activityId }`) e desfazer |
 | `/api/strava` | GET, POST, DELETE | Situação da conexão, ligar treinos dos últimos 3 dias, desconectar |
-| `/api/auth/*` | | Rotas do Auth.js (login com o Strava) |
+| `/api/auth/*` | | Rotas do Better Auth (entrar, cadastrar, sair) |
 
-## Login com o Strava
+## Login
 
-O login usa o Auth.js (`next-auth@beta`, v5) com o provedor Strava. Ao entrar,
-o app recebe os tokens OAuth e guarda na tabela `strava_tokens` (o access token
-vale ~6 h e é renovado sozinho; o Strava troca o refresh token a cada renovação).
-O app é de um atleta só: o primeiro login prende o app àquela conta do Strava.
+O login é por e-mail e senha, com o [Better Auth](https://better-auth.com). A
+sessão fica no Postgres (tabela `auth_sessions`) e o navegador guarda só o
+cookie. Google e outros provedores entram depois.
 
-Enquanto `AUTH_SECRET`, `AUTH_STRAVA_ID` e `AUTH_STRAVA_SECRET` não estiverem no
-`.env`, o app abre sem login e a integração fica desligada.
+- `proxy.ts` manda para `/entrar` quem não tem o cookie de sessão (e responde 401
+  nas rotas da API). A checagem de verdade é no servidor: `lib/services/session.ts`
+  valida a sessão, e todos os serviços leem o usuário por `getCurrentAthlete()`.
+- `/cadastro` só aceita contas novas com `SIGNUP_ENABLED="true"` no `.env`.
+- Ficam fora do login: `/api/health` (verificação do banco) e
+  `/api/health/import` (webhook do iPhone, protegido por token).
+
+### Primeira conta
+
+```bash
+# .env
+BETTER_AUTH_SECRET="..."   # gere com: openssl rand -base64 32
+BETTER_AUTH_URL="http://localhost:3000"
+
+OWNER_EMAIL="voce@exemplo.com" npm run auth:owner   # pede a senha
+```
+
+O `auth:owner` dá e-mail e senha ao atleta que já existia antes do login (os
+treinos, check-ins e dados do Saúde continuam nele). Num banco vazio, cria a
+conta. Rodar de novo só troca a senha.
+
+## Strava (opcional)
+
+O Strava não faz parte do login: é uma conexão opcional na tela **Atleta**,
+para quem já entrou. Os tokens OAuth ficam na tabela `strava_tokens` (o access
+token vale ~6 h e é renovado sozinho; o Strava troca o refresh token a cada
+renovação). O botão de conectar volta na próxima etapa, com um fluxo OAuth
+próprio; contas que já estavam conectadas continuam funcionando.
 
 ### Criar o app no Strava (uma vez)
 
@@ -83,13 +109,7 @@ Enquanto `AUTH_SECRET`, `AUTH_STRAVA_ID` e `AUTH_STRAVA_SECRET` não estiverem n
 ```bash
 AUTH_STRAVA_ID="12345"
 AUTH_STRAVA_SECRET="..."
-AUTH_SECRET="..."   # gere com: npx auth secret
 ```
-
-4. Reinicie o `npm run dev`, abra http://localhost:3000 e entre com o Strava.
-   Na tela de autorização, deixe marcadas as opções de ver atividades privadas e de editar atividades.
-
-A URL de retorno que o Strava chama é `http://localhost:3000/api/auth/callback/strava`.
 
 ### Vínculo do treino com a atividade
 

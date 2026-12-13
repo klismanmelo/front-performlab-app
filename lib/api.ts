@@ -1,6 +1,8 @@
 import { unstable_rethrow } from "next/navigation"
 import { z } from "zod"
 
+import { UnauthorizedError } from "@/lib/services/session"
+
 /**
  * Utilitários das rotas em app/api: leitura de JSON validada com zod e
  * respostas de erro num formato único: { error, issues? }.
@@ -37,6 +39,9 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
     } catch (error) {
       // Erros internos do Next (ex.: fim do prerender) não são falhas da rota.
       unstable_rethrow(error)
+      if (error instanceof UnauthorizedError) {
+        return Response.json({ error: error.message }, { status: 401 })
+      }
       console.error("[api]", error)
       return Response.json({ error: "Erro interno" }, { status: 500 })
     }

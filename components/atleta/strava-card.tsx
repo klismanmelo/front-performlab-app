@@ -4,7 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { ExternalLinkIcon, Link2Icon, RefreshCwIcon, Unlink2Icon } from "lucide-react"
 
-import { connectStrava, disconnectStrava } from "@/app/strava-actions"
+import { disconnectStrava } from "@/app/strava-actions"
 import { StravaLogo } from "@/components/app/strava-logo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -39,25 +39,13 @@ export function StravaCard({ status, sessions }: { status: StravaStatus; session
   const [syncing, setSyncing] = useState(false)
 
   if (!status.connected) {
+    // O botão "Conectar com o Strava" volta com a conexão opcional, separada
+    // do login (próxima etapa do plano).
     return (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
-          {status.configured
-            ? "Conecte o Strava para ligar cada treino à atividade do Watch."
-            : "Falta configurar o app do Strava no .env (AUTH_STRAVA_ID, AUTH_STRAVA_SECRET e AUTH_SECRET). Veja o README."}
-        </p>
-        {status.configured && (
-          <form action={connectStrava.bind(null, "/atleta")}>
-            <button
-              type="submit"
-              className="flex h-10 items-center gap-2 rounded-lg bg-[#FC5200] px-4 text-sm font-semibold text-white hover:bg-[#e04a00]"
-            >
-              <StravaLogo />
-              Conectar com o Strava
-            </button>
-          </form>
-        )}
-      </div>
+      <p className="text-sm text-muted-foreground">
+        O Strava é opcional e não faz mais parte do login. A conexão volta a ficar disponível aqui na próxima
+        atualização do app.
+      </p>
     )
   }
 

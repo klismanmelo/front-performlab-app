@@ -1,38 +1,33 @@
-import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server"
-import NextAuth from "next-auth"
-
-import { authConfig, stravaLoginEnabled } from "./auth.config"
+import { NextResponse, type NextRequest } from "next/server"
+import { getSessionCookie } from "better-auth/cookies"
 
 /**
- * Exige login com o Strava em todas as telas e rotas da API, menos a tela de
- * entrada e as rotas do próprio Auth.js. Usa só a configuração sem banco
- * (auth.config.ts): aqui a sessão é conferida pelo cookie JWT.
+ * Exige login em todas as telas e rotas da API, menos as telas de entrada e
+ * cadastro e as rotas do próprio Better Auth.
  *
- * Enquanto o app do Strava não estiver configurado no .env, deixa tudo passar.
+ * Aqui só conferimos se o cookie de sessão existe, para redirecionar rápido.
+ * A validação de verdade acontece no servidor (lib/services/session.ts), em
+ * toda página e rota que lê dados.
  */
-const { auth } = NextAuth(authConfig)
+const publicPages = new Set(["/entrar", "/cadastro"])
 
-const guarded = auth((request) => {
+export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  const isLogin = pathname === "/entrar"
-
-  if (request.auth) {
-    return isLogin ? NextResponse.redirect(new URL("/", request.nextUrl)) : NextResponse.next()
-  }
-  if (isLogin) return NextResponse.next()
+  // As telas de entrada e cadastro sempre abrem: elas mesmas mandam para o
+  // Painel quando a sessão é válida. (Se o proxy fizesse isso só pelo cookie,
+  // um cookie vencido daria um vaivém entre /entrar e /.)
+  if (publicPages.has(pathname) || getSessionCookie(request)) return NextResponse.next()
   if (pathname.startsWith("/api/")) {
-    return Response.json({ error: "Entre com o Strava" }, { status: 401 })
+    return Response.json({ error: "Entre na sua conta" }, { status: 401 })
   }
   const url = new URL("/entrar", request.nextUrl)
   if (pathname !== "/") url.searchParams.set("de", pathname + search)
   return NextResponse.redirect(url)
-}) as unknown as (request: NextRequest, event: NextFetchEvent) => Promise<Response | undefined>
-
-export function proxy(request: NextRequest, event: NextFetchEvent) {
-  if (!stravaLoginEnabled()) return NextResponse.next()
-  return guarded(request, event)
 }
 
+// Fora do proxy: rotas do Better Auth, /api/health (verificação do banco) e
+// /api/health/import (webhook do iPhone, protegido por token), arquivos do Next
+// e ícones.
 export const config = {
   matcher: ["/((?!api/auth|api/health|_next/static|_next/image|favicon\\.ico|icon|apple-icon|manifest).*)"],
 }

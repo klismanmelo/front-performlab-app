@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Geist, Space_Grotesk } from "next/font/google"
 
 import { AppShell } from "@/components/app/app-shell"
+import { ShellSwitch } from "@/components/app/shell-switch"
 import { Toaster } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 import "./globals.css"
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-dvh bg-background font-sans">
         <Toaster>
-          <AppShell>{children}</AppShell>
+          <ShellSwitch shell={<AppShell>{children}</AppShell>}>{children}</ShellSwitch>
         </Toaster>
       </body>
     </html>

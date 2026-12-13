@@ -6,7 +6,7 @@ import { healthExportSchema, importHealthExport } from "@/lib/services/apple-hea
  * é o próprio arquivo JSON exportado pelo Health Auto Export no iPhone.
  *
  * Diferente de /api/health/import (automação, protegida por token), esta rota
- * fica atrás do login do Strava, como o resto do app.
+ * fica atrás do login, como o resto do app, e grava na conta de quem enviou.
  */
 export const POST = handle(async (request: Request) => {
   const body = await readJson(request, healthExportSchema)

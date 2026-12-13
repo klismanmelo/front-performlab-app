@@ -86,7 +86,7 @@ export async function getStravaStatus() {
   const token = await prisma.stravaToken.findUnique({ where: { userId } })
   const scopes = token?.scope.split(",") ?? []
   return {
-    configured: Boolean(process.env.AUTH_STRAVA_ID && process.env.AUTH_STRAVA_SECRET && process.env.AUTH_SECRET),
+    configured: Boolean(process.env.AUTH_STRAVA_ID && process.env.AUTH_STRAVA_SECRET),
     connected: Boolean(token),
     athleteId: token?.athleteId ?? null,
     canRead: scopes.includes("activity:read_all") || scopes.includes("activity:read"),

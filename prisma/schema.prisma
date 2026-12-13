@@ -25,7 +25,11 @@ datasource db {
 model User {
   id        String  @id @default(cuid())
   name      String
-  email     String? @unique
+  /// E-mail de login (Better Auth). Único e obrigatório.
+  email     String  @unique
+  emailVerified Boolean  @default(false)
+  image     String?
+  role      UserRole @default(ATHLETE)
   /// ID do atleta no Strava (só o identificador, nunca os dados da conta).
   stravaAthleteId String? @unique
 
@@ -50,11 +54,79 @@ model User {
   healthDays   HealthDaily[]
   healthWorkouts HealthWorkout[]
   stravaToken  StravaToken?
+  authSessions AuthSession[]
+  accounts     Account[]
 
   @@map("users")
 }
 
-/// Tokens OAuth do Strava (login pelo Auth.js). São credenciais, não dados de
+enum UserRole {
+  ATHLETE
+  ADMIN
+}
+
+// ----------------------------------------------------------------------------
+// Login (Better Auth): sessões, contas de login e tokens de verificação
+// ----------------------------------------------------------------------------
+
+/// Sessão de login. O cookie guarda o `token`; a sessão vale até `expiresAt`.
+/// (O nome AuthSession evita confusão com TrainingSession.)
+model AuthSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+/// Forma de login do usuário. `providerId = "credential"` é e-mail e senha
+/// (o hash fica em `password`); provedores como Google entram aqui depois.
+model Account {
+  id         String  @id @default(cuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId  String
+  providerId String
+
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+/// Tokens temporários: verificação de e-mail e redefinição de senha.
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+/// Tokens OAuth do Strava (conexão opcional, fora do login). São credenciais, não dados de
 /// atividade: o access token vale ~6 h e é renovado com o refresh token, que o
 /// Strava troca a cada renovação (o antigo deixa de valer).
 model StravaToken {
