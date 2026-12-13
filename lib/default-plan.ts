@@ -1,5 +1,5 @@
 /**
- * Plano padrão de toda conta nova: catálogo de exercícios (compartilhado), os
+ * Plano padrão de toda conta nova: catálogo de exercícios (lib/exercises), os
  * treinos A/B/C e a semana-modelo. Usado pelo seed e pela tela de
  * boas-vindas (lib/services/athlete.ts).
  *
@@ -8,27 +8,10 @@
  */
 import { addDays, dayKey, startOfDayInstant, weekStartKey } from "./dates"
 
-import type { ExerciseCategory, ExerciseTracking, PrismaClient } from "../generated/prisma/client"
+import type { PrismaClient } from "../generated/prisma/client"
+import { ensureDefaultCatalog } from "./exercises/defaults"
 
-export const defaultExercises: {
-  name: string
-  category: ExerciseCategory
-  tracking: ExerciseTracking
-  countsVolume?: boolean
-}[] = [
-  { name: "Agachamento livre", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Levantamento terra", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Supino reto", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Supino inclinado", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Barra fixa", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Face pull", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Remada curvada", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Desenvolvimento com halteres", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Afundo búlgaro", category: "STRENGTH", tracking: "REPS_LOAD" },
-  { name: "Flexão nórdica", category: "STRENGTH", tracking: "REPS_ONLY", countsVolume: false },
-  { name: "Salto na caixa", category: "POWER", tracking: "REPS_HEIGHT", countsVolume: false },
-  { name: "Prancha lateral", category: "CORE", tracking: "TIME", countsVolume: false },
-]
+export { defaultExercises, ensureDefaultCatalog } from "./exercises/defaults"
 
 type Target = {
   exercise: string
@@ -82,15 +65,6 @@ export const defaultWeekPlan: { day: number; template?: string; title: string; k
   { day: 6, title: "Descanso ativo · caminhada", kind: "RECOVERY" },
 ]
 
-/** Cria os exercícios padrão que ainda faltam no catálogo (userId = null). */
-export async function ensureDefaultCatalog(db: PrismaClient) {
-  for (const exercise of defaultExercises) {
-    const existing = await db.exercise.findFirst({ where: { userId: null, name: exercise.name } })
-    if (existing) continue
-    await db.exercise.create({ data: { ...exercise, countsVolume: exercise.countsVolume ?? true } })
-  }
-}
-
 /**
  * Cria os treinos A/B/C do atleta (os que ainda não existem) e, se a semana
  * atual está vazia, planeja de hoje até domingo. Pode rodar mais de uma vez.
@@ -98,7 +72,7 @@ export async function ensureDefaultCatalog(db: PrismaClient) {
 export async function createDefaultPlan(db: PrismaClient, userId: string) {
   await ensureDefaultCatalog(db)
   const catalog = new Map(
-    (await db.exercise.findMany({ where: { userId: null } })).map((e) => [e.name, e.id])
+    (await db.exercise.findMany({ where: { userId: null, source: "PRIME" } })).map((e) => [e.name, e.id])
   )
 
   const templateIds = new Map<string, string>()

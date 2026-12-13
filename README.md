@@ -35,11 +35,22 @@ Para desligar: `npm run db:stop`. Para checar a conexão: http://localhost:3000/
 | `npm run db:migrate -- --name <nome>` | Cria uma migração depois de mudar `prisma/schema.prisma` |
 | `npm run db:seed` | Insere o catálogo de exercícios e os treinos A/B/C da primeira conta (`lib/default-plan.ts`) |
 | `npm run auth:owner` | Cria a conta do dono (e-mail e senha) ou troca a senha dela |
+| `npm run exercises:import` | Importa o free-exercise-db como rascunhos do catálogo (`--dry-run` para simular) |
 | `npm run db:studio` | Abre o Prisma Studio para ver os dados |
 | `npm run db:reset` | Apaga e recria o banco local (perde os dados) |
 
 O Prisma 7 não gera o client nem roda o seed sozinho depois de `migrate dev`:
 o `npm run dev` gera o client, e o seed é manual.
+
+### Banco de exercícios
+
+O catálogo fica em `lib/exercises` (catálogos de músculos, equipamentos e
+tags, exercícios padrão, regra de visibilidade e importação). Exercícios
+oficiais (`userId` nulo) só aparecem para o atleta com `status = APPROVED`.
+O `npm run exercises:import` traz os 887 exercícios do
+[free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domínio
+público, sem as fotos) como `DRAFT`, em inglês, para a curadoria traduzir,
+completar e aprovar. Pode rodar de novo: só atualiza rascunhos não revisados.
 
 ### Organização
 

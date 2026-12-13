@@ -4,6 +4,7 @@ import type { ExerciseTracking, Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
 import { addDays, dayKey, shortDateLabel, startOfDayInstant } from "@/lib/dates"
 import { formatNumber } from "@/lib/format"
+import { visibleExercisesWhere } from "@/lib/exercises/visibility"
 import { getCurrentAthleteId } from "./athlete"
 
 /* ----------------------------- Colunas da série ---------------------------- */
@@ -108,7 +109,7 @@ export async function listTemplates() {
 export async function listExercises() {
   const userId = await getCurrentAthleteId()
   return prisma.exercise.findMany({
-    where: { OR: [{ userId: null }, { userId }] },
+    where: visibleExercisesWhere(userId),
     orderBy: { name: "asc" },
     select: { id: true, name: true, category: true, tracking: true, countsVolume: true },
   })
@@ -333,13 +334,15 @@ export const newExerciseSchema = z.object({
 export async function createExercise(input: z.infer<typeof newExerciseSchema>) {
   const userId = await getCurrentAthleteId()
   const existing = await prisma.exercise.findFirst({
-    where: { name: { equals: input.name, mode: "insensitive" }, OR: [{ userId: null }, { userId }] },
+    where: { AND: [visibleExercisesWhere(userId), { name: { equals: input.name, mode: "insensitive" } }] },
     select: { id: true, name: true },
   })
   if (existing) return existing
   return prisma.exercise.create({
     data: {
       userId,
+      source: "USER",
+      status: "APPROVED",
       name: input.name,
       tracking: input.tracking,
       category: input.tracking === "TIME" ? "CORE" : input.tracking === "REPS_HEIGHT" ? "POWER" : "STRENGTH",
@@ -390,7 +393,7 @@ export async function saveTemplate(input: z.infer<typeof newTemplateSchema>) {
 export async function getExerciseForLogger(exerciseId: string) {
   const userId = await getCurrentAthleteId()
   const exercise = await prisma.exercise.findFirst({
-    where: { id: exerciseId, OR: [{ userId: null }, { userId }] },
+    where: { AND: [visibleExercisesWhere(userId), { id: exerciseId }] },
   })
   if (!exercise) return null
   const last = await lastSetsFor(userId, [exercise.id])
