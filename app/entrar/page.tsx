@@ -3,7 +3,9 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { AuthForm } from "@/components/auth/auth-form"
+import { oauthErrorMessage } from "@/components/auth/oauth-errors"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { googleEnabled } from "@/lib/auth"
 import { getSession } from "@/lib/services/session"
 
 export const metadata: Metadata = { title: "Entrar" }
@@ -14,7 +16,7 @@ export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl font-bold">Entrar no PerformLab</CardTitle>
-          <CardDescription>Use o e-mail e a senha da sua conta.</CardDescription>
+          <CardDescription>Entre com o Google ou com o e-mail e a senha da sua conta.</CardDescription>
         </CardHeader>
         <CardContent>
           <Suspense fallback={<AuthForm mode="entrar" />}>
@@ -31,5 +33,8 @@ async function Entrar({ searchParams }: Pick<PageProps<"/entrar">, "searchParams
   // Só caminhos internos, para o ?de= não virar redirecionamento para fora.
   const from = typeof params.de === "string" && params.de.startsWith("/") && !params.de.startsWith("//") ? params.de : "/"
   if (await getSession()) redirect(from)
-  return <AuthForm mode="entrar" redirectTo={from} />
+  const error = typeof params.error === "string" ? params.error : null
+  return (
+    <AuthForm mode="entrar" redirectTo={from} google={googleEnabled()} initialError={oauthErrorMessage(error)} />
+  )
 }

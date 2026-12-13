@@ -7,10 +7,13 @@ import { nextCookies } from "better-auth/next-js"
 import { prisma } from "@/lib/db"
 
 /**
- * Login do PerformLab (Better Auth): e-mail e senha, com a sessão guardada no
- * Postgres (tabela auth_sessions) e o id da sessão num cookie.
+ * Login do PerformLab (Better Auth): Google e e-mail e senha, com a sessão
+ * guardada no Postgres (tabela auth_sessions) e o id da sessão num cookie.
  *
- * Login com Google e outros provedores entram depois, em `socialProviders`.
+ * Google: entrar com uma conta Google cria a conta no PerformLab (o Google já
+ * confirma o e-mail). Se já existe uma conta com o mesmo e-mail e ele está
+ * verificado (como a do dono, criada pelo `auth:owner`), o Google é ligado a
+ * ela. Outros provedores entram depois, em `socialProviders`.
  * O Strava não faz parte do login: é uma conexão opcional na tela Atleta.
  *
  * Exceção à regra de lib/db.ts: o adapter do Better Auth precisa do cliente
@@ -29,6 +32,16 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     autoSignIn: true,
   },
+  socialProviders: googleEnabled()
+    ? {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID!,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+          // Sempre mostra a escolha de conta, para quem usa mais de uma.
+          prompt: "select_account",
+        },
+      }
+    : {},
   session: {
     // "session" já é o treino (TrainingSession); a sessão de login é AuthSession.
     modelName: "authSession",
@@ -38,12 +51,20 @@ export const auth = betterAuth({
     // banco a cada requisição.
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
+  // Erros do login social sem destino próprio (ex.: state vencido) voltam
+  // para a tela de entrada, que mostra a mensagem (?error=...).
+  onAPIError: { errorURL: "/entrar" },
   // Precisa ser o último plugin: grava os cookies quando o login ou o logout
   // acontecem numa Server Action.
   plugins: [nextCookies()],
 })
 
-/** Novos cadastros só quando SIGNUP_ENABLED="true". */
+/** Login com Google só quando o app do Google está configurado no .env. */
+export function googleEnabled() {
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
+}
+
+/** Novos cadastros por e-mail e senha só quando SIGNUP_ENABLED="true". */
 export function signupEnabled() {
   return process.env.SIGNUP_ENABLED === "true"
 }
