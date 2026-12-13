@@ -1,5 +1,5 @@
 /**
- * Cria (ou atualiza) a conta do dono do PerformLab, com e-mail e senha.
+ * Cria (ou atualiza) a conta do dono do Prime Atleta, com e-mail e senha.
  *
  *   OWNER_EMAIL="voce@exemplo.com" npm run auth:owner
  *

@@ -15,13 +15,13 @@ const display = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: {
-    default: "PerformLab",
-    template: "%s · PerformLab",
+    default: "Prime Atleta",
+    template: "%s · Prime Atleta",
   },
   description: "Performance do atleta: academia + futebol",
   appleWebApp: {
     capable: true,
-    title: "PerformLab",
+    title: "Prime Atleta",
     statusBarStyle: "black-translucent",
   },
 }

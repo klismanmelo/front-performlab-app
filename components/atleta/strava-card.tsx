@@ -42,7 +42,7 @@ const notices: Record<string, { text: string; error: boolean }> = {
     text: "O Strava não liberou a leitura das atividades. Conecte de novo e deixe a opção marcada.",
     error: true,
   },
-  other_user: { text: "Essa conta do Strava já está ligada a outro usuário do PerformLab.", error: true },
+  other_user: { text: "Essa conta do Strava já está ligada a outro usuário do Prime Atleta.", error: true },
   exchange_failed: { text: "O Strava recusou a conexão. Tente de novo em instantes.", error: true },
   nao_configurado: { text: "O app do Strava não está configurado no servidor.", error: true },
 }

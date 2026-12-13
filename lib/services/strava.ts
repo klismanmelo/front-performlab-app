@@ -36,7 +36,7 @@ export class StravaError extends Error {
 
 /*
  * O Strava é uma conexão opcional, feita na tela Atleta por quem já entrou no
- * PerformLab. É um OAuth próprio, fora do login (Better Auth):
+ * Prime Atleta. É um OAuth próprio, fora do login (Better Auth):
  * /api/integrations/strava/connect manda para a autorização do Strava e
  * /api/integrations/strava/callback grava os tokens do usuário logado.
  *
@@ -107,7 +107,7 @@ export async function connectStravaAccount(input: { code: string; grantedScope: 
   if (!data.athlete) return { ok: false, reason: "exchange_failed" }
   const athleteId = data.athlete.id_str ?? String(data.athlete.id)
 
-  // Uma conta do Strava fica ligada a um só usuário do PerformLab.
+  // Uma conta do Strava fica ligada a um só usuário do Prime Atleta.
   const owner = await prisma.user.findUnique({ where: { stravaAthleteId: athleteId }, select: { id: true } })
   if (owner && owner.id !== userId) return { ok: false, reason: "other_user" }
 
@@ -129,7 +129,7 @@ export async function connectStravaAccount(input: { code: string; grantedScope: 
   return { ok: true }
 }
 
-/** Desliga o Strava do usuário logado. A conta do PerformLab continua. */
+/** Desliga o Strava do usuário logado. A conta do Prime Atleta continua. */
 export async function disconnectStrava() {
   const user = await getCurrentAthlete()
   const token = await prisma.stravaToken.findUnique({ where: { userId: user.id } })
@@ -372,9 +372,10 @@ export async function candidatesForSession(sessionId: string): Promise<StravaCan
 
 /* ------------------------------ Descrição ---------------------------------- */
 
-export const sessionCode = (number: number) => `PL-${String(number).padStart(4, "0")}`
+export const sessionCode = (number: number) => `PA-${String(number).padStart(4, "0")}`
 
-const BLOCK_START = /^PerformLab #PL-\d+/
+// Aceita também o bloco antigo ("PerformLab #PL-0142"), de antes da troca de nome.
+const BLOCK_START = /^(Prime Atleta #PA|PerformLab #PL)-\d+/
 
 const kg = (v: number) => `${formatNumber(v, 2)}kg`
 
@@ -408,7 +409,7 @@ function setsLine(tracking: ExerciseTracking, sets: SetRow[]) {
 
 /** Bloco que vai para a descrição da atividade. Nada do Strava entra aqui. */
 export function descriptionBlock(session: LinkSession) {
-  const lines = [`PerformLab #${sessionCode(session.number)} · ${session.title}`]
+  const lines = [`Prime Atleta #${sessionCode(session.number)} · ${session.title}`]
   for (const item of session.exercises) {
     if (!item.sets.length) continue
     lines.push(`${item.exercise.name} ${setsLine(item.exercise.tracking, item.sets)}`)
@@ -422,7 +423,7 @@ export function descriptionBlock(session: LinkSession) {
   return lines.join("\n")
 }
 
-/** Tira o bloco do PerformLab (se houver) e mantém o resto do que o atleta escreveu. */
+/** Tira o bloco do Prime Atleta (se houver) e mantém o resto do que o atleta escreveu. */
 function withoutBlock(description: string | null) {
   const lines = (description ?? "").split("\n")
   const start = lines.findIndex((l) => BLOCK_START.test(l.trim()))
@@ -445,7 +446,7 @@ export type LinkResult =
 
 /**
  * Liga a sessão à atividade e escreve o código e as cargas na descrição.
- * Só o ID da atividade fica salvo no PerformLab.
+ * Só o ID da atividade fica salvo no Prime Atleta.
  */
 export async function linkSession(
   sessionId: string,
@@ -483,7 +484,7 @@ export async function linkSession(
   }
 }
 
-/** Desfaz o vínculo e tira o bloco do PerformLab da descrição (melhor esforço). */
+/** Desfaz o vínculo e tira o bloco do Prime Atleta da descrição (melhor esforço). */
 export async function unlinkSession(sessionId: string) {
   const session = await sessionForLink(sessionId)
   if (!session) return false

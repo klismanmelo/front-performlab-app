@@ -7,10 +7,10 @@ import { nextCookies } from "better-auth/next-js"
 import { prisma } from "@/lib/db"
 
 /**
- * Login do PerformLab (Better Auth): Google e e-mail e senha, com a sessão
+ * Login do Prime Atleta (Better Auth): Google e e-mail e senha, com a sessão
  * guardada no Postgres (tabela auth_sessions) e o id da sessão num cookie.
  *
- * Google: entrar com uma conta Google cria a conta no PerformLab (o Google já
+ * Google: entrar com uma conta Google cria a conta no Prime Atleta (o Google já
  * confirma o e-mail). Se já existe uma conta com o mesmo e-mail e ele está
  * verificado (como a do dono, criada pelo `auth:owner`), o Google é ligado a
  * ela. Outros provedores entram depois, em `socialProviders`.
@@ -20,7 +20,7 @@ import { prisma } from "@/lib/db"
  * do Prisma direto.
  */
 export const auth = betterAuth({
-  appName: "PerformLab",
+  appName: "Prime Atleta",
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, { provider: "postgresql" }),

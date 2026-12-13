@@ -1,7 +1,12 @@
-# PerformLab
+# Prime Atleta
 
 Gerenciamento de performance para academia + futebol. Next.js 16, React 19,
 Tailwind 4, Prisma ORM 7 e PostgreSQL.
+
+O app se chamava PerformLab. A logo fica em `public/logo/` (SVG) e os ícones
+do app em `app/icon.svg`, `app/apple-icon.png` e `public/icons/`. O banco local
+continua com o nome `performlab` (`npm run db:start`) para não perder os dados
+de quem já usa, e o endereço da Vercel só muda se o projeto for renomeado lá.
 
 ## Rodando localmente
 
@@ -103,7 +108,7 @@ conta. Rodar de novo só troca a senha.
 
 1. Em https://console.cloud.google.com/apis/credentials, crie um **ID do cliente
    OAuth** do tipo **Aplicativo da Web** (antes, configure a tela de consentimento
-   com o nome PerformLab).
+   com o nome Prime Atleta).
 2. Em **URIs de redirecionamento autorizados**, adicione
    `http://localhost:3000/api/auth/callback/google` e
    `https://front-performlab-app.vercel.app/api/auth/callback/google`.
@@ -148,13 +153,13 @@ AUTH_STRAVA_SECRET="..."
 - Depois do vínculo, a descrição da atividade ganha um bloco como este (o texto que já estava lá é mantido):
 
 ```
-PerformLab #PL-0142 · Treino C
+Prime Atleta #PA-0142 · Treino C
 Agachamento livre 2x8 72,5kg, 1x6 75kg
 Prancha lateral 2x45s E/D
 RPE 8 · 58 min · carga 464 UA
 ```
 
-- O PerformLab guarda só o ID da atividade. Desfazer o vínculo tira o bloco da descrição.
+- O Prime Atleta guarda só o ID da atividade. Desfazer o vínculo tira o bloco da descrição.
 - O webhook do Strava (vínculo sem apertar nada) precisa de URL pública e entra com o deploy.
 - A URL base da API muda para `https://api-v3.strava.com` em 04/01/2027: basta trocar
   `STRAVA_API_BASE_URL` no `.env`.
