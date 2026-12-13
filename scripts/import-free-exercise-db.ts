@@ -56,6 +56,7 @@ async function main() {
       `Rascunhos atualizados: ${report.updated}`,
       `Já revisados (mantidos): ${report.keptReviewed}`,
       `Já no catálogo oficial: ${report.alreadyInCatalog}`,
+      `Rascunhos duplicados removidos: ${report.removedDuplicates}`,
     ].join("\n")
   )
   if (report.unmapped.length) {
