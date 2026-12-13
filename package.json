@@ -16,6 +16,7 @@
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset",
     "auth:owner": "tsx scripts/auth-owner.ts",
+    "exercises:import": "tsx scripts/import-free-exercise-db.ts",
     "vercel-build": "prisma generate && prisma migrate deploy && next build"
   },
   "dependencies": {
