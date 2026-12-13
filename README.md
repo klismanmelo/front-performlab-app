@@ -67,14 +67,18 @@ Todas as rotas respondem JSON; erros vêm como `{ error, issues? }`.
 
 ## Login
 
-O login é por e-mail e senha, com o [Better Auth](https://better-auth.com). A
-sessão fica no Postgres (tabela `auth_sessions`) e o navegador guarda só o
-cookie. Google e outros provedores entram depois.
+O login é com Google ou com e-mail e senha, pelo [Better Auth](https://better-auth.com).
+A sessão fica no Postgres (tabela `auth_sessions`) e o navegador guarda só o
+cookie.
 
 - `proxy.ts` manda para `/entrar` quem não tem o cookie de sessão (e responde 401
   nas rotas da API). A checagem de verdade é no servidor: `lib/services/session.ts`
   valida a sessão, e todos os serviços leem o usuário por `getCurrentAthlete()`.
-- `/cadastro` só aceita contas novas com `SIGNUP_ENABLED="true"` no `.env`.
+- **Google**: "Continuar com Google" em `/entrar` e `/cadastro` cria a conta na
+  primeira vez (o Google já confirma o e-mail). Se já existe uma conta com o
+  mesmo e-mail e verificada (como a do `auth:owner`), o Google é ligado a ela.
+  Só aparece com `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env`.
+- `/cadastro` só aceita contas novas por e-mail e senha com `SIGNUP_ENABLED="true"`.
 - Conta nova passa primeiro por `/boas-vindas`: perfil do atleta (dá para pular)
   e criação dos treinos A/B/C e da semana-modelo (`lib/default-plan.ts`). Até
   concluir, as páginas mandam para lá (`users.onboardedAt` vazio).
@@ -94,6 +98,17 @@ OWNER_EMAIL="voce@exemplo.com" npm run auth:owner   # pede a senha
 O `auth:owner` dá e-mail e senha ao atleta que já existia antes do login (os
 treinos, check-ins e dados do Saúde continuam nele). Num banco vazio, cria a
 conta. Rodar de novo só troca a senha.
+
+### Google
+
+1. Em https://console.cloud.google.com/apis/credentials, crie um **ID do cliente
+   OAuth** do tipo **Aplicativo da Web** (antes, configure a tela de consentimento
+   com o nome PerformLab).
+2. Em **URIs de redirecionamento autorizados**, adicione
+   `http://localhost:3000/api/auth/callback/google` e
+   `https://front-performlab-app.vercel.app/api/auth/callback/google`.
+3. Copie o ID e a chave secreta para `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`
+   (no `.env` e na Vercel).
 
 ## Strava (opcional)
 
