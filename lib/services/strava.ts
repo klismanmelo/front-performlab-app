@@ -32,36 +32,104 @@ export class StravaError extends Error {
   }
 }
 
-/* --------------------------------- Login ---------------------------------- */
+/* -------------------------------- Conexão --------------------------------- */
 
-export async function saveStravaLogin(input: {
-  athleteId: string
-  accessToken: string
-  refreshToken: string
-  expiresAt: Date
-  scope: string
-}): Promise<{ ok: true } | { ok: false; reason: "athlete_not_allowed" | "other_athlete" }> {
-  const allowed = process.env.STRAVA_ALLOWED_ATHLETE_ID?.trim()
-  if (allowed && allowed !== input.athleteId) return { ok: false, reason: "athlete_not_allowed" }
+/*
+ * O Strava é uma conexão opcional, feita na tela Atleta por quem já entrou no
+ * PerformLab. É um OAuth próprio, fora do login (Better Auth):
+ * /api/integrations/strava/connect manda para a autorização do Strava e
+ * /api/integrations/strava/callback grava os tokens do usuário logado.
+ *
+ * Escopos pedidos (separados por vírgula, como o Strava exige):
+ * - read: perfil básico do atleta;
+ * - activity:read_all: atividades, inclusive as privadas ("Só eu");
+ * - activity:write: escrever o código da sessão e as cargas na descrição.
+ */
+export const STRAVA_SCOPES = "read,activity:read_all,activity:write"
 
-  const user = await getCurrentAthlete()
-  if (user.stravaAthleteId && user.stravaAthleteId !== input.athleteId) {
-    return { ok: false, reason: "other_athlete" }
+export function stravaConfigured() {
+  return Boolean(process.env.AUTH_STRAVA_ID && process.env.AUTH_STRAVA_SECRET)
+}
+
+/** Endereço da tela de autorização do Strava. */
+export function stravaAuthorizeUrl(input: { redirectUri: string; state: string }) {
+  const url = new URL("https://www.strava.com/oauth/authorize")
+  url.search = new URLSearchParams({
+    client_id: process.env.AUTH_STRAVA_ID ?? "",
+    redirect_uri: input.redirectUri,
+    response_type: "code",
+    approval_prompt: "auto",
+    scope: STRAVA_SCOPES,
+    state: input.state,
+  }).toString()
+  return url.toString()
+}
+
+export type StravaConnectResult =
+  | { ok: true }
+  | { ok: false; reason: "missing_scope" | "other_user" | "exchange_failed" }
+
+/**
+ * Troca o código do retorno pelos tokens e liga a conta do Strava ao usuário
+ * logado. `grantedScope` é o `scope` que o Strava devolve no retorno: o atleta
+ * pode desmarcar permissões na tela de autorização.
+ */
+export async function connectStravaAccount(input: { code: string; grantedScope: string }): Promise<StravaConnectResult> {
+  const userId = await getCurrentAthleteId()
+  const scope = input.grantedScope.split(/[\s,]+/).filter(Boolean)
+  if (!scope.includes("activity:read_all") && !scope.includes("activity:read")) {
+    return { ok: false, reason: "missing_scope" }
   }
 
-  const { athleteId, ...token } = input
+  const response = await fetch("https://www.strava.com/oauth/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: process.env.AUTH_STRAVA_ID ?? "",
+      client_secret: process.env.AUTH_STRAVA_SECRET ?? "",
+      code: input.code,
+      grant_type: "authorization_code",
+    }),
+  }).catch((error) => {
+    console.warn("[strava] sem resposta na troca do código", error)
+    return null
+  })
+  if (!response?.ok) {
+    if (response) console.warn("[strava] troca do código falhou", response.status, await response.text().catch(() => ""))
+    return { ok: false, reason: "exchange_failed" }
+  }
+  const data = (await response.json()) as {
+    access_token: string
+    refresh_token: string
+    expires_at: number
+    athlete?: { id: number; id_str?: string }
+  }
+  if (!data.athlete) return { ok: false, reason: "exchange_failed" }
+  const athleteId = data.athlete.id_str ?? String(data.athlete.id)
+
+  // Uma conta do Strava fica ligada a um só usuário do PerformLab.
+  const owner = await prisma.user.findUnique({ where: { stravaAthleteId: athleteId }, select: { id: true } })
+  if (owner && owner.id !== userId) return { ok: false, reason: "other_user" }
+
+  const token = {
+    athleteId,
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: new Date(data.expires_at * 1000),
+    scope: scope.join(","),
+  }
   await prisma.$transaction([
-    prisma.user.update({ where: { id: user.id }, data: { stravaAthleteId: athleteId } }),
+    prisma.user.update({ where: { id: userId }, data: { stravaAthleteId: athleteId } }),
     prisma.stravaToken.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, athleteId, ...token },
-      update: { athleteId, ...token },
+      where: { userId },
+      create: { userId, ...token },
+      update: token,
     }),
   ])
   return { ok: true }
 }
 
-/** Remove os tokens e libera o app para outra conta do Strava. */
+/** Desliga o Strava do usuário logado. A conta do PerformLab continua. */
 export async function disconnectStrava() {
   const user = await getCurrentAthlete()
   const token = await prisma.stravaToken.findUnique({ where: { userId: user.id } })
@@ -86,7 +154,7 @@ export async function getStravaStatus() {
   const token = await prisma.stravaToken.findUnique({ where: { userId } })
   const scopes = token?.scope.split(",") ?? []
   return {
-    configured: Boolean(process.env.AUTH_STRAVA_ID && process.env.AUTH_STRAVA_SECRET),
+    configured: stravaConfigured(),
     connected: Boolean(token),
     athleteId: token?.athleteId ?? null,
     canRead: scopes.includes("activity:read_all") || scopes.includes("activity:read"),
@@ -115,7 +183,7 @@ async function accessToken() {
     }),
   })
   if (!response.ok) {
-    throw new StravaError("Não deu para renovar o acesso ao Strava. Entre de novo.", 401, "not_connected")
+    throw new StravaError("Não deu para renovar o acesso ao Strava. Conecte de novo na tela Atleta.", 401, "not_connected")
   }
   const data = (await response.json()) as {
     access_token: string

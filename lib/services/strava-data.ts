@@ -84,10 +84,13 @@ async function purgeExpired() {
 const inFlight = new Map<string, Promise<unknown>>()
 
 function cached<T>(userId: string, key: string, freshMs: number, load: () => Promise<T>): Promise<T> {
-  const running = inFlight.get(key)
+  // A chave leva o usuário: cada conta tem o próprio cache, inclusive a lista
+  // de atividades de um período ("list:<de>:<até>"), que seria igual para todos.
+  const userKey = `${userId}:${key}`
+  const running = inFlight.get(userKey)
   if (running) return running as Promise<T>
-  const promise = readThrough(userId, key, freshMs, load).finally(() => inFlight.delete(key))
-  inFlight.set(key, promise)
+  const promise = readThrough(userId, userKey, freshMs, load).finally(() => inFlight.delete(userKey))
+  inFlight.set(userKey, promise)
   return promise
 }
 

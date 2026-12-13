@@ -33,19 +33,74 @@ const dateTime = (iso: string) =>
 const timeOnly = (iso: string) =>
   new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })
 
-export function StravaCard({ status, sessions }: { status: StravaStatus; sessions: SessionLinkRow[] }) {
+/** Mensagens da volta da autorização do Strava (?strava=...). */
+const notices: Record<string, { text: string; error: boolean }> = {
+  conectado: { text: "Strava conectado.", error: false },
+  cancelado: { text: "A conexão foi cancelada na tela do Strava.", error: true },
+  expirou: { text: "A conexão expirou ou foi aberta em outro navegador. Tente de novo.", error: true },
+  missing_scope: {
+    text: "O Strava não liberou a leitura das atividades. Conecte de novo e deixe a opção marcada.",
+    error: true,
+  },
+  other_user: { text: "Essa conta do Strava já está ligada a outro usuário do PerformLab.", error: true },
+  exchange_failed: { text: "O Strava recusou a conexão. Tente de novo em instantes.", error: true },
+  nao_configurado: { text: "O app do Strava não está configurado no servidor.", error: true },
+}
+
+function Notice({ code }: { code: string }) {
+  const notice = notices[code]
+  if (!notice) return null
+  return (
+    <p
+      role={notice.error ? "alert" : "status"}
+      className={
+        notice.error
+          ? "rounded-lg bg-destructive/15 p-3 text-sm text-destructive"
+          : "rounded-lg bg-primary/15 p-3 text-sm text-primary"
+      }
+    >
+      {notice.text}
+    </p>
+  )
+}
+
+export function StravaCard({
+  status,
+  sessions,
+  notice,
+}: {
+  status: StravaStatus
+  sessions: SessionLinkRow[]
+  notice?: string
+}) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [syncing, setSyncing] = useState(false)
 
   if (!status.connected) {
-    // O botão "Conectar com o Strava" volta com a conexão opcional, separada
-    // do login (próxima etapa do plano).
     return (
-      <p className="text-sm text-muted-foreground">
-        O Strava é opcional e não faz mais parte do login. A conexão volta a ficar disponível aqui na próxima
-        atualização do app.
-      </p>
+      <div className="flex flex-col gap-3">
+        {notice && notice !== "conectado" && <Notice code={notice} />}
+        <p className="text-sm text-muted-foreground">
+          {status.configured
+            ? "O Strava é opcional. Conecte para ligar cada treino à atividade do Watch e ver os números do Strava no Painel e na Evolução."
+            : "Falta configurar o app do Strava no servidor (AUTH_STRAVA_ID e AUTH_STRAVA_SECRET). Veja o README."}
+        </p>
+        {status.configured && (
+          // Link comum (não fetch): a rota redireciona para a tela de autorização do Strava.
+          <a
+            href="/api/integrations/strava/connect"
+            className="flex h-10 w-fit items-center gap-2 rounded-lg bg-[#FC5200] px-4 text-sm font-semibold text-white hover:bg-[#e04a00]"
+          >
+            <StravaLogo />
+            Conectar com o Strava
+          </a>
+        )}
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Na tela do Strava, deixe marcadas as opções de ver atividades (inclusive as privadas) e de editar
+          atividades.
+        </p>
+      </div>
     )
   }
 
@@ -71,13 +126,19 @@ export function StravaCard({ status, sessions }: { status: StravaStatus; session
 
   return (
     <div className="flex flex-col gap-4">
+      {notice === "conectado" && <Notice code={notice} />}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant="secondary" className="gap-1">
           <StravaLogo className="size-3 text-[#FC5200]" />
           Conectado · atleta {status.athleteId}
         </Badge>
         {!status.canWrite && (
-          <Badge variant="destructive">Sem permissão para editar atividades: conecte de novo</Badge>
+          <>
+            <Badge variant="destructive">Sem permissão para editar atividades</Badge>
+            <a href="/api/integrations/strava/connect" className="text-xs font-medium underline-offset-4 hover:underline">
+              Conectar de novo
+            </a>
+          </>
         )}
       </div>
 

@@ -97,13 +97,21 @@ conta. Rodar de novo só troca a senha.
 O Strava não faz parte do login: é uma conexão opcional na tela **Atleta**,
 para quem já entrou. Os tokens OAuth ficam na tabela `strava_tokens` (o access
 token vale ~6 h e é renovado sozinho; o Strava troca o refresh token a cada
-renovação). O botão de conectar volta na próxima etapa, com um fluxo OAuth
-próprio; contas que já estavam conectadas continuam funcionando.
+renovação). Cada conta do Strava fica ligada a um só usuário.
+
+A conexão é um OAuth próprio, separado do Better Auth:
+
+1. **Conectar com o Strava** abre `/api/integrations/strava/connect`, que grava
+   um `state` aleatório num cookie e manda para a autorização do Strava;
+2. o Strava volta em `/api/integrations/strava/callback`, que confere o `state`,
+   troca o código pelos tokens e volta para `/atleta?strava=conectado`.
+
+Sem `AUTH_STRAVA_ID` e `AUTH_STRAVA_SECRET` o app funciona normalmente, só sem o Strava.
 
 ### Criar o app no Strava (uma vez)
 
 1. Abra https://www.strava.com/settings/api e crie o app (precisa da assinatura Strava).
-2. Em **Authorization Callback Domain**, coloque `localhost` (depois do deploy, troque pelo domínio da Vercel).
+2. Em **Authorization Callback Domain**, coloque `localhost` (em produção, o domínio da Vercel, ex.: `front-performlab-app.vercel.app`, sem `https://`).
 3. Copie o **Client ID** e o **Client Secret** para o `.env`:
 
 ```bash
