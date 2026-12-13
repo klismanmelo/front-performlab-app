@@ -30,6 +30,9 @@ model User {
   emailVerified Boolean  @default(false)
   image     String?
   role      UserRole @default(ATHLETE)
+  /// Quando o atleta passou pela tela de boas-vindas (perfil + treinos
+  /// padrão). Null = conta nova, que ainda vai para /boas-vindas.
+  onboardedAt DateTime?
   /// ID do atleta no Strava (só o identificador, nunca os dados da conta).
   stravaAthleteId String? @unique
 

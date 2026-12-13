@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import { prisma } from "@/lib/db"
 import { dateFromKey, dayKey } from "@/lib/dates"
+import { createDefaultPlan } from "@/lib/default-plan"
 import { requireUserId, UnauthorizedError } from "./session"
 
 /**
@@ -41,6 +42,17 @@ export async function updateAthlete(input: AthleteUpdate) {
       birthDate: input.birthDate ? dateFromKey(input.birthDate) : null,
     },
   })
+}
+
+/**
+ * Conclui a tela de boas-vindas: grava o perfil (se veio; dá para pular) e
+ * cria os treinos A/B/C e a semana-modelo da conta. Rodar de novo não duplica.
+ */
+export async function completeOnboarding(profile: AthleteUpdate | null) {
+  const userId = await getCurrentAthleteId()
+  if (profile) await updateAthlete(profile)
+  await createDefaultPlan(prisma, userId)
+  await prisma.user.update({ where: { id: userId }, data: { onboardedAt: new Date() } })
 }
 
 export function ageFrom(birthDate: Date | null, today = dayKey()) {

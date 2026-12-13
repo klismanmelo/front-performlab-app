@@ -5,6 +5,7 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { auth } from "@/lib/auth"
+import { prisma } from "@/lib/db"
 
 /** Lançado quando um serviço é chamado sem usuário logado. `handle()` responde 401. */
 export class UnauthorizedError extends Error {
@@ -29,9 +30,19 @@ export async function requireUserId() {
   return session.user.id
 }
 
-/** Para as páginas: sem sessão válida, manda para a tela de entrada. */
+/**
+ * Para as páginas: sem sessão válida, manda para a tela de entrada. Conta nova
+ * que ainda não passou pelas boas-vindas vai para /boas-vindas.
+ */
 export async function requirePageSession(from?: string) {
   const session = await getSession()
   if (!session) redirect(from && from !== "/" ? `/entrar?de=${encodeURIComponent(from)}` : "/entrar")
+  if (!(await isOnboarded(session.user.id))) redirect("/boas-vindas")
   return session
+}
+
+/** Se o atleta já passou pela tela de boas-vindas. */
+export async function isOnboarded(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { onboardedAt: true } })
+  return Boolean(user?.onboardedAt)
 }

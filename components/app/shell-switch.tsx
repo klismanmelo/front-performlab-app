@@ -2,8 +2,8 @@
 
 import { usePathname } from "next/navigation"
 
-/** Telas sem o menu do app (ainda sem login). */
-const bare = new Set(["/entrar", "/cadastro"])
+/** Telas sem o menu do app (sem login ou antes das boas-vindas). */
+const bare = new Set(["/entrar", "/cadastro", "/boas-vindas"])
 
 /** Mostra o app com menu (`shell`) ou só a página, nas telas de entrada e cadastro. */
 export function ShellSwitch({ shell, children }: { shell: React.ReactNode; children: React.ReactNode }) {
