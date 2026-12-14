@@ -14,6 +14,13 @@ export class UnauthorizedError extends Error {
   }
 }
 
+/** Usuário logado sem o papel exigido (ex.: curadoria). `handle()` responde 403. */
+export class ForbiddenError extends Error {
+  constructor(message = "Acesso não permitido") {
+    super(message)
+  }
+}
+
 /**
  * Sessão de login da requisição atual (ou null). Fica em cache durante a
  * requisição, então vários serviços podem chamar sem repetir a consulta.

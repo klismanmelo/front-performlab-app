@@ -52,6 +52,20 @@ O `npm run exercises:import` traz os 887 exercícios do
 público, sem as fotos) como `DRAFT`, em inglês, para a curadoria traduzir,
 completar e aprovar. Pode rodar de novo: só atualiza rascunhos não revisados.
 
+O `npm run exercises:drafts` aplica os rascunhos em português de
+`lib/exercises/curation` (146 exercícios de academia e futebol: tradução,
+para que serve, execução, dicas, erros, tags, cuidados e progressões). Eles
+passam de `DRAFT` para `IN_REVIEW`. Pode rodar de novo: não mexe no que já foi
+revisado (`--dry-run` só mostra o relatório; `--force` reaplica nos que ainda
+estão em revisão).
+
+A tela `/curadoria` lista o catálogo oficial por status, com busca. Em cada
+exercício dá para editar os campos e aprovar, arquivar ou devolver para
+revisão. Só contas `ADMIN` ou `CURATOR` acessam; a conta do dono
+(`npm run auth:owner`) já é `ADMIN`, e o card “Curadoria de exercícios”
+aparece em `/atleta`. Para liberar outro profissional, mude o papel dele no
+banco: `UPDATE users SET role = 'CURATOR' WHERE email = '...';`.
+
 ### Organização
 
 - `prisma/schema.prisma`: modelos.
@@ -79,6 +93,8 @@ Todas as rotas respondem JSON; erros vêm como `{ error, issues? }`.
 | `/api/sessions` | GET, POST | Histórico e registro de treinos (o POST já tenta ligar ao Strava) |
 | `/api/sessions/:id/strava` | GET, POST, DELETE | Atividades candidatas, vincular (automático ou `{ activityId }`) e desfazer |
 | `/api/strava` | GET, POST, DELETE | Situação da conexão, ligar treinos dos últimos 3 dias, desconectar |
+| `/api/curadoria/:id` | PUT | Salva os campos de um exercício oficial (ADMIN e CURATOR) |
+| `/api/curadoria/:id/status` | POST | Aprova, arquiva ou devolve para revisão (`{ status }`) |
 | `/api/auth/*` | | Rotas do Better Auth (entrar, cadastrar, sair) |
 
 ## Login

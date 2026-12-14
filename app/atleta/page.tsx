@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { connection } from "next/server"
 
 import { AppleHealthCard } from "@/components/atleta/apple-health-card"
@@ -9,12 +10,14 @@ import { ProfileDialog } from "@/components/atleta/profile-dialog"
 import { StravaCard } from "@/components/atleta/strava-card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatNumber } from "@/lib/format"
 import { getHealthImportStatus } from "@/lib/services/apple-health"
 import { getAthleteProfile } from "@/lib/services/athlete"
 import { getCheckIn } from "@/lib/services/check-ins"
+import { getCuratorOrNull } from "@/lib/services/curation"
 import { listMeasurements, nextMeasurementLabel } from "@/lib/services/measurements"
 import { requirePageSession } from "@/lib/services/session"
 import { getStravaStatus, recentSessionLinks } from "@/lib/services/strava"
@@ -44,7 +47,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
   await requirePageSession("/atleta")
   // Resultado da conexão com o Strava (?strava=conectado, cancelado...).
   const { strava: stravaNotice } = await searchParams
-  const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks, health] = await Promise.all([
+  const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks, health, curator] = await Promise.all([
     getAthleteProfile(),
     getCheckIn(),
     listMeasurements(1),
@@ -52,6 +55,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
     getStravaStatus(),
     recentSessionLinks(),
     getHealthImportStatus(),
+    getCuratorOrNull(),
   ])
 
   const profile = [
@@ -90,6 +94,20 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
       </Card>
 
       <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-2">
+        {curator && (
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Curadoria de exercícios</CardTitle>
+              <CardDescription>Revise e aprove os exercícios do catálogo antes de chegarem aos atletas.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button nativeButton={false} render={<Link href="/curadoria" />}>
+                Abrir curadoria
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle className="text-lg font-bold">Check-in diário</CardTitle>
