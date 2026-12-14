@@ -1,6 +1,6 @@
 "use client"
 
-import { Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
 
 import {
   ChartContainer,
@@ -139,7 +139,12 @@ export function WaterChart({ data, goal }: { data: HealthPoint[]; goal: number }
           strokeDasharray="4 4"
           label={{ value: "Meta", position: "insideTopRight", fill: "var(--muted-foreground)", fontSize: 11 }}
         />
-        <Bar dataKey="water" fill="var(--color-water)" radius={[3, 3, 0, 0]} />
+        <Bar dataKey="water" fill="var(--color-water)" radius={[3, 3, 0, 0]}>
+          {data.map((d, i) => (
+            // Dia com a meta batida em cor cheia; os outros mais claros.
+            <Cell key={i} fillOpacity={d.water !== null && d.water >= goal ? 1 : 0.45} />
+          ))}
+        </Bar>
       </BarChart>
     </ChartContainer>
   )

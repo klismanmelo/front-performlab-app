@@ -64,7 +64,7 @@ export async function getDashboard() {
     }),
   ])
 
-  const water = await getWaterToday(athlete.id, today, health, sessions)
+  const water = await getWaterToday(athlete.id, today, health, sessions, weekWorkouts)
 
   const keyOf = (d: Date) => dayKey(d)
   const completed = sessions.filter((s) => s.status === "COMPLETED")
@@ -135,8 +135,12 @@ export async function getDashboard() {
   /* Esta semana: o que foi feito em cada dia, planejado ou não */
   const week = sessions.filter((s) => inRange(s, thisWeek, addDays(thisWeek, 7)))
   const weekPlan = Array.from({ length: 7 }, (_, i) =>
-    weekDay(addDays(thisWeek, i), today, week, weekWorkouts.filter((w) => keyOf(w.start) >= thisWeek))
+    ({
+      ...weekDay(addDays(thisWeek, i), today, week, weekWorkouts.filter((w) => keyOf(w.start) >= thisWeek)),
+      waterReached: water.weekReached[addDays(thisWeek, i)] ?? false,
+    })
   )
+  const weekWaterDays = Object.values(water.weekReached).filter(Boolean).length
   // Um dia conta como feito quando teve treino, mesmo que diferente do plano.
   const doneDays = weekPlan.filter((d) => d.done).length
   const plannedDays = weekPlan.filter((d) => d.done || d.planned).length
@@ -243,6 +247,7 @@ export async function getDashboard() {
     loadRatio,
     weekSessions,
     weekPlan,
+    weekWaterDays,
     stats,
     weeklyLoad,
     recentSessions,
