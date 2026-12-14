@@ -149,7 +149,7 @@ function WeatherSummary({ weather }: { weather: SessionWeather }) {
   )
 }
 
-function PlacePicker({
+export function PlacePicker({
   hasPlace,
   onChoose,
   onCancel,

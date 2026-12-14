@@ -13,8 +13,9 @@ import {
   type ClientWater,
   type WaterLog,
 } from "@/lib/water"
-import { heatLevel, readWeather } from "@/lib/weather"
+import { heatLevel, readWeather, type DayWeather } from "@/lib/weather"
 import { getCurrentAthleteId } from "./athlete"
+import { dailyWeather, getWeatherPlace } from "./weather"
 import { latestWeightKg } from "./weight"
 
 export { formatLiters }
@@ -27,7 +28,8 @@ export type { ClientWater }
  *
  * Meta diária: 35 mL por kg de peso (entre 2 e 4,5 L; 3 L sem peso), mais
  * 500 mL em dia de treino e 750 mL em dia de jogo, mais o extra do calor
- * (250 a 750 mL) quando uma sessão do dia tem clima quente (lib/weather.ts).
+ * (250 a 750 mL) pela previsão do dia na região do atleta ou pelo clima das
+ * sessões do dia (lib/weather.ts).
  */
 
 const ML_PER_KG = 35
@@ -47,10 +49,18 @@ type WorkoutLike = { start: Date; sportType: string }
 type HealthRow = Pick<HealthDaily, "date" | "waterMl" | "sources">
 
 /**
- * Extra da meta num dia: +500 mL com treino, +750 mL com jogo. Hoje conta o
- * que está planejado; dias que já passaram, só o que foi feito.
+ * Extra da meta num dia: +500 mL com treino, +750 mL com jogo, mais o calor
+ * (+250 a +750 mL). O calor é o maior entre a sensação térmica máxima do dia
+ * na região do atleta e o clima guardado nas sessões do dia. Hoje conta o que
+ * está planejado; dias que já passaram, só o que foi feito.
  */
-function dayExtra(key: string, today: string, sessions: SessionLike[], workouts: WorkoutLike[]) {
+function dayExtra(
+  key: string,
+  today: string,
+  sessions: SessionLike[],
+  workouts: WorkoutLike[],
+  weather: Record<string, DayWeather>
+) {
   const daySessions = sessions.filter(
     (s) =>
       dayKey(s.date) === key &&
@@ -61,10 +71,11 @@ function dayExtra(key: string, today: string, sessions: SessionLike[], workouts:
   const dayWorkouts = workouts.filter((w) => dayKey(w.start) === key)
   const gameDay = daySessions.some((s) => s.kind === "FOOTBALL") || dayWorkouts.some((w) => w.sportType === "Soccer")
   const trainingDay = gameDay || daySessions.length > 0 || dayWorkouts.length > 0
-  const hottest = daySessions
-    .map((s) => readWeather(s.weather))
-    .reduce<number | null>((max, w) => (w && (max === null || w.apparentC > max) ? w.apparentC : max), null)
-  const heat = hottest === null ? null : heatLevel(hottest)
+  const temps = [
+    weather[key]?.maxApparentC,
+    ...daySessions.map((s) => readWeather(s.weather)?.apparentC),
+  ].filter((t): t is number => typeof t === "number")
+  const heat = temps.length ? heatLevel(Math.max(...temps)) : null
   const heatExtra = heat?.extraMl ?? 0
   const sessionExtra = gameDay ? GAME_EXTRA_ML : trainingDay ? TRAINING_EXTRA_ML : 0
   return { gameDay, trainingDay, heat: heatExtra ? heat : null, extra: sessionExtra + heatExtra }
@@ -82,12 +93,13 @@ export async function getWaterToday(
   sessions: SessionLike[],
   workouts: WorkoutLike[]
 ) {
-  const weight = await latestWeightKg(userId)
+  const [weight, place] = await Promise.all([latestWeightKg(userId), getWeatherPlace(userId)])
+  const weather = await dailyWeather(place, addDays(today, -6), today)
   const byDay = new Map(health.map((r) => [r.date.toISOString().slice(0, 10), r]))
   const baseGoal = waterGoalMl(weight)
-  const goalOf = (key: string) => baseGoal + dayExtra(key, today, sessions, workouts).extra
+  const goalOf = (key: string) => baseGoal + dayExtra(key, today, sessions, workouts, weather).extra
 
-  const { gameDay, trainingDay, heat, extra } = dayExtra(today, today, sessions, workouts)
+  const { gameDay, trainingDay, heat, extra } = dayExtra(today, today, sessions, workouts, weather)
   const goal = baseGoal + extra
 
   const todayRow = byDay.get(today)
@@ -136,6 +148,10 @@ export async function getWaterToday(
     gameDay,
     /** "Calor alto" quando o clima de uma sessão de hoje aumentou a meta. */
     heat: heat?.label ?? null,
+    /** Clima de hoje na região do atleta (null sem local escolhido ou sem dados). */
+    weatherToday: weather[today] ?? null,
+    /** O atleta já escolheu o local do clima (senão o Painel oferece escolher). */
+    hasPlace: place !== null,
     last7,
     avg7,
     daysOnGoal,

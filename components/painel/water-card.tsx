@@ -3,6 +3,7 @@ import { DropletIcon } from "lucide-react"
 import { WaterGoalIcon } from "@/components/agua/water-goal-icon"
 import { WaterToday } from "@/components/agua/water-today"
 import { InfoHint } from "@/components/app/info-hint"
+import { WaterWeather } from "@/components/painel/water-weather"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatLiters, toClientWater, type WaterToday as WaterTodayData } from "@/lib/services/water"
@@ -35,6 +36,7 @@ export function WaterCard({ water }: { water: WaterTodayData }) {
         )}
       </CardHeader>
       <CardContent className="grid gap-5 md:grid-cols-[1.4fr_1fr] md:gap-6">
+        <WaterWeather weather={water.weatherToday} hasPlace={water.hasPlace} />
         <WaterToday initial={toClientWater(water)} />
 
         <div className="flex flex-col gap-2">

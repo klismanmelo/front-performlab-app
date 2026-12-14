@@ -36,6 +36,16 @@ export type SessionWeather = {
   source: WeatherSource
 }
 
+/** Clima de um dia inteiro na região (para a meta de água). */
+export type DayWeather = {
+  maxTempC: number
+  /** Maior sensação térmica do dia. */
+  maxApparentC: number
+  humidityPct: number
+  place: string | null
+  source: WeatherSource
+}
+
 export type HeatKey = "ok" | "warm" | "hot" | "danger"
 
 export type HeatLevel = {

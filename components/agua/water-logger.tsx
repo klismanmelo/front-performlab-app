@@ -56,7 +56,7 @@ export function WaterProgress({ water, className }: { water: WaterState; classNa
       {extra && !v.reached && (
         <p className="flex items-start gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 p-2.5 text-xs text-amber-200">
           <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-amber-400" />
-          Meta maior hoje por ser {extra}.
+          Meta maior hoje: {extra}.
         </p>
       )}
     </div>
