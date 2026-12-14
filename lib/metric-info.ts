@@ -275,12 +275,47 @@ export function avgHrInfo(avgHr: number | null, maxHr: number | null): MetricInf
   }
 }
 
-export function footballFieldInfo(km: number, games: number, sprints: number): MetricInfo {
+/** Como sprints e arrancadas são contados (vale para o Painel e a Evolução). */
+const SPRINT_RULE =
+  "Sprint é um tiro de pelo menos 2 s acima do seu limite: 80% da sua maior velocidade no jogo, nunca abaixo de 18 km/h. Arrancada é uma aceleração forte (≥ 2 m/s², cerca de 7 km/h a mais em 1 s), mesmo sem chegar à velocidade de sprint."
+
+const GPS_TIP =
+  "\"GPS falhou\" quer dizer que a gravação não acompanhou você em campo (celular parado no banco, relógio sem GPS ou sem sinal). Grave o jogo no relógio, como atividade ao ar livre e com GPS ligado."
+
+export function footballFieldInfo(d: {
+  km: number
+  games: number
+  /** Jogos em que o GPS deu para medir sprints. */
+  measured: number
+  /** Jogos em que o GPS não acompanhou o atleta. */
+  poorGps: number
+  sprints: number
+  accelerations: number
+  /** Limite de sprint de cada jogo medido, em km/h. */
+  sprintKmh: number[]
+}): MetricInfo {
+  const games = `${d.games} ${d.games === 1 ? "jogo" : "jogos"}`
+  const limits = d.sprintKmh.length
+    ? Math.min(...d.sprintKmh) === Math.max(...d.sprintKmh)
+      ? ` (limite de ${n(d.sprintKmh[0])} km/h)`
+      : ` (limite de ${n(Math.min(...d.sprintKmh))} a ${n(Math.max(...d.sprintKmh))} km/h)`
+    : ""
+  const efforts = d.measured
+    ? `, ${d.sprints} sprints${limits} e ${d.accelerations} arrancadas`
+    : d.poorGps
+      ? ", sem sprints porque o GPS não acompanhou você"
+      : ", sem dados de velocidade para contar sprints"
+  const missing =
+    d.measured && d.poorGps ? ` ${d.poorGps} ${d.poorGps === 1 ? "jogo ficou" : "jogos ficaram"} de fora porque o GPS não acompanhou você.` : ""
   return {
     title: "Futebol em campo (7d)",
-    what: "Distância percorrida e sprints (≥ 20 km/h) nos jogos dos últimos 7 dias, pelo GPS do Strava ou do Apple Watch.",
-    now: games ? `${n(km, 1)} km em ${games} ${games === 1 ? "jogo" : "jogos"}, ${sprints} sprints.` : "Nenhum jogo nos últimos 7 dias.",
-    tips: ["Treino de tiros curtos e resistência ajuda a aumentar distância e sprints por jogo."],
+    what: `Distância, sprints e arrancadas nos jogos dos últimos 7 dias, pelo GPS do Strava ou do Apple Watch. ${SPRINT_RULE}`,
+    now: d.games ? `${n(d.km, 1)} km em ${games}${efforts}.${missing}` : "Nenhum jogo nos últimos 7 dias.",
+    tips: [
+      "Treino de tiros curtos e resistência ajuda a aumentar distância e sprints por jogo.",
+      "Em campo pequeno (society, futsal) é normal ter poucos sprints e muitas arrancadas.",
+      GPS_TIP,
+    ],
   }
 }
 
@@ -324,8 +359,10 @@ export const shapeInfo: MetricInfo = {
 
 export const footballGamesInfo: MetricInfo = {
   title: "Futebol · por jogo",
-  what: "Distância (km) e sprints (≥ 20 km/h) de cada jogo gravado no Strava.",
+  what: `Distância (km), sprints e arrancadas de cada jogo gravado no Strava. ${SPRINT_RULE}`,
   tips: [
+    "O limite de sprint acompanha você: quanto mais rápido você fica, mais alto ele sobe.",
+    GPS_TIP,
     "Compare jogos de mesma duração.",
     "Queda de distância e sprints com prontidão baixa costuma ser cansaço, não falta de condicionamento.",
   ],
@@ -407,11 +444,20 @@ export function missedInfo(missed: number): MetricInfo {
   }
 }
 
-export function gameDistanceInfo(avgKm: number | null, games: number, avgSprints: number | null): MetricInfo {
+export function gameDistanceInfo(
+  avgKm: number | null,
+  games: number,
+  avgSprints: number | null,
+  avgAccel: number | null = null,
+  poorGps = 0
+): MetricInfo {
+  const efforts =
+    avgSprints !== null ? `, ${n(avgSprints)} sprints e ${n(avgAccel ?? 0)} arrancadas por jogo` : ""
+  const missing = poorGps ? ` ${poorGps} ${poorGps === 1 ? "jogo ficou" : "jogos ficaram"} sem sprints porque o GPS não acompanhou você.` : ""
   return {
     title: "Distância por jogo",
     what: "Média de distância percorrida por jogo no período, pelo GPS do Strava.",
-    now: avgKm === null ? "Sem jogos no período." : `${n(avgKm, 1)} km por jogo em ${games} ${games === 1 ? "jogo" : "jogos"}${avgSprints !== null ? `, ${n(avgSprints)} sprints por jogo` : ""}.`,
+    now: avgKm === null ? "Sem jogos no período." : `${n(avgKm, 1)} km por jogo em ${games} ${games === 1 ? "jogo" : "jogos"}${efforts}.${missing}`,
     tips: [
       "Corrida contínua leve e treinos intervalados aumentam a distância por jogo.",
       "Compare jogos de duração parecida.",

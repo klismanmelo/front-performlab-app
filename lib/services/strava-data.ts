@@ -3,6 +3,7 @@ import "server-only"
 import type { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
 import { getCurrentAthleteId } from "./athlete"
+import { analyzeSpeed, type EffortAnalysis } from "./effort"
 import { getStravaStatus, stravaFetch } from "./strava"
 
 /*
@@ -18,15 +19,6 @@ const MAX_AGE_MS = 7 * 24 * 3600_000
 const LIST_FRESH_MS = 15 * 60_000
 /** Números de uma atividade: renova 1×/dia (o atleta pode editar no Strava). */
 const ACTIVITY_FRESH_MS = 24 * 3600_000
-
-/**
- * Sprint: velocidade ≥ 20 km/h por pelo menos 2 s. Um novo sprint só conta
- * depois de 3 s abaixo do limite (evita contar o mesmo esforço duas vezes
- * por ruído do GPS).
- */
-export const SPRINT_KMH = 20
-const SPRINT_MIN_SEC = 2
-const SPRINT_GAP_SEC = 3
 
 /** Tipos do Strava tratados como futebol (jogo ou treino de campo). */
 export const FOOTBALL_TYPES = ["Soccer"]
@@ -47,7 +39,14 @@ export type ActivityStats = {
   relativeEffort: number | null
   avgSpeedKmh: number | null
   maxSpeedKmh: number | null
+  /** Sprints acima de `sprintKmh` (limite do próprio jogo; ver effort.ts). */
   sprints: number | null
+  /** Limite de sprint usado neste jogo, em km/h. */
+  sprintKmh: number | null
+  /** Arrancadas fortes (aceleração ≥ 2 m/s²). */
+  accelerations: number | null
+  /** false quando o GPS gravou pouco e não dá para medir esforços curtos; null sem dados de velocidade. */
+  gpsOk: boolean | null
   calories: number | null
 }
 
@@ -133,40 +132,15 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 /* ------------------------------ Sprints e números -------------------------- */
 
-export function countSprints(speed: number[], time: number[]) {
-  const limit = SPRINT_KMH / 3.6
-  let sprints = 0
-  let runStart: number | null = null
-  let lastSprintEnd = -Infinity
-  let counted = false
-  for (let i = 0; i < speed.length; i++) {
-    const t = time[i] ?? i
-    if (speed[i] >= limit) {
-      if (runStart === null) {
-        runStart = t
-        counted = false
-      }
-      if (!counted && t - runStart >= SPRINT_MIN_SEC) {
-        if (runStart - lastSprintEnd >= SPRINT_GAP_SEC) sprints++
-        counted = true
-      }
-    } else if (runStart !== null) {
-      if (counted) lastSprintEnd = t
-      runStart = null
-    }
-  }
-  return sprints
-}
-
 async function loadActivityStats(id: string): Promise<ActivityStats> {
   const a = await stravaFetch<ActivityDetail>(`/activities/${id}`)
-  let sprints: number | null = null
+  let effort: EffortAnalysis | null = null
   if (SPRINT_TYPES.includes(a.sport_type) && a.distance > 0) {
     try {
       const s = await stravaFetch<Streams>(`/activities/${id}/streams?keys=velocity_smooth,time&key_by_type=true`)
-      if (s.velocity_smooth?.data.length) sprints = countSprints(s.velocity_smooth.data, s.time?.data ?? [])
+      if (s.velocity_smooth?.data.length) effort = analyzeSpeed(s.velocity_smooth.data, s.time?.data)
     } catch {
-      sprints = null
+      effort = null
     }
   }
   return {
@@ -182,7 +156,10 @@ async function loadActivityStats(id: string): Promise<ActivityStats> {
     relativeEffort: a.suffer_score ?? null,
     avgSpeedKmh: a.average_speed ? round(a.average_speed * 3.6) : null,
     maxSpeedKmh: a.max_speed ? round(a.max_speed * 3.6) : null,
-    sprints,
+    sprints: effort?.sprints ?? null,
+    sprintKmh: effort?.sprintKmh ?? null,
+    accelerations: effort?.accelerations ?? null,
+    gpsOk: effort?.gpsOk ?? null,
     calories: a.calories ? Math.round(a.calories) : null,
   }
 }
@@ -198,7 +175,8 @@ export async function getActivityStats(ids: string[]) {
   await purgeExpired()
   const unique = [...new Set(ids)]
   const results = await mapLimit(unique, 4, (id) =>
-    cached(userId, `activity:${id}`, ACTIVITY_FRESH_MS, () => loadActivityStats(id)).catch(() => null)
+    // "v2": sprints com limite do atleta e arrancadas; recalcula o que estava no cache.
+    cached(userId, `activity:v2:${id}`, ACTIVITY_FRESH_MS, () => loadActivityStats(id)).catch(() => null)
   )
   return new Map(results.filter((r): r is ActivityStats => r !== null).map((r) => [r.id, r]))
 }

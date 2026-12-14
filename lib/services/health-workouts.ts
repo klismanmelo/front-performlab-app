@@ -55,6 +55,9 @@ export async function healthActivitiesBetween(
         avgSpeedKmh: w.distanceKm && w.durationSec ? Math.round((w.distanceKm / (w.durationSec / 3600)) * 10) / 10 : null,
         maxSpeedKmh: null,
         sprints: null,
+        sprintKmh: null,
+        accelerations: null,
+        gpsOk: null,
         calories: w.activeKcal === null ? null : Math.round(w.activeKcal),
       }
     })

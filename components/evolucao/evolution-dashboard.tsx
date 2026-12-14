@@ -149,7 +149,7 @@ export function EvolutionDashboard({
         <Card>
           <CardHeader>
             <InfoTitle info={footballGamesInfo}>Futebol · por jogo</InfoTitle>
-            <CardDescription>Distância (km) e sprints (≥ 20 km/h) de cada jogo no Strava</CardDescription>
+            <CardDescription>Distância (km), sprints e arrancadas de cada jogo no Strava</CardDescription>
             <StravaBadge />
           </CardHeader>
           <CardContent>
@@ -333,6 +333,8 @@ function FootballKpis({ strava, weeks }: { strava: Promise<StravaEvolution>; wee
   const withSprints = games.filter((g) => g.sprints !== null)
   const avgKm = withKm.length ? withKm.reduce((a, g) => a + g.distancia!, 0) / withKm.length : null
   const avgSprints = withSprints.length ? withSprints.reduce((a, g) => a + g.sprints!, 0) / withSprints.length : null
+  const avgAccel = withSprints.length ? withSprints.reduce((a, g) => a + (g.arrancadas ?? 0), 0) / withSprints.length : null
+  const poorGps = games.filter((g) => g.gpsOk === false).length
   const top = games.reduce<FootballGame | null>(
     (best, g) => (g.maxSpeedKmh !== null && (!best || g.maxSpeedKmh > (best.maxSpeedKmh ?? 0)) ? g : best),
     null
@@ -344,7 +346,7 @@ function FootballKpis({ strava, weeks }: { strava: Promise<StravaEvolution>; wee
       value: avgKm === null ? "—" : formatNumber(avgKm, 1),
       unit: avgKm === null ? undefined : "km",
       hint: avgKm === null ? empty : `${games.length} ${games.length === 1 ? "jogo" : "jogos"} · ${avgSprints === null ? "—" : formatNumber(avgSprints, 0)} sprints/jogo`,
-      info: gameDistanceInfo(avgKm, games.length, avgSprints),
+      info: gameDistanceInfo(avgKm, games.length, avgSprints, avgAccel, poorGps),
     },
     {
       label: "Velocidade máxima",
