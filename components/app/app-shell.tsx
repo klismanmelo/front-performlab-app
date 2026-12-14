@@ -1,6 +1,7 @@
 import { RefreshCwIcon } from "lucide-react"
 
 import { syncStatus } from "@/lib/mock-data"
+import { WaterQuickButton } from "@/components/agua/water-quick-button"
 import { BottomNav, SideNav } from "./app-nav"
 import { Brand, BrandMark } from "./brand"
 import { SidebarToggle } from "./sidebar-toggle"
@@ -20,7 +21,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <BrandMark className="hidden size-8 sidebar-collapsed:block" />
           <SidebarToggle className="-mr-1 sidebar-collapsed:mr-0" />
         </div>
-        <SideNav />
+        <div className="flex flex-col gap-3">
+          <SideNav />
+          <div className="border-t pt-3">
+            <WaterQuickButton variant="sidebar" />
+          </div>
+        </div>
         <div className="mt-auto flex flex-col gap-3">
           <SignOutButton collapsible />
           <div className="rounded-xl border bg-card/60 p-3 text-xs leading-relaxed text-muted-foreground sidebar-collapsed:hidden">
@@ -36,10 +42,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Brand />
           </div>
           <div className="flex items-center gap-1">
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground max-[420px]:hidden">
               <RefreshCwIcon className="size-3 text-primary" />
               {syncStatus.short}
             </span>
+            <WaterQuickButton variant="header" />
             <SignOutButton className="px-2 text-xs text-muted-foreground" />
           </div>
         </header>

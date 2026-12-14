@@ -4,6 +4,7 @@ import { connection } from "next/server"
 import { CheckIcon, ChevronRightIcon, PlayIcon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
+import { WaterGoalIcon } from "@/components/agua/water-goal-icon"
 import { InfoHint } from "@/components/app/info-hint"
 import { CardLabel, StatCard } from "@/components/app/stat-card"
 import { ReadinessRing } from "@/components/painel/readiness-ring"
@@ -38,8 +39,19 @@ export default function PainelPage() {
 async function Painel() {
   await connection()
   await requirePageSession()
-  const { header, readiness, recovery, loadRatio, weekSessions, weekPlan, stats, weeklyLoad, recentSessions, water } =
-    await getDashboard()
+  const {
+    header,
+    readiness,
+    recovery,
+    loadRatio,
+    weekSessions,
+    weekPlan,
+    weekWaterDays,
+    stats,
+    weeklyLoad,
+    recentSessions,
+    water,
+  } = await getDashboard()
   // O Strava carrega à parte (Suspense), para não segurar o resto do Painel.
   const strava = getDashboardStrava(
     recentSessions.map((s) => s.stravaActivityId).filter((id): id is string => Boolean(id))
@@ -159,6 +171,18 @@ async function Painel() {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg font-bold">Esta semana</CardTitle>
+            {weekWaterDays > 0 && (
+              <CardAction>
+                <span
+                  className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums"
+                  title="Dias com a meta de água batida"
+                >
+                  <WaterGoalIcon decorative className="size-3.5" />
+                  {weekWaterDays} {weekWaterDays === 1 ? "dia" : "dias"}
+                  <span className="sr-only"> com a meta de água batida nesta semana</span>
+                </span>
+              </CardAction>
+            )}
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col gap-1.5">
@@ -190,6 +214,7 @@ async function Painel() {
                       </span>
                     )}
                   </span>
+                  {d.waterReached && <WaterGoalIcon className="size-4" />}
                   {d.done && <CheckIcon className="size-4 text-primary" />}
                   {d.missed && <XIcon className="size-4 text-destructive" aria-label="Não feito" />}
                   {d.today && <span className="text-xs text-primary">Hoje</span>}

@@ -257,13 +257,12 @@ function WaterSection({ data, goal }: { data: Evolution["health"]["series"]; goa
             ? `Meta-base ${formatNumber(goal, 1)} L por dia`
             : `Média ${formatNumber(avg, 1)} L · meta (${formatNumber(goal, 1)} L) batida em ${onGoal} de ${days.length} ${days.length === 1 ? "dia" : "dias"} com registro`}
         </CardDescription>
-        <HealthBadge />
       </CardHeader>
       <CardContent>
         {days.length ? (
           <WaterChart data={data} goal={goal} />
         ) : (
-          <EmptyText>Sem água registrada neste período. Registre no app Saúde e envie o JSON na aba Atleta.</EmptyText>
+          <EmptyText>Sem água registrada neste período. Registre pelo botão de água (no topo ou no menu) ou pelo app Saúde.</EmptyText>
         )}
       </CardContent>
     </Card>

@@ -149,10 +149,10 @@ export function waterInfo(todayMl: number | null, goalMl: number, extraLabel: st
   const pct = todayMl === null ? null : (todayMl / goalMl) * 100
   return {
     title: "Água",
-    what: "Água registrada hoje no app Saúde contra a sua meta: 35 mL por kg de peso (entre 2 e 4,5 L), com um extra em dia de treino ou jogo.",
+    what: "Água registrada hoje (aqui no app ou no app Saúde) contra a sua meta: 35 mL por kg de peso (entre 2 e 4,5 L), com um extra em dia de treino ou jogo.",
     now:
       todayMl === null
-        ? "Nada registrado hoje. Os números chegam quando você envia o JSON do Saúde."
+        ? "Nada registrado hoje. Toque em +250 ou +500 mL a cada copo ou garrafa."
         : `${n(todayMl / 1000, 1)} L de ${n(goalMl / 1000, 1)} L (${n(Math.min(pct!, 999))}%)${extraLabel ? `, meta maior por ser ${extraLabel}` : ""}.`,
     zones: [
       { label: "Bem abaixo", range: "< 50%", tone: "bad", tip: "Beba um copo agora e deixe a garrafa à vista." },
@@ -405,7 +405,7 @@ export function waterChartInfo(avgL: number | null, goalL: number, onGoal: numbe
   const pct = avgL === null ? null : (avgL / goalL) * 100
   return {
     title: "Água · litros por dia",
-    what: "Água registrada por dia no app Saúde, com a linha da sua meta-base.",
+    what: "Água registrada por dia (no app ou no app Saúde), com a linha da sua meta-base. Barras cheias: meta batida.",
     now: avgL === null ? "Sem água registrada neste período." : `Média de ${n(avgL, 1)} L; meta batida em ${onGoal} de ${days} dias.`,
     zones: [
       { label: "Abaixo da meta", range: "< 80%", tone: "warn", tip: "Crie lembretes: um copo ao acordar e em cada refeição." },

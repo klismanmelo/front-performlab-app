@@ -5,6 +5,7 @@ import type { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
 import { dateFromKey } from "@/lib/dates"
 import { getCurrentAthleteId } from "./athlete"
+import { mergeHealthWater } from "./water"
 
 /**
  * Importação do Apple Health pelo app Health Auto Export (iOS).
@@ -501,11 +502,20 @@ export async function importHealthExport(payload: HealthExport, userId?: string)
         where: { userId_date: { userId, date } },
         select: { sources: true },
       })
-      const sources = { ...((existing?.sources as Record<string, string> | null) ?? {}), ...d.sources }
+      const sources: Record<string, unknown> = { ...((existing?.sources as Record<string, unknown> | null) ?? {}), ...d.sources }
+      const data = { ...d.data }
+      // Dia com água registrada no app: o Saúde não sobrescreve, vale o maior (lib/water.ts).
+      if (typeof data.waterMl === "number") {
+        const merged = mergeHealthWater(existing?.sources, data.waterMl)
+        if (merged) {
+          sources.waterLog = merged.waterLog
+          data.waterMl = merged.waterMl
+        }
+      }
       await tx.healthDaily.upsert({
         where: { userId_date: { userId, date } },
-        create: { userId, date, ...d.data, sources },
-        update: { ...d.data, sources },
+        create: { userId, date, ...data, sources: sources as Prisma.InputJsonObject },
+        update: { ...data, sources: sources as Prisma.InputJsonObject },
       })
     }
     for (const w of workouts) {
