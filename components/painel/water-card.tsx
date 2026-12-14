@@ -7,11 +7,13 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatLiters, toClientWater, type WaterToday as WaterTodayData } from "@/lib/services/water"
 import { waterInfo } from "@/lib/metric-info"
+import { goalReason } from "@/lib/water"
 import { cn } from "@/lib/utils"
 
 /** Água de hoje: registro rápido, progresso contra a meta e os últimos 7 dias. */
 export function WaterCard({ water }: { water: WaterTodayData }) {
-  const { todayMl, goal, baseGoal, last7, avg7, daysOnGoal, loggedDays, trainingDay, gameDay, healthMl } = water
+  const { todayMl, goal, baseGoal, last7, avg7, daysOnGoal, loggedDays, healthMl } = water
+  const reason = goalReason(water)
   const max = Math.max(goal, ...last7.map((d) => d.ml ?? 0)) * 1.1
 
   return (
@@ -20,11 +22,11 @@ export function WaterCard({ water }: { water: WaterTodayData }) {
         <CardTitle className="flex items-center gap-2 text-lg font-bold">
           <DropletIcon className="size-4 text-sky-400" />
           Água
-          <InfoHint info={waterInfo(todayMl, goal, gameDay ? "dia de jogo" : trainingDay ? "dia de treino" : null)} />
+          <InfoHint info={waterInfo(todayMl, goal, reason)} />
         </CardTitle>
         <CardDescription>
           Meta de hoje {formatLiters(goal)} L
-          {gameDay ? " (dia de jogo)" : trainingDay ? " (dia de treino)" : ""}
+          {reason ? ` (${reason})` : ""}
         </CardDescription>
         {healthMl !== null && (
           <Badge variant="outline" className="col-start-2 row-start-1 self-start justify-self-end">

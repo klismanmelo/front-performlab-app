@@ -1,9 +1,10 @@
 import "server-only"
 
-import type { ExerciseTracking, SessionKind } from "@/generated/prisma/client"
+import type { ExerciseTracking, Prisma, SessionKind } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
 import { formatNumber } from "@/lib/format"
 import { getCurrentAthlete, getCurrentAthleteId } from "./athlete"
+import { fetchWeather } from "./weather"
 
 /*
  * Integração com a API do Strava.
@@ -235,7 +236,11 @@ type ActivitySummary = {
   elapsed_time: number
 }
 
-type ActivityDetail = ActivitySummary & { description: string | null }
+type ActivityDetail = ActivitySummary & {
+  description: string | null
+  /** [lat, lng] do início; vazio quando a atividade não tem GPS. */
+  start_latlng?: number[] | null
+}
 
 export type StravaCandidate = {
   id: string
@@ -463,10 +468,16 @@ export async function linkSession(
   if (owner) return { linked: false, reason: "already_linked" }
 
   const activity = await stravaFetch<ActivityDetail>(`/activities/${stravaActivityId}`)
+  const weather = await weatherFromActivity(session, activity)
 
   await prisma.trainingSession.update({
     where: { id: session.id },
-    data: { stravaActivityId, stravaLinkMethod: method, stravaLinkedAt: new Date() },
+    data: {
+      stravaActivityId,
+      stravaLinkMethod: method,
+      stravaLinkedAt: new Date(),
+      ...(weather ? { weather: weather as Prisma.InputJsonObject } : {}),
+    },
   })
 
   const code = sessionCode(session.number)
@@ -482,6 +493,18 @@ export async function linkSession(
     }
     throw error
   }
+}
+
+/**
+ * Clima do jogo pelo ponto de início da atividade do Strava: é o local exato,
+ * então vale mais que a cidade padrão ou a localização do aparelho na hora de salvar.
+ */
+async function weatherFromActivity(session: LinkSession, activity: ActivityDetail) {
+  if (session.kind !== "FOOTBALL") return null
+  const [lat, lon] = activity.start_latlng ?? []
+  if (typeof lat !== "number" || typeof lon !== "number") return null
+  const span = sessionWindow(session)
+  return fetchWeather({ lat, lon, name: null, source: "strava" }, span.start, span.end)
 }
 
 /** Desfaz o vínculo e tira o bloco do Prime Atleta da descrição (melhor esforço). */

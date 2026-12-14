@@ -4,6 +4,7 @@ import { connection } from "next/server"
 import { CheckIcon, ChevronRightIcon, PlayIcon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
+import { WeatherInline } from "@/components/app/weather-badge"
 import { WaterGoalIcon } from "@/components/agua/water-goal-icon"
 import { InfoHint } from "@/components/app/info-hint"
 import { CardLabel, StatCard } from "@/components/app/stat-card"
@@ -328,6 +329,7 @@ function RecentSessions({
                 </p>
                 <p className="truncate text-xs text-muted-foreground">{s.highlight}</p>
                 {line(s) && <p className="truncate text-xs text-strava">{line(s)}</p>}
+                {s.weather && <WeatherInline weather={s.weather} className="text-xs" />}
               </div>
               <ChevronRightIcon className="size-4 text-muted-foreground" />
             </li>
@@ -355,6 +357,7 @@ function RecentSessions({
                 <TableCell className="text-muted-foreground">
                   {s.highlight}
                   {line(s) && <span className="block text-xs text-strava">{line(s)}</span>}
+                  {s.weather && <WeatherInline weather={s.weather} className="flex text-xs" />}
                 </TableCell>
               </TableRow>
             ))}

@@ -13,6 +13,7 @@ import {
   type ClientWater,
   type WaterLog,
 } from "@/lib/water"
+import { heatLevel, readWeather } from "@/lib/weather"
 import { getCurrentAthleteId } from "./athlete"
 import { latestWeightKg } from "./weight"
 
@@ -25,7 +26,8 @@ export type { ClientWater }
  * Como as duas fontes se juntam sem contar em dobro: ver lib/water.ts.
  *
  * Meta diária: 35 mL por kg de peso (entre 2 e 4,5 L; 3 L sem peso), mais
- * 500 mL em dia de treino e 750 mL em dia de jogo.
+ * 500 mL em dia de treino e 750 mL em dia de jogo, mais o extra do calor
+ * (250 a 750 mL) quando uma sessão do dia tem clima quente (lib/weather.ts).
  */
 
 const ML_PER_KG = 35
@@ -40,7 +42,7 @@ export function waterGoalMl(weightKg: number | null | undefined) {
   return Math.round(raw / 250) * 250
 }
 
-type SessionLike = { date: Date; kind: string; status: string }
+type SessionLike = { date: Date; kind: string; status: string; weather?: unknown }
 type WorkoutLike = { start: Date; sportType: string }
 type HealthRow = Pick<HealthDaily, "date" | "waterMl" | "sources">
 
@@ -59,7 +61,13 @@ function dayExtra(key: string, today: string, sessions: SessionLike[], workouts:
   const dayWorkouts = workouts.filter((w) => dayKey(w.start) === key)
   const gameDay = daySessions.some((s) => s.kind === "FOOTBALL") || dayWorkouts.some((w) => w.sportType === "Soccer")
   const trainingDay = gameDay || daySessions.length > 0 || dayWorkouts.length > 0
-  return { gameDay, trainingDay, extra: gameDay ? GAME_EXTRA_ML : trainingDay ? TRAINING_EXTRA_ML : 0 }
+  const hottest = daySessions
+    .map((s) => readWeather(s.weather))
+    .reduce<number | null>((max, w) => (w && (max === null || w.apparentC > max) ? w.apparentC : max), null)
+  const heat = hottest === null ? null : heatLevel(hottest)
+  const heatExtra = heat?.extraMl ?? 0
+  const sessionExtra = gameDay ? GAME_EXTRA_ML : trainingDay ? TRAINING_EXTRA_ML : 0
+  return { gameDay, trainingDay, heat: heatExtra ? heat : null, extra: sessionExtra + heatExtra }
 }
 
 /**
@@ -79,7 +87,7 @@ export async function getWaterToday(
   const baseGoal = waterGoalMl(weight)
   const goalOf = (key: string) => baseGoal + dayExtra(key, today, sessions, workouts).extra
 
-  const { gameDay, trainingDay, extra } = dayExtra(today, today, sessions, workouts)
+  const { gameDay, trainingDay, heat, extra } = dayExtra(today, today, sessions, workouts)
   const goal = baseGoal + extra
 
   const todayRow = byDay.get(today)
@@ -112,7 +120,8 @@ export async function getWaterToday(
   let alert: string | null = null
   if (trainingDay && (todayMl ?? 0) < goal) {
     const missing = goal - (todayMl ?? 0)
-    alert = `${gameDay ? "Dia de jogo" : "Dia de treino"}: meta com +${extra} mL. Faltam ${formatLiters(missing)} L.`
+    const day = gameDay ? "Dia de jogo" : "Dia de treino"
+    alert = `${day}${heat ? ` com ${heat.label.toLowerCase()}` : ""}: meta com +${extra} mL. Faltam ${formatLiters(missing)} L.`
   }
 
   return {
@@ -125,6 +134,8 @@ export async function getWaterToday(
     baseGoal,
     trainingDay,
     gameDay,
+    /** "Calor alto" quando o clima de uma sessão de hoje aumentou a meta. */
+    heat: heat?.label ?? null,
     last7,
     avg7,
     daysOnGoal,
@@ -147,7 +158,7 @@ export async function getWaterSummary() {
     }),
     prisma.trainingSession.findMany({
       where: { userId, date: { gte: from, lt: to } },
-      select: { date: true, kind: true, status: true },
+      select: { date: true, kind: true, status: true, weather: true },
     }),
     prisma.healthWorkout.findMany({
       where: { userId, start: { gte: from, lt: to } },
@@ -166,6 +177,7 @@ export function toClientWater(w: WaterToday): ClientWater {
     goal: w.goal,
     trainingDay: w.trainingDay,
     gameDay: w.gameDay,
+    heat: w.heat,
   }
 }
 

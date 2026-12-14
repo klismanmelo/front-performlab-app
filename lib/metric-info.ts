@@ -149,7 +149,7 @@ export function waterInfo(todayMl: number | null, goalMl: number, extraLabel: st
   const pct = todayMl === null ? null : (todayMl / goalMl) * 100
   return {
     title: "Água",
-    what: "Água registrada hoje (aqui no app ou no app Saúde) contra a sua meta: 35 mL por kg de peso (entre 2 e 4,5 L), com um extra em dia de treino ou jogo.",
+    what: "Água registrada hoje (aqui no app ou no app Saúde) contra a sua meta: 35 mL por kg de peso (entre 2 e 4,5 L), com um extra em dia de treino ou jogo e em dia de calor (pelo clima do jogo).",
     now:
       todayMl === null
         ? "Nada registrado hoje. Toque em +250 ou +500 mL a cada copo ou garrafa."

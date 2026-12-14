@@ -5,7 +5,9 @@ import { prisma } from "@/lib/db"
 import { addDays, dayKey, shortDateLabel, startOfDayInstant } from "@/lib/dates"
 import { formatNumber } from "@/lib/format"
 import { visibleExercisesWhere } from "@/lib/exercises/visibility"
+import { sessionWindow, type WeatherLocation } from "@/lib/weather"
 import { getCurrentAthleteId } from "./athlete"
+import { fetchWeather, getWeatherPlace, weatherLocationSchema } from "./weather"
 
 /* ----------------------------- Colunas da série ---------------------------- */
 
@@ -274,6 +276,8 @@ export type FootballForLogger = {
   planned: { id: string; title: string }[]
   /** Futebol gravado hoje no Apple Watch: preenche duração e horário. */
   watch: { start: string; end: string; durationMin: number; distanceKm: number | null; avgHr: number | null }[]
+  /** Local padrão para o clima do jogo (null: o atleta ainda não escolheu). */
+  place: WeatherLocation | null
 }
 
 /**
@@ -285,7 +289,7 @@ export async function getFootballForLogger(): Promise<FootballForLogger> {
   const userId = await getCurrentAthleteId()
   const today = dayKey()
   const range = { gte: startOfDayInstant(today), lt: startOfDayInstant(addDays(today, 1)) }
-  const [planned, watch] = await Promise.all([
+  const [planned, watch, place] = await Promise.all([
     prisma.trainingSession.findMany({
       where: { userId, status: "PLANNED", kind: "FOOTBALL", date: range },
       orderBy: { date: "asc" },
@@ -296,10 +300,12 @@ export async function getFootballForLogger(): Promise<FootballForLogger> {
       orderBy: { start: "asc" },
       select: { start: true, end: true, durationSec: true, distanceKm: true, avgHr: true },
     }),
+    getWeatherPlace(userId),
   ])
   return {
     dateLabel: `${shortDateLabel(today)} · Futebol`,
     planned,
+    place,
     watch: watch.map((w) => ({
       start: w.start.toISOString(),
       end: w.end.toISOString(),
@@ -429,6 +435,8 @@ export const sessionLogSchema = z.object({
   equipment: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
   notes: z.string().trim().max(2000).nullable().optional(),
   stravaActivityId: z.string().regex(/^\d+$/).nullable().optional(),
+  /** Onde foi (jogo/campo): o clima das horas da sessão é buscado e guardado. */
+  weatherLocation: weatherLocationSchema.nullable().optional(),
   exercises: z
     .array(z.object({ exerciseId: z.string(), notes: z.string().max(500).nullable().optional(), sets: z.array(setSchema).max(30) }))
     .max(30)
@@ -450,12 +458,19 @@ export async function logSession(input: SessionLogInput) {
       sets: { create: e.sets.map((s, j) => ({ order: j, ...s })) },
     }))
 
+  const date = input.date ? new Date(input.date) : new Date()
+  const startedAt = input.startedAt ? new Date(input.startedAt) : null
+  // O clima nunca impede salvar: se a Open-Meteo falhar, a sessão fica sem ele.
+  const span = sessionWindow({ date, startedAt, durationMin: input.durationMin })
+  const weather = input.weatherLocation ? await fetchWeather(input.weatherLocation, span.start, span.end) : null
+
   const data = {
     kind: input.kind,
     status: "COMPLETED" as const,
     title: input.title,
-    date: input.date ? new Date(input.date) : new Date(),
-    startedAt: input.startedAt ? new Date(input.startedAt) : null,
+    date,
+    startedAt,
+    weather: (weather ?? undefined) as Prisma.InputJsonObject | undefined,
     durationMin: input.durationMin,
     rpe: input.rpe,
     energy: input.energy ?? null,
