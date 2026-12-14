@@ -54,6 +54,8 @@ export const equipment: { slug: string; name: string; nameEn?: string }[] = [
   { slug: "cones", name: "Cones" },
   { slug: "escada-agilidade", name: "Escada de agilidade" },
   { slug: "bola-futebol", name: "Bola de futebol" },
+  { slug: "corda", name: "Corda", nameEn: "jump rope" },
+  { slug: "cordas-navais", name: "Cordas navais", nameEn: "battle ropes" },
 ]
 
 export const tags: { slug: string; name: string; group: TagGroup }[] = [
