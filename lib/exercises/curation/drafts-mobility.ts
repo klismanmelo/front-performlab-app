@@ -130,6 +130,7 @@ export const mobilityDrafts: CurationDraft[] = [
     errors: ["Saltar alto demais", "Girar com os ombros"],
     pattern: "JUMP", lat: "BILATERAL", fatigue: 1, impact: "MEDIUM",
     tags: ["resistencia:2", "aquecimento", "agilidade", "futebol"],
+    equip: ["corda"],
     cautions: [["CALF", "tendinopatia de Aquiles", "MODIFY", "Reduzir volume e evitar superfícies duras"]],
   },
   {
@@ -180,6 +181,7 @@ export const mobilityDrafts: CurationDraft[] = [
     errors: ["Ficar com as pernas retas", "Arredondar as costas"],
     pattern: "CARRY", lat: "ALTERNATING", fatigue: 2, impact: "LOW",
     tags: ["resistencia:2", "academia"],
+    equip: ["cordas-navais"],
     tracking: "TIME",
   },
 ]
