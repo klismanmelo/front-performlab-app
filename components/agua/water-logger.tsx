@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { toast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
-import { formatLiters, formatMl, WATER_MAX_ML, WATER_MIN_ML, WATER_PRESETS, type WaterEntry } from "@/lib/water"
+import { formatLiters, formatMl, goalReason, WATER_MAX_ML, WATER_MIN_ML, WATER_PRESETS, type WaterEntry } from "@/lib/water"
 import { addWater, removeWater, useWater, waterView, type WaterState } from "@/lib/water-store"
 import { WaterGoalIcon } from "./water-goal-icon"
 
@@ -24,7 +24,7 @@ function onError(message: string) {
 /** Número grande, barra e status da meta de hoje. */
 export function WaterProgress({ water, className }: { water: WaterState; className?: string }) {
   const v = waterView(water)
-  const extra = water.gameDay ? "dia de jogo" : water.trainingDay ? "dia de treino" : null
+  const extra = goalReason(water)
   return (
     <div className={cn("flex flex-col gap-2.5", className)}>
       <div className="flex items-end justify-between gap-3">

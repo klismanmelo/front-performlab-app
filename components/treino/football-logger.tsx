@@ -15,6 +15,8 @@ import { api, errorMessage } from "@/lib/api-client"
 import { formatNumber, parseDecimal } from "@/lib/format"
 import type { FootballForLogger } from "@/lib/services/workouts"
 import { cn } from "@/lib/utils"
+import type { WeatherLocation } from "@/lib/weather"
+import { WeatherPanel } from "./weather-panel"
 
 const DEFAULT_TITLES = ["Jogo", "Campo · técnica + intervalado"]
 
@@ -40,6 +42,16 @@ export function FootballLogger({ data }: { data: FootballForLogger }) {
   const [soreness, setSoreness] = useState("")
   const [notes, setNotes] = useState("")
   const [saving, setSaving] = useState(false)
+  const [location, setLocation] = useState<WeatherLocation | null>(data.place)
+  // Sem jogo do Watch, o clima é o de agora (a tela é aberta logo depois do jogo).
+  const [openedAt] = useState(() => Date.now())
+  const typedMin = parseDecimal(minutes)
+  const span = watch
+    ? { start: watch.start, end: watch.end }
+    : {
+        start: new Date(openedAt - Math.min(Math.max(typedMin ?? 60, 1), 600) * 60_000).toISOString(),
+        end: new Date(openedAt).toISOString(),
+      }
 
   function chooseWatch(i: number | null) {
     setWatchIndex(i)
@@ -67,6 +79,7 @@ export function FootballLogger({ data }: { data: FootballForLogger }) {
           energy: parseDecimal(energy),
           soreness: parseDecimal(soreness),
           notes: notes.trim() || null,
+          weatherLocation: location,
         },
       })
       toast.add({
@@ -143,6 +156,14 @@ export function FootballLogger({ data }: { data: FootballForLogger }) {
                 </p>
               )}
             </div>
+
+            <WeatherPanel
+              place={data.place}
+              start={span.start}
+              end={span.end}
+              during={Boolean(watch)}
+              onLocationChange={setLocation}
+            />
           </CardContent>
         </Card>
 

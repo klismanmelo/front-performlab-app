@@ -24,6 +24,7 @@ import {
   weightInfo,
 } from "@/lib/metric-info"
 import type { StatCardData } from "@/lib/types"
+import { readWeather } from "@/lib/weather"
 import {
   bestOneRepMaxByExercise,
   sessionHighlight,
@@ -235,6 +236,7 @@ export async function getDashboard() {
       rpe: s.rpe,
       highlight: sessionHighlight(s),
       stravaActivityId: s.stravaActivityId,
+      weather: readWeather(s.weather),
     }))
 
   return {

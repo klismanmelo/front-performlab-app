@@ -45,6 +45,11 @@ model User {
   injuries      String?
   /// FC máxima usada para calcular as zonas de frequência cardíaca.
   maxHeartRate  Int?
+  /// Local padrão para o clima dos jogos (cidade escolhida ou localização do
+  /// aparelho). Só as coordenadas e um nome para mostrar.
+  weatherPlace  String?
+  weatherLat    Float?
+  weatherLon    Float?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -668,6 +673,10 @@ model TrainingSession {
   stravaActivityId String? @unique
   stravaLinkMethod StravaLinkMethod?
   stravaLinkedAt   DateTime?
+
+  /// Clima durante a sessão (Open-Meteo), guardado ao salvar: temperatura,
+  /// sensação térmica, umidade e de onde veio o local. Formato em lib/weather.ts.
+  weather Json?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

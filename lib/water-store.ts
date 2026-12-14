@@ -22,6 +22,7 @@ const empty: WaterState = {
   goal: 0,
   trainingDay: false,
   gameDay: false,
+  heat: null,
 }
 
 let state: WaterState = empty
