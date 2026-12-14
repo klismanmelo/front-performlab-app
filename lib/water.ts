@@ -36,11 +36,15 @@ export type ClientWater = {
   heat: string | null
 }
 
-/** "dia de jogo com calor alto", para explicar por que a meta subiu (null se não subiu). */
+/**
+ * Por que a meta subiu hoje: "dia de jogo com calor alto", "dia de treino" ou
+ * "calor alto na região" (null se não subiu).
+ */
 export function goalReason(w: Pick<ClientWater, "trainingDay" | "gameDay" | "heat">) {
-  const parts = [w.gameDay ? "dia de jogo" : w.trainingDay ? "dia de treino" : null, w.heat?.toLowerCase() ?? null]
-  const text = parts.filter(Boolean).join(" com ")
-  return text || null
+  const day = w.gameDay ? "dia de jogo" : w.trainingDay ? "dia de treino" : null
+  const heat = w.heat?.toLowerCase() ?? null
+  if (day && heat) return `${day} com ${heat}`
+  return day ?? (heat ? `${heat} na região` : null)
 }
 
 /** Botões de um toque. */

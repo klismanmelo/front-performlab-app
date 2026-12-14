@@ -1,9 +1,11 @@
 import "server-only"
 
+import { cacheLife } from "next/cache"
 import { z } from "zod"
 
 import { prisma } from "@/lib/db"
-import type { SessionWeather, WeatherLocation } from "@/lib/weather"
+import { APP_TIMEZONE } from "@/lib/dates"
+import type { DayWeather, SessionWeather, WeatherLocation } from "@/lib/weather"
 import { getCurrentAthleteId } from "./athlete"
 
 /*
@@ -141,6 +143,70 @@ export function summarize(
     lon: roundCoord(location.lon),
     place: location.name,
     source: location.source,
+  }
+}
+
+/* ------------------------------- Clima do dia ------------------------------- */
+
+const dailySchema = z.object({
+  daily: z.object({
+    time: z.array(z.string()),
+    temperature_2m_max: z.array(z.number().nullable()),
+    apparent_temperature_max: z.array(z.number().nullable()),
+    relative_humidity_2m_mean: z.array(z.number().nullable()),
+  }),
+})
+
+type DailyRow = { maxTempC: number; maxApparentC: number; humidityPct: number }
+
+/**
+ * Máximas de cada dia (no fuso do app) entre `fromKey` e `toKey`, da
+ * previsão da Open-Meteo. Fica em cache por algumas horas por local e
+ * período: o Painel e o botão de água chamam isto a cada abertura.
+ * Lança erro se a API falhar (erro não entra no cache).
+ */
+async function dailyMaxima(lat: number, lon: number, fromKey: string, toKey: string) {
+  "use cache"
+  cacheLife("hours")
+  const params = new URLSearchParams({
+    latitude: lat.toFixed(2),
+    longitude: lon.toFixed(2),
+    daily: "temperature_2m_max,apparent_temperature_max,relative_humidity_2m_mean",
+    timezone: APP_TIMEZONE,
+    start_date: fromKey,
+    end_date: toKey,
+  })
+  const parsed = dailySchema.safeParse(await getJson(`${FORECAST_URL}?${params}`))
+  if (!parsed.success) throw new Error("resposta inesperada da Open-Meteo (diário)")
+  const { time, temperature_2m_max: t, apparent_temperature_max: a, relative_humidity_2m_mean: h } = parsed.data.daily
+  const rows: Record<string, DailyRow> = {}
+  time.forEach((key, i) => {
+    const maxTempC = t[i]
+    const maxApparentC = a[i]
+    if (maxTempC === null || maxApparentC === null) return
+    rows[key] = { maxTempC: round1(maxTempC), maxApparentC: round1(maxApparentC), humidityPct: Math.round(h[i] ?? 0) }
+  })
+  return rows
+}
+
+/**
+ * Clima de cada dia no local padrão do atleta, para a meta de água acompanhar
+ * o calor da região mesmo sem jogo. Vazio sem local escolhido ou se a API falhar.
+ */
+export async function dailyWeather(
+  location: WeatherLocation | null,
+  fromKey: string,
+  toKey: string
+): Promise<Record<string, DayWeather>> {
+  if (!location) return {}
+  try {
+    const rows = await dailyMaxima(roundCoord(location.lat), roundCoord(location.lon), fromKey, toKey)
+    return Object.fromEntries(
+      Object.entries(rows).map(([key, r]) => [key, { ...r, place: location.name, source: location.source }])
+    )
+  } catch (error) {
+    console.warn("[clima] diário falhou", error instanceof Error ? error.message : error)
+    return {}
   }
 }
 
