@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation"
 import { z } from "zod"
 
-import { UnauthorizedError } from "@/lib/services/session"
+import { ForbiddenError, UnauthorizedError } from "@/lib/services/session"
 
 /**
  * Utilitários das rotas em app/api: leitura de JSON validada com zod e
@@ -41,6 +41,9 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       unstable_rethrow(error)
       if (error instanceof UnauthorizedError) {
         return Response.json({ error: error.message }, { status: 401 })
+      }
+      if (error instanceof ForbiddenError) {
+        return Response.json({ error: error.message }, { status: 403 })
       }
       console.error("[api]", error)
       return Response.json({ error: "Erro interno" }, { status: 500 })
