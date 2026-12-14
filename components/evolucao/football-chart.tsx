@@ -15,11 +15,12 @@ import type { FootballGame } from "@/lib/services/evolution"
 const config = {
   distancia: { label: "Distância (km)", color: "var(--chart-2)" },
   sprints: { label: "Sprints", color: "var(--chart-1)" },
+  arrancadas: { label: "Arrancadas", color: "var(--chart-3)" },
 } satisfies ChartConfig
 
 export function FootballChart({ games }: { games: FootballGame[] }) {
   const maxKm = Math.max(10, ...games.map((g) => Math.ceil(g.distancia ?? 0)))
-  const maxSprints = Math.max(30, ...games.map((g) => g.sprints ?? 0))
+  const maxSprints = Math.max(30, ...games.map((g) => Math.max(g.sprints ?? 0, g.arrancadas ?? 0)))
   return (
     <ChartContainer config={config} className="aspect-auto h-56 w-full">
       <ComposedChart data={games} margin={{ left: 0, right: 0, top: 8 }}>
@@ -37,6 +38,15 @@ export function FootballChart({ games }: { games: FootballGame[] }) {
           stroke="var(--color-sprints)"
           strokeWidth={2.5}
           dot={{ r: 3, fill: "var(--color-sprints)" }}
+        />
+        <Line
+          yAxisId="sprints"
+          dataKey="arrancadas"
+          type="monotone"
+          stroke="var(--color-arrancadas)"
+          strokeWidth={2}
+          strokeDasharray="4 3"
+          dot={{ r: 3, fill: "var(--color-arrancadas)" }}
         />
       </ComposedChart>
     </ChartContainer>

@@ -196,8 +196,15 @@ Onde aparecem:
 - **Evolução:** "Futebol · por jogo" com as atividades *Soccer* do Strava no
   período, distância média por jogo e velocidade máxima.
 
-Sprint = velocidade ≥ 20 km/h por pelo menos 2 s (stream `velocity_smooth`);
-um novo sprint só conta depois de 3 s abaixo disso. Ajuste em `SPRINT_KMH`.
+Sprints e arrancadas saem do stream `velocity_smooth`, só em cálculo (nada no
+banco), em `lib/services/effort.ts`:
+
+- **Sprint:** pelo menos 2 s acima de 80% do pico do jogo (maior velocidade
+  mantida por 2 s), nunca abaixo de 18 km/h. Novo sprint só depois de 3 s.
+- **Arrancada:** aceleração ≥ 2 m/s².
+- **GPS falhou:** se a gravação tem buracos na maior parte do tempo ou média
+  abaixo de 1,8 km/h (celular no banco, relógio sem GPS), sprints e arrancadas
+  ficam "—" em vez de 0.
 
 ## Sono e recuperação (Apple Health)
 

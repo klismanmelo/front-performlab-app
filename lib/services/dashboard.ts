@@ -318,6 +318,8 @@ export async function getDashboardStrava(linkedActivityIds: string[]) {
   const effort = sum(last7, (a) => a.relativeEffort)
   const prevEffort = sum(prev7, (a) => a.relativeEffort)
   const football = last7.filter((a) => FOOTBALL_TYPES.includes(a.sportType))
+  // Jogos em que o GPS gravou o bastante para contar sprints e arrancadas.
+  const measured = football.filter((a) => a.sprints !== null)
   const effortChange = prevEffort ? ((effort - prevEffort) / prevEffort) * 100 : null
   const hasEffort = last7.some((a) => a.relativeEffort !== null)
 
@@ -351,9 +353,23 @@ export async function getDashboardStrava(linkedActivityIds: string[]) {
       value: formatNumber(sum(football, (a) => a.distanceKm), 1),
       unit: "km",
       hint: football.length
-        ? `${football.length} ${football.length === 1 ? "jogo" : "jogos"} · ${sum(football, (a) => a.sprints)} sprints`
+        ? `${football.length} ${football.length === 1 ? "jogo" : "jogos"} · ${
+            measured.length
+              ? `${sum(measured, (a) => a.sprints)} sprints · ${sum(measured, (a) => a.accelerations)} arrancadas`
+              : football.some((a) => a.gpsOk === false)
+                ? "sem sprints: GPS falhou"
+                : "sem dados de velocidade"
+          }`
         : "Nenhum jogo",
-      info: footballFieldInfo(sum(football, (a) => a.distanceKm), football.length, sum(football, (a) => a.sprints)),
+      info: footballFieldInfo({
+        km: sum(football, (a) => a.distanceKm),
+        games: football.length,
+        measured: measured.length,
+        poorGps: football.filter((a) => a.gpsOk === false).length,
+        sprints: sum(measured, (a) => a.sprints),
+        accelerations: sum(measured, (a) => a.accelerations),
+        sprintKmh: measured.map((a) => a.sprintKmh).filter((v): v is number => v !== null),
+      }),
     },
   ]
 
@@ -368,11 +384,19 @@ export type DashboardStrava = Awaited<ReturnType<typeof getDashboardStrava>>
 function stravaLine(a: ActivityStats) {
   const parts = [
     a.distanceKm && FOOTBALL_TYPES.includes(a.sportType) ? `${formatNumber(a.distanceKm, 1)} km` : null,
-    a.sprints !== null && FOOTBALL_TYPES.includes(a.sportType) ? `${a.sprints} sprints` : null,
+    FOOTBALL_TYPES.includes(a.sportType) ? effortText(a) : null,
     a.avgHr ? `FC ${a.avgHr}${a.maxHr ? `/${a.maxHr}` : ""}` : null,
     a.relativeEffort ? `esforço ${a.relativeEffort}` : null,
   ].filter(Boolean)
   return parts.join(" · ")
+}
+
+/** Sprints e arrancadas de um jogo, ou o aviso de que o GPS não gravou o bastante. */
+function effortText(a: ActivityStats) {
+  if (a.gpsOk === false) return "GPS falhou: sem sprints"
+  if (a.sprints === null) return null
+  const limit = a.sprintKmh ? ` (≥ ${formatNumber(a.sprintKmh, 0)} km/h)` : ""
+  return `${a.sprints} sprints${limit}${a.accelerations !== null ? ` · ${a.accelerations} arrancadas` : ""}`
 }
 
 function formatDuration(minutes: number) {
