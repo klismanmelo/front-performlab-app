@@ -2,20 +2,28 @@ import { RefreshCwIcon } from "lucide-react"
 
 import { syncStatus } from "@/lib/mock-data"
 import { BottomNav, SideNav } from "./app-nav"
-import { Brand } from "./brand"
+import { Brand, BrandMark } from "./brand"
+import { SidebarToggle } from "./sidebar-toggle"
 import { SignOutButton } from "./sign-out-button"
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 border-r bg-sidebar px-4 py-7 md:flex">
-        <div className="px-3">
-          <Brand />
+      {/* Sidebar: aberta (w-60) ou recolhida em ícones (iPad), ver lib/sidebar.ts */}
+      <aside
+        id="app-sidebar"
+        aria-label="Menu"
+        className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 overflow-x-hidden border-r bg-sidebar px-4 py-7 transition-[width,padding] duration-200 ease-out motion-reduce:transition-none md:flex sidebar-collapsed:w-[4.5rem] sidebar-collapsed:px-3"
+      >
+        <div className="flex items-center justify-between gap-2 pl-3 sidebar-collapsed:flex-col sidebar-collapsed:gap-5 sidebar-collapsed:pl-0">
+          <Brand className="sidebar-collapsed:hidden" />
+          <BrandMark className="hidden size-8 sidebar-collapsed:block" />
+          <SidebarToggle className="-mr-1 sidebar-collapsed:mr-0" />
         </div>
         <SideNav />
         <div className="mt-auto flex flex-col gap-3">
-          <SignOutButton />
-          <div className="rounded-xl border bg-card/60 p-3 text-xs leading-relaxed text-muted-foreground">
+          <SignOutButton collapsible />
+          <div className="rounded-xl border bg-card/60 p-3 text-xs leading-relaxed text-muted-foreground sidebar-collapsed:hidden">
             <RefreshCwIcon className="mb-1.5 size-3.5 text-primary" />
             {syncStatus.label}
           </div>

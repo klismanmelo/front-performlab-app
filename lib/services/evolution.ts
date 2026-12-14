@@ -1,3 +1,4 @@
+import { frequencyInfo, missedInfo } from "@/lib/metric-info"
 import { prisma } from "@/lib/db"
 import { addDays, dayKey, dayMonthLabel, daysBetween, startOfDayInstant, weekStartKey } from "@/lib/dates"
 import { formatNumber } from "@/lib/format"
@@ -137,8 +138,9 @@ export async function getEvolution() {
       value: formatNumber(done12 / weeksElapsed, 1),
       unit: "/ sem",
       hint: weeksElapsed < 12 ? `Em ${weeksElapsed} ${weeksElapsed === 1 ? "semana" : "semanas"} de registro` : "Últimas 12 semanas",
+      info: frequencyInfo(done12 / weeksElapsed, weeksElapsed),
     },
-    { label: "Treinos perdidos", value: String(missed), hint: "nas últimas 12 semanas" },
+    { label: "Treinos perdidos", value: String(missed), hint: "nas últimas 12 semanas", info: missedInfo(missed) },
   ]
 
   const health = healthSeries(healthRows, today, waterGoalMl(await latestWeightKg(userId)))

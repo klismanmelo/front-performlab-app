@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Sidebar recolhida/aberta: o atributo fica no <html> (ver lib/sidebar.ts). */
+@custom-variant sidebar-collapsed (&:where([data-sidebar=collapsed] *));
+@custom-variant sidebar-expanded (&:where([data-sidebar=expanded] *));
 
 @theme inline {
     --font-heading: var(--font-display);

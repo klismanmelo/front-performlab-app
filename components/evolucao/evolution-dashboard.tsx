@@ -4,6 +4,7 @@ import { Suspense, use, useState } from "react"
 import Link from "next/link"
 
 import { PageHeader } from "@/components/app/page-header"
+import { InfoHint } from "@/components/app/info-hint"
 import { StatCard } from "@/components/app/stat-card"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -18,6 +19,19 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatNumber } from "@/lib/format"
+import {
+  footballGamesInfo,
+  gameDistanceInfo,
+  hrvChartInfo,
+  maxSpeedInfo,
+  personalRecordsInfo,
+  rhrChartInfo,
+  shapeInfo,
+  sleepChartInfo,
+  strengthInfo,
+  waterChartInfo,
+  type MetricInfo,
+} from "@/lib/metric-info"
 import { evolutionPeriods, periodWeeks, type EvolutionPeriod } from "@/lib/mock-data"
 import type { Evolution, FootballGame, StravaEvolution } from "@/lib/services/evolution"
 import type { StatCardData } from "@/lib/types"
@@ -64,7 +78,7 @@ export function EvolutionDashboard({
       <div className="grid gap-3 md:gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Força · 1RM estimado (kg)</CardTitle>
+            <InfoTitle info={strengthInfo}>Força · 1RM estimado (kg)</InfoTitle>
           </CardHeader>
           <CardContent>
             {hasStrength ? (
@@ -77,7 +91,7 @@ export function EvolutionDashboard({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Recordes pessoais</CardTitle>
+            <InfoTitle info={personalRecordsInfo}>Recordes pessoais</InfoTitle>
           </CardHeader>
           <CardContent>
             {personalRecords.length === 0 && <EmptyText>Seus recordes aparecem aqui.</EmptyText>}
@@ -96,7 +110,7 @@ export function EvolutionDashboard({
       <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Shape · medidas (cm)</CardTitle>
+            <InfoTitle info={shapeInfo}>Shape · medidas (cm)</InfoTitle>
             <CardDescription>Medidas a cada 2 semanas · peso em jejum semanal</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -134,7 +148,7 @@ export function EvolutionDashboard({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Futebol · por jogo</CardTitle>
+            <InfoTitle info={footballGamesInfo}>Futebol · por jogo</InfoTitle>
             <CardDescription>Distância (km) e sprints (≥ 20 km/h) de cada jogo no Strava</CardDescription>
             <StravaBadge />
           </CardHeader>
@@ -177,7 +191,7 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
     <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-[1.6fr_1fr]">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg font-bold">Sono · horas por noite</CardTitle>
+          <InfoTitle info={sleepChartInfo(avgSleep, poor)}>Sono · horas por noite</InfoTitle>
           <CardDescription>
             {avgSleep === null
               ? "Estágios do sono e média de 7 dias"
@@ -198,7 +212,7 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
       <div className="grid gap-3 md:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">VFC (SDNN)</CardTitle>
+            <InfoTitle info={hrvChartInfo}>VFC (SDNN)</InfoTitle>
             <CardDescription>Mais alta = mais recuperado</CardDescription>
             <HealthBadge />
           </CardHeader>
@@ -212,7 +226,7 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">FC de repouso</CardTitle>
+            <InfoTitle info={rhrChartInfo}>FC de repouso</InfoTitle>
             <CardDescription>Subindo = cansaço acumulado</CardDescription>
             <HealthBadge />
           </CardHeader>
@@ -237,7 +251,7 @@ function WaterSection({ data, goal }: { data: Evolution["health"]["series"]; goa
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
-        <CardTitle className="text-lg font-bold">Água · litros por dia</CardTitle>
+        <InfoTitle info={waterChartInfo(avg, goal, onGoal, days.length)}>Água · litros por dia</InfoTitle>
         <CardDescription>
           {avg === null
             ? `Meta-base ${formatNumber(goal, 1)} L por dia`
@@ -253,6 +267,16 @@ function WaterSection({ data, goal }: { data: Evolution["health"]["series"]; goa
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** Título do card com o "ⓘ" que explica o que ele mostra. */
+function InfoTitle({ info, children }: { info: MetricInfo; children: React.ReactNode }) {
+  return (
+    <CardTitle className="flex items-center gap-1 text-lg font-bold">
+      {children}
+      <InfoHint info={info} />
+    </CardTitle>
   )
 }
 
@@ -320,12 +344,14 @@ function FootballKpis({ strava, weeks }: { strava: Promise<StravaEvolution>; wee
       value: avgKm === null ? "—" : formatNumber(avgKm, 1),
       unit: avgKm === null ? undefined : "km",
       hint: avgKm === null ? empty : `${games.length} ${games.length === 1 ? "jogo" : "jogos"} · ${avgSprints === null ? "—" : formatNumber(avgSprints, 0)} sprints/jogo`,
+      info: gameDistanceInfo(avgKm, games.length, avgSprints),
     },
     {
       label: "Velocidade máxima",
       value: top?.maxSpeedKmh ? formatNumber(top.maxSpeedKmh, 1) : "—",
       unit: top?.maxSpeedKmh ? "km/h" : undefined,
       hint: top ? `Em ${top.game}` : empty,
+      info: maxSpeedInfo(top?.maxSpeedKmh ?? null, top?.game ?? null),
     },
   ]
   return kpis.map((kpi) => <StatCard key={kpi.label} {...kpi} />)

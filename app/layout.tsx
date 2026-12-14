@@ -4,6 +4,7 @@ import { Geist, Space_Grotesk } from "next/font/google"
 import { AppShell } from "@/components/app/app-shell"
 import { ShellSwitch } from "@/components/app/shell-switch"
 import { Toaster } from "@/components/ui/toast"
+import { sidebarInitScript } from "@/lib/sidebar"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 
@@ -38,7 +39,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="pt-BR"
       className={cn("dark antialiased", geist.variable, display.variable)}
+      // O script abaixo põe data-sidebar no <html> antes da hidratação.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: sidebarInitScript }} />
+      </head>
       <body className="min-h-dvh bg-background font-sans">
         <Toaster>
           <ShellSwitch shell={<AppShell>{children}</AppShell>}>{children}</ShellSwitch>
