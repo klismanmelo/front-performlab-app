@@ -10,6 +10,19 @@ import {
   dayMonthLabel,
 } from "@/lib/dates"
 import { formatNumber } from "@/lib/format"
+import {
+  acwrInfo,
+  activeTimeInfo,
+  avgHrInfo,
+  footballFieldInfo,
+  footballWeekInfo,
+  liftInfo,
+  readinessInfo,
+  relativeEffortInfo,
+  volumeInfo,
+  weekSessionsInfo,
+  weightInfo,
+} from "@/lib/metric-info"
 import type { StatCardData } from "@/lib/types"
 import {
   bestOneRepMaxByExercise,
@@ -88,6 +101,7 @@ export async function getDashboard() {
       ? recovery.details
       : ["Dor muscular e disposição em 30 segundos na aba Atleta"],
     needsCheckIn: !todayCheckIn,
+    info: readinessInfo(recovery.score, recovery.details, !todayCheckIn),
   }
 
   /* Carga aguda (7 dias) : crônica (média semanal de 28 dias) */
@@ -115,6 +129,7 @@ export async function getDashboard() {
               ? "Atenção: carga subindo rápido"
               : "Risco alto: reduza a carga",
     tone: ratio === null || calibrating ? "muted" : ratio >= 0.8 && ratio <= 1.3 ? "success" : "warning",
+    info: acwrInfo(ratio, acute, chronic, calibrating),
   } as const
 
   /* Esta semana: o que foi feito em cada dia, planejado ou não */
@@ -123,10 +138,9 @@ export async function getDashboard() {
     weekDay(addDays(thisWeek, i), today, week, weekWorkouts.filter((w) => keyOf(w.start) >= thisWeek))
   )
   // Um dia conta como feito quando teve treino, mesmo que diferente do plano.
-  const weekSessions = {
-    done: weekPlan.filter((d) => d.done).length,
-    planned: weekPlan.filter((d) => d.done || d.planned).length,
-  }
+  const doneDays = weekPlan.filter((d) => d.done).length
+  const plannedDays = weekPlan.filter((d) => d.done || d.planned).length
+  const weekSessions = { done: doneDays, planned: plannedDays, info: weekSessionsInfo(doneDays, plannedDays) }
 
   /* Cartões de números */
   const last7 = completed.filter((s) => inRange(s, addDays(today, -6), tomorrow))
@@ -145,6 +159,11 @@ export async function getDashboard() {
   const weightFourWeeksAgo = weights.find((w) => w.key <= addDays(latestWeight?.key ?? today, -28))
 
   const lift = mainLift(completed, today)
+  const weightHint = !latestWeight
+    ? "Registre no check-in ou no Apple Health"
+    : weightFourWeeksAgo
+      ? `${formatSigned(latestWeight.weightKg - weightFourWeeksAgo.weightKg)} kg em 4 semanas`
+      : `Em ${dayMonthLabel(latestWeight.key)}${latestWeight.source === "apple-health" ? " · Apple Health" : ""}`
 
   const stats: StatCardData[] = [
     {
@@ -156,22 +175,23 @@ export async function getDashboard() {
           ? "Reps × carga das séries feitas"
           : `${formatNumber(Math.abs(volumeChange), 0)}% vs semana anterior`,
       trend: volumeChange === null ? undefined : volumeChange > 0 ? "up" : volumeChange < 0 ? "down" : "flat",
+      info: volumeInfo(volume, volumeChange),
     },
     {
       label: "Futebol (7d)",
       value: String(games.length),
       unit: games.length === 1 ? "jogo" : "jogos",
       hint: games.length ? `${games.reduce((a, s) => a + (s.durationMin ?? 0), 0)} min em campo` : "Nenhum registrado",
+      info: footballWeekInfo(games.length, games.reduce((a, s) => a + (s.durationMin ?? 0), 0)),
     },
     {
       label: "Peso em jejum",
       value: latestWeight ? formatNumber(latestWeight.weightKg, 1) : "—",
       unit: latestWeight ? "kg" : undefined,
-      hint: !latestWeight
-        ? "Registre no check-in ou no Apple Health"
-        : weightFourWeeksAgo
-          ? `${formatSigned(latestWeight.weightKg - weightFourWeeksAgo.weightKg)} kg em 4 semanas`
-          : `Em ${dayMonthLabel(latestWeight.key)}${latestWeight.source === "apple-health" ? " · Apple Health" : ""}`,
+      hint: weightHint,
+      info: weightInfo(
+        latestWeight ? `${formatNumber(latestWeight.weightKg, 1)} kg · ${weightHint}.` : "Sem peso registrado ainda."
+      ),
     },
     lift
       ? {
@@ -180,8 +200,9 @@ export async function getDashboard() {
           unit: "kg",
           hint: lift.change === null ? "Primeiras semanas de registro" : `${formatSigned(lift.change, 0)} kg em 4 semanas`,
           trend: lift.change === null ? undefined : lift.change > 0 ? "up" : lift.change < 0 ? "down" : "flat",
+          info: liftInfo(lift.name, lift.current, lift.change),
         }
-      : { label: "Força (1RM est.)", value: "—", hint: "Registre séries com carga" },
+      : { label: "Força (1RM est.)", value: "—", hint: "Registre séries com carga", info: liftInfo(null, null, null) },
   ]
 
   /* Gráfico de carga semanal */
@@ -305,6 +326,7 @@ export async function getDashboardStrava(linkedActivityIds: string[]) {
       label: "Tempo em atividade (7d)",
       value: formatDuration(minutes),
       hint: `${last7.length} ${last7.length === 1 ? "atividade" : "atividades"}`,
+      info: activeTimeInfo(formatDuration(minutes), last7.length),
     },
     {
       label: "Esforço relativo (7d)",
@@ -315,12 +337,14 @@ export async function getDashboardStrava(linkedActivityIds: string[]) {
         : effortChange === null
           ? "Soma do esforço relativo do Strava"
           : `${formatSigned(effortChange, 0)}% vs 7 dias anteriores`,
+      info: relativeEffortInfo(hasEffort ? effort : null, hasEffort ? effortChange : null),
     },
     {
       label: "FC média (7d)",
       value: avgHr ? String(avgHr) : "—",
       unit: avgHr ? "bpm" : undefined,
       hint: avgHr ? `Máx. ${Math.max(...withHr.map((a) => a.maxHr ?? 0))} bpm` : "Sem frequência cardíaca",
+      info: avgHrInfo(avgHr, withHr.length ? Math.max(...withHr.map((a) => a.maxHr ?? 0)) || null : null),
     },
     {
       label: "Futebol em campo (7d)",
@@ -329,6 +353,7 @@ export async function getDashboardStrava(linkedActivityIds: string[]) {
       hint: football.length
         ? `${football.length} ${football.length === 1 ? "jogo" : "jogos"} · ${sum(football, (a) => a.sprints)} sprints`
         : "Nenhum jogo",
+      info: footballFieldInfo(sum(football, (a) => a.distanceKm), football.length, sum(football, (a) => a.sprints)),
     },
   ]
 

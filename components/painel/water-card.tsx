@@ -1,10 +1,12 @@
 import Link from "next/link"
 import { DropletIcon, TriangleAlertIcon } from "lucide-react"
 
+import { InfoHint } from "@/components/app/info-hint"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { formatLiters, type WaterToday } from "@/lib/services/water"
+import { waterInfo } from "@/lib/metric-info"
 import { cn } from "@/lib/utils"
 
 /** Água de hoje contra a meta, com os últimos 7 dias e o aviso de dia de treino/jogo. */
@@ -41,6 +43,7 @@ export function WaterCard({ water }: { water: WaterToday }) {
         <CardTitle className="flex items-center gap-2 text-lg font-bold">
           <DropletIcon className="size-4 text-sky-400" />
           Água
+          <InfoHint info={waterInfo(todayMl, goal, gameDay ? "dia de jogo" : trainingDay ? "dia de treino" : null)} />
         </CardTitle>
         <CardDescription>
           Meta de hoje {formatLiters(goal)} L

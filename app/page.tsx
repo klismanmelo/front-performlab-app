@@ -4,7 +4,8 @@ import { connection } from "next/server"
 import { CheckIcon, ChevronRightIcon, PlayIcon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
-import { StatCard } from "@/components/app/stat-card"
+import { InfoHint } from "@/components/app/info-hint"
+import { CardLabel, StatCard } from "@/components/app/stat-card"
 import { ReadinessRing } from "@/components/painel/readiness-ring"
 import { SleepCard } from "@/components/painel/sleep-card"
 import { WaterCard } from "@/components/painel/water-card"
@@ -21,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { weeklyLoadInfo } from "@/lib/metric-info"
 import { getDashboard, getDashboardStrava, type Dashboard, type DashboardStrava } from "@/lib/services/dashboard"
 import { requirePageSession } from "@/lib/services/session"
 import { cn } from "@/lib/utils"
@@ -67,10 +69,13 @@ async function Painel() {
         <Card className="lg:row-span-1">
           <CardContent className="flex items-center gap-5">
             <ReadinessRing score={readiness.score} />
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
-                Prontidão de hoje
-              </p>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-1">
+                <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                  Prontidão de hoje
+                </p>
+                <InfoHint info={readiness.info} className="-mr-1.5" />
+              </div>
               <p className="mt-1 font-heading text-xl font-bold leading-tight md:text-2xl">
                 {readiness.headline}
               </p>
@@ -89,7 +94,7 @@ async function Painel() {
         <div className="grid grid-cols-2 gap-3 md:gap-4 lg:contents">
           <Card size="sm">
             <CardContent className="flex flex-col gap-1">
-              <p className="text-xs text-muted-foreground md:text-sm">Carga aguda : crônica</p>
+              <CardLabel info={loadRatio.info}>Carga aguda : crônica</CardLabel>
               <p className="font-heading text-3xl font-bold tabular-nums md:text-4xl">{loadRatio.value}</p>
               <p
                 className={cn(
@@ -105,7 +110,7 @@ async function Painel() {
           </Card>
           <Card size="sm">
             <CardContent className="flex flex-col gap-2">
-              <p className="text-xs text-muted-foreground md:text-sm">Sessões na semana</p>
+              <CardLabel info={weekSessions.info}>Sessões na semana</CardLabel>
               <p className="font-heading text-3xl font-bold tabular-nums md:text-4xl">
                 {weekSessions.done}
                 <span className="text-lg font-medium text-muted-foreground"> / {weekSessions.planned}</span>
@@ -137,7 +142,10 @@ async function Painel() {
       <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Carga semanal</CardTitle>
+            <CardTitle className="flex items-center gap-1 text-lg font-bold">
+              Carga semanal
+              <InfoHint info={weeklyLoadInfo} />
+            </CardTitle>
             <CardDescription>Últimas 8 semanas</CardDescription>
           </CardHeader>
           <CardContent>

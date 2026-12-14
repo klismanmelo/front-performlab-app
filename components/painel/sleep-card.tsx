@@ -1,9 +1,11 @@
 import Link from "next/link"
 import { HeartPulseIcon, MoonIcon, TriangleAlertIcon } from "lucide-react"
 
+import { InfoHint } from "@/components/app/info-hint"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatNumber, formatSleep } from "@/lib/format"
+import { hrvInfo, rhrInfo, sleepInfo, type MetricInfo } from "@/lib/metric-info"
 import type { Recovery } from "@/lib/services/recovery"
 import { cn } from "@/lib/utils"
 
@@ -50,6 +52,9 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
         <CardTitle className="flex items-center gap-2 text-lg font-bold">
           <MoonIcon className="size-4 text-muted-foreground" />
           Sono e recuperação
+          <InfoHint
+            info={sleepInfo(lastNight?.sleepMinutes ?? null, lastNight?.efficiency ?? null, averages.sleep7)}
+          />
         </CardTitle>
         <CardDescription>
           {lastNight ? lastNight.label : "Sem sono registrado"}
@@ -131,6 +136,7 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
           <dl className="grid grid-cols-2 gap-3">
             <Metric
               label="VFC hoje"
+              info={hrvInfo(today.hrv, averages.hrv28)}
               value={today.hrv !== null ? formatNumber(today.hrv, 0) : "—"}
               unit={today.hrv !== null ? "ms" : undefined}
               hint={
@@ -145,6 +151,7 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
             />
             <Metric
               label="FC de repouso"
+              info={rhrInfo(today.rhr, averages.rhr28)}
               value={today.rhr !== null ? formatNumber(today.rhr, 0) : "—"}
               unit={today.rhr !== null ? "bpm" : undefined}
               hint={
@@ -171,7 +178,9 @@ function Metric({
   unit,
   hint,
   warn,
+  info,
 }: {
+  info: MetricInfo
   label: string
   value: string
   unit?: string
@@ -183,6 +192,7 @@ function Metric({
       <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <HeartPulseIcon className="size-3.5" />
         {label}
+        <InfoHint info={info} className="-mr-1.5 ml-auto" />
       </dt>
       <dd className={cn("mt-1 font-heading text-2xl font-bold tabular-nums", warn && "text-amber-400")}>
         {value}
