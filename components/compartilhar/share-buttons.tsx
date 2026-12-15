@@ -1,7 +1,7 @@
 "use client"
 
 import { dayKey, shortDateLabel } from "@/lib/dates"
-import type { RecoverySticker } from "@/lib/share/stickers"
+import type { RecoverySticker, SleepSticker } from "@/lib/share/stickers"
 import { useWater, waterView } from "@/lib/water-store"
 import { goalReason, type ClientWater } from "@/lib/water"
 import { ShareStickerButton } from "./share-sticker"
@@ -48,6 +48,25 @@ export function ReadinessShareButton({
     <ShareStickerButton
       className={className}
       sticker={() => ({ kind: "recovery", ...data, dateLabel: shortDateLabel(dayKey()) })}
+    />
+  )
+}
+
+/** Adesivo de sono: duração, horários, eficiência e estágios da última noite. */
+export function SleepShareButton({
+  data,
+  className,
+}: {
+  data: Omit<SleepSticker, "kind" | "dateLabel"> & { dayKey: string }
+  className?: string
+}) {
+  return (
+    <ShareStickerButton
+      className={className}
+      sticker={() => {
+        const { dayKey: key, ...rest } = data
+        return { kind: "sleep", ...rest, dateLabel: shortDateLabel(key) }
+      }}
     />
   )
 }
