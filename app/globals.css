@@ -114,3 +114,14 @@
     @apply font-heading tracking-tight;
     }
 }
+/* Fundo quadriculado: mostra que a imagem é transparente (prévia dos adesivos). */
+@utility checkerboard {
+  background-color: oklch(0.22 0.007 260);
+  background-image:
+    linear-gradient(45deg, oklch(0.27 0.008 260) 25%, transparent 25%),
+    linear-gradient(-45deg, oklch(0.27 0.008 260) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, oklch(0.27 0.008 260) 75%),
+    linear-gradient(-45deg, transparent 75%, oklch(0.27 0.008 260) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}

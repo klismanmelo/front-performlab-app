@@ -8,6 +8,7 @@ import { WeatherInline } from "@/components/app/weather-badge"
 import { WaterGoalIcon } from "@/components/agua/water-goal-icon"
 import { InfoHint } from "@/components/app/info-hint"
 import { CardLabel, StatCard } from "@/components/app/stat-card"
+import { ReadinessShareButton } from "@/components/compartilhar/share-buttons"
 import { ReadinessRing } from "@/components/painel/readiness-ring"
 import { SleepCard } from "@/components/painel/sleep-card"
 import { WaterCard } from "@/components/painel/water-card"
@@ -98,11 +99,24 @@ async function Painel() {
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {readiness.details.join(" · ")}
               </p>
-              {readiness.needsCheckIn && (
-                <Button variant="link" className="mt-1 h-auto p-0" nativeButton={false} render={<Link href="/atleta" />}>
-                  Fazer check-in
-                </Button>
-              )}
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                {readiness.needsCheckIn && (
+                  <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link href="/atleta" />}>
+                    Fazer check-in
+                  </Button>
+                )}
+                {readiness.score !== null && (
+                  <ReadinessShareButton
+                    data={{
+                      score: readiness.score,
+                      headline: readiness.headline,
+                      sleepMinutes: recovery.lastNight?.label === "Última noite" ? recovery.lastNight.sleepMinutes : null,
+                      restingHr: recovery.today.rhr,
+                      hrv: recovery.today.hrv,
+                    }}
+                  />
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>

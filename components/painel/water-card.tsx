@@ -3,6 +3,7 @@ import { DropletIcon } from "lucide-react"
 import { WaterGoalIcon } from "@/components/agua/water-goal-icon"
 import { WaterToday } from "@/components/agua/water-today"
 import { InfoHint } from "@/components/app/info-hint"
+import { WaterShareButton } from "@/components/compartilhar/share-buttons"
 import { WaterWeather } from "@/components/painel/water-weather"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -29,11 +30,10 @@ export function WaterCard({ water }: { water: WaterTodayData }) {
           Meta de hoje {formatLiters(goal)} L
           {reason ? ` (${reason})` : ""}
         </CardDescription>
-        {healthMl !== null && (
-          <Badge variant="outline" className="col-start-2 row-start-1 self-start justify-self-end">
-            + app Saúde
-          </Badge>
-        )}
+        <div className="col-start-2 row-span-2 row-start-1 flex flex-col items-end gap-2 self-start justify-self-end">
+          {healthMl !== null && <Badge variant="outline">+ app Saúde</Badge>}
+          <WaterShareButton initial={toClientWater(water)} apparentC={water.weatherToday?.maxApparentC ?? null} />
+        </div>
       </CardHeader>
       <CardContent className="grid gap-5 md:grid-cols-[1.4fr_1fr] md:gap-6">
         <WaterWeather weather={water.weatherToday} hasPlace={water.hasPlace} />
