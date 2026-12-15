@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from "react"
 
+import type { StopwatchState } from "@/lib/workout-draft"
+
 /**
  * Cronômetro baseado no relógio (não em ticks), para não atrasar quando o
- * iPhone deixa a aba em segundo plano.
+ * iPhone deixa a aba em segundo plano. Aceita um estado inicial para voltar
+ * de um rascunho salvo (página recarregada no meio do treino).
  */
-export function useStopwatch() {
-  const [startedAt, setStartedAt] = useState<number | null>(null)
+export function useStopwatch(initial?: StopwatchState | null) {
+  const [startedAt, setStartedAt] = useState<number | null>(initial?.startedAt ?? null)
   /** Primeira vez que o cronômetro foi iniciado (início do treino). */
-  const [firstStartedAt, setFirstStartedAt] = useState<number | null>(null)
-  const [accumulated, setAccumulated] = useState(0)
+  const [firstStartedAt, setFirstStartedAt] = useState<number | null>(initial?.firstStartedAt ?? null)
+  const [accumulated, setAccumulated] = useState(initial?.accumulated ?? 0)
   const [now, setNow] = useState(() => Date.now())
 
   const running = startedAt !== null
@@ -34,16 +37,21 @@ export function useStopwatch() {
     seconds,
     firstStartedAt,
     label,
+    /** Estado cru, para salvar no rascunho. */
+    state: { startedAt, firstStartedAt, accumulated } satisfies StopwatchState,
     start: () => {
       const t = Date.now()
       setNow(t)
       setStartedAt(t)
       setFirstStartedAt((first) => first ?? t)
     },
-    pause: () => {
+    /** `at`: pausa retroativa (ex.: inatividade detectada depois que o celular desbloqueou). */
+    pause: (at?: number) => {
       if (startedAt === null) return
-      setAccumulated((a) => a + (Date.now() - startedAt))
+      const end = Math.max(startedAt, Math.min(at ?? Date.now(), Date.now()))
+      setAccumulated((a) => a + (end - startedAt))
       setStartedAt(null)
+      setNow(Date.now())
     },
     reset: () => {
       setStartedAt(null)

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ChevronRightIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
+import { ResumeWorkoutBanner } from "@/components/treino/resume-workout-banner"
 import { FootballLogger } from "@/components/treino/football-logger"
 import { WorkoutLogger } from "@/components/treino/workout-logger"
 import { Card, CardContent } from "@/components/ui/card"
@@ -65,6 +66,7 @@ function TemplatePicker({
   return (
     <>
       <PageHeader eyebrow="Registrar treino" title="Qual treino hoje?" />
+      <ResumeWorkoutBanner className="mb-4" />
       <Link href="/treino?jogo=1" className="group mb-3 block">
         <Card className={footballToday ? "border-primary transition-colors group-hover:bg-muted/40" : "transition-colors group-hover:bg-muted/40"}>
           <CardContent className="flex items-center gap-3">

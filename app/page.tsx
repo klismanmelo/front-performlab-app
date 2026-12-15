@@ -12,6 +12,7 @@ import { ReadinessRing } from "@/components/painel/readiness-ring"
 import { SleepCard } from "@/components/painel/sleep-card"
 import { WaterCard } from "@/components/painel/water-card"
 import { WeeklyLoadChart } from "@/components/painel/weekly-load-chart"
+import { ResumeWorkoutBanner } from "@/components/treino/resume-workout-banner"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -77,6 +78,8 @@ async function Painel() {
           </>
         }
       />
+
+      <ResumeWorkoutBanner className="mb-3 md:mb-4" />
 
       <div className="grid gap-3 md:gap-4 lg:grid-cols-[2fr_1fr_1fr]">
         <Card className="lg:row-span-1">
