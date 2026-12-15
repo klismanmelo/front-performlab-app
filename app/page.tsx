@@ -13,6 +13,7 @@ import { ReadinessRing } from "@/components/painel/readiness-ring"
 import { SleepCard } from "@/components/painel/sleep-card"
 import { WaterCard } from "@/components/painel/water-card"
 import { WeeklyLoadChart } from "@/components/painel/weekly-load-chart"
+import { GameDayButton, GameDayCard } from "@/components/jogo/game-day-card"
 import { ResumeWorkoutBanner } from "@/components/treino/resume-workout-banner"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -54,6 +55,7 @@ async function Painel() {
     weeklyLoad,
     recentSessions,
     water,
+    game,
   } = await getDashboard()
   // O Strava carrega à parte (Suspense), para não segurar o resto do Painel.
   const strava = getDashboardStrava(
@@ -67,6 +69,7 @@ async function Painel() {
         title={header.greeting}
         actions={
           <>
+            <GameDayButton />
             <Button
               size="lg"
               className="h-11 w-full px-5 text-base font-semibold md:w-auto"
@@ -81,6 +84,8 @@ async function Painel() {
       />
 
       <ResumeWorkoutBanner className="mb-3 md:mb-4" />
+
+      {game && <GameDayCard game={game} />}
 
       <div className="grid gap-3 md:gap-4 lg:grid-cols-[2fr_1fr_1fr]">
         <Card className="lg:row-span-1">

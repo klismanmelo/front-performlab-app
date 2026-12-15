@@ -13,6 +13,7 @@ import {
   type ClientWater,
   type WaterLog,
 } from "@/lib/water"
+import { gameExtraMl } from "@/lib/game-day"
 import { heatLevel, readWeather, type DayWeather } from "@/lib/weather"
 import { getCurrentAthleteId } from "./athlete"
 import { dailyWeather, getWeatherPlace } from "./weather"
@@ -27,7 +28,7 @@ export type { ClientWater }
  * Como as duas fontes se juntam sem contar em dobro: ver lib/water.ts.
  *
  * Meta diária: 35 mL por kg de peso (entre 2 e 4,5 L; 3 L sem peso), mais
- * 500 mL em dia de treino e 750 mL em dia de jogo, mais o extra do calor
+ * 500 mL em dia de treino e o suor estimado do jogo (mínimo 750 mL), mais o extra do calor
  * (250 a 750 mL) pela previsão do dia na região do atleta ou pelo clima das
  * sessões do dia (lib/weather.ts).
  */
@@ -44,7 +45,7 @@ export function waterGoalMl(weightKg: number | null | undefined) {
   return Math.round(raw / 250) * 250
 }
 
-type SessionLike = { date: Date; kind: string; status: string; weather?: unknown }
+type SessionLike = { date: Date; kind: string; status: string; weather?: unknown; durationMin?: number | null }
 type WorkoutLike = { start: Date; sportType: string }
 type HealthRow = Pick<HealthDaily, "date" | "waterMl" | "sources">
 
@@ -77,7 +78,10 @@ function dayExtra(
   ].filter((t): t is number => typeof t === "number")
   const heat = temps.length ? heatLevel(Math.max(...temps)) : null
   const heatExtra = heat?.extraMl ?? 0
-  const sessionExtra = gameDay ? GAME_EXTRA_ML : trainingDay ? TRAINING_EXTRA_ML : 0
+  // Jogo: o suor estimado pela duração (mínimo 750 mL; ver lib/game-day.ts).
+  const footballMin = daySessions.filter((s) => s.kind === "FOOTBALL").map((s) => s.durationMin ?? null)
+  const gameExtra = footballMin.length ? Math.max(...footballMin.map(gameExtraMl)) : GAME_EXTRA_ML
+  const sessionExtra = gameDay ? gameExtra : trainingDay ? TRAINING_EXTRA_ML : 0
   return { gameDay, trainingDay, heat: heatExtra ? heat : null, extra: sessionExtra + heatExtra }
 }
 
@@ -174,7 +178,7 @@ export async function getWaterSummary() {
     }),
     prisma.trainingSession.findMany({
       where: { userId, date: { gte: from, lt: to } },
-      select: { date: true, kind: true, status: true, weather: true },
+      select: { date: true, kind: true, status: true, weather: true, durationMin: true },
     }),
     prisma.healthWorkout.findMany({
       where: { userId, start: { gte: from, lt: to } },

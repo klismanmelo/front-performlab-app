@@ -678,6 +678,10 @@ model TrainingSession {
   /// sensação térmica, umidade e de onde veio o local. Formato em lib/weather.ts.
   weather Json?
 
+  /// Jogo marcado pelo "Tenho jogo" do Painel: tipo (pelada/oficial) e a
+  /// resposta sobre dor, lesão ou febre. Formato em lib/game-day.ts.
+  pregame Json?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
