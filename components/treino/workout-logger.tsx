@@ -1,11 +1,22 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CheckIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } from "lucide-react"
+import { CheckIcon, CloudCheckIcon, PauseIcon, PlayIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -18,6 +29,19 @@ import { equipmentOptions } from "@/lib/constants"
 import { formatNumber, parseDecimal } from "@/lib/format"
 import type { LoggerExercise, SetField, WorkoutForLogger } from "@/lib/services/workouts"
 import { cn } from "@/lib/utils"
+import {
+  clearWorkoutDraft,
+  isDraftStale,
+  IDLE_PAUSE_MINUTES,
+  IDLE_PAUSE_MS,
+  minutesAgoLabel,
+  readWorkoutDraft,
+  workoutDraftKey,
+  workoutHref,
+  writeWorkoutDraft,
+  type WorkoutDraft,
+} from "@/lib/workout-draft"
+import { ResumeWorkoutBanner, useWorkoutDraft } from "./resume-workout-banner"
 import { useStopwatch } from "./use-stopwatch"
 
 /** `hintA`/`hintB`: valores da última vez, mostrados como placeholder no treino livre. */
@@ -61,6 +85,14 @@ const trackingOptions: { value: NewTracking; label: string }[] = [
 /** Série que entra no registro: marcada como feita ou, no treino livre, preenchida. */
 const counts = (row: SetRow, free: boolean) => row.done || (free && row.a.trim() !== "")
 
+type Draft = WorkoutDraft<ExerciseEntry>
+
+const noopSubscribe = () => () => {}
+
+/**
+ * Abre o registro do treino. Se este aparelho tem um rascunho do mesmo treino
+ * (página recarregou com o celular bloqueado, por exemplo), continua dele.
+ */
 export function WorkoutLogger({
   workout,
   catalog,
@@ -68,21 +100,91 @@ export function WorkoutLogger({
   workout: WorkoutForLogger
   catalog: { id: string; name: string }[]
 }) {
+  const key = workoutDraftKey(workout)
+  // O rascunho mora no localStorage: só existe depois da hidratação.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false)
+  const stored = useMemo(() => (hydrated ? readWorkoutDraft<ExerciseEntry>() : null), [hydrated])
+  const stale = useMemo(() => isDraftStale(stored), [stored])
+  const [choice, setChoice] = useState<"auto" | "resume" | "fresh">("auto")
+  const [round, setRound] = useState(0)
+
+  const sameWorkout = stored?.key === key ? stored : null
+  const askFirst = !!sameWorkout && stale
+  const initial =
+    choice === "fresh" ? null : choice === "resume" || (sameWorkout && !askFirst) ? sameWorkout : null
+
+  return (
+    <>
+      <WorkoutSession
+        key={`${initial ? "rascunho" : "novo"}-${round}`}
+        workout={workout}
+        catalog={catalog}
+        initial={initial}
+        onDiscard={() => {
+          clearWorkoutDraft()
+          setChoice("fresh")
+          setRound((r) => r + 1)
+        }}
+      />
+
+      {/* Rascunho antigo (mais de 12 h): pergunta antes de continuar */}
+      <AlertDialog open={askFirst && choice === "auto"}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Continuar o treino anterior?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você começou {sameWorkout?.label} {sameWorkout ? minutesAgoLabel(sameWorkout.savedAt) : ""} e não finalizou
+              ({sameWorkout?.progress.done}/{sameWorkout?.progress.total} séries).
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              onClick={() => {
+                clearWorkoutDraft()
+                setChoice("fresh")
+              }}
+            >
+              Começar do zero
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={() => setChoice("resume")}>Continuar de onde parei</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}
+
+function WorkoutSession({
+  workout,
+  catalog,
+  initial,
+  onDiscard,
+}: {
+  workout: WorkoutForLogger
+  catalog: { id: string; name: string }[]
+  initial: Draft | null
+  onDiscard: () => void
+}) {
   const router = useRouter()
-  const timer = useStopwatch()
-  const [entries, setEntries] = useState<ExerciseEntry[]>(() => workout.exercises.map((ex, i) => toEntry(ex, i)))
-  const [rpe, setRpe] = useState<number | null>(null)
-  const [energy, setEnergy] = useState("")
-  const [soreness, setSoreness] = useState("")
-  const [equipment, setEquipment] = useState(equipmentOptions[0])
-  const [notes, setNotes] = useState("")
+  const timer = useStopwatch(initial?.timer)
+  const [entries, setEntries] = useState<ExerciseEntry[]>(
+    () => initial?.entries ?? workout.exercises.map((ex, i) => toEntry(ex, i))
+  )
+  const [rpe, setRpe] = useState<number | null>(initial?.rpe ?? null)
+  const [energy, setEnergy] = useState(initial?.energy ?? "")
+  const [soreness, setSoreness] = useState(initial?.soreness ?? "")
+  const [equipment, setEquipment] = useState(initial?.equipment ?? equipmentOptions[0])
+  const [notes, setNotes] = useState(initial?.notes ?? "")
   const [adding, setAdding] = useState("")
   const [saving, setSaving] = useState(false)
   const free = !!workout.free
-  const [title, setTitle] = useState(free ? "" : workout.title)
+  const [title, setTitle] = useState(initial?.title ?? (free ? "" : workout.title))
   const [newTracking, setNewTracking] = useState<NewTracking>("REPS_ONLY")
-  const [saveAsTemplate, setSaveAsTemplate] = useState(false)
-  const [manualMinutes, setManualMinutes] = useState("")
+  const [saveAsTemplate, setSaveAsTemplate] = useState(initial?.saveAsTemplate ?? false)
+  const [manualMinutes, setManualMinutes] = useState(initial?.manualMinutes ?? "")
+  /** Aviso de pausa por inatividade aberto. */
+  const [idleNotice, setIdleNotice] = useState(initial?.idlePaused ?? false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [catalogList, setCatalogList] = useState(catalog)
   const [newName, setNewName] = useState<string | null>(null)
 
@@ -101,6 +203,99 @@ export function WorkoutLogger({
     }
     return { total, done, volume }
   }, [entries, free])
+
+  const draftKey = workoutDraftKey(workout)
+  const savedAt = useWorkoutDraft()?.key === draftKey
+  /** Última alteração do atleta; `null` = nada feito ainda. */
+  const lastActivity = useRef<number | null>(initial?.lastActivityAt ?? null)
+  const { startedAt, firstStartedAt, accumulated } = timer.state
+  const fields = { entries, rpe, energy, soreness, equipment, notes, title, manualMinutes, saveAsTemplate }
+  const signature = JSON.stringify(fields)
+  const timerSignature = `${startedAt}|${firstStartedAt}|${accumulated}|${idleNotice}`
+  const [initialSignature] = useState(() => [signature, timerSignature] as const)
+  const lastSignature = useRef(initialSignature)
+
+  // Rascunho: salva a cada alteração (séries, exercícios, campos do fim, cronômetro).
+  useEffect(() => {
+    const [prevFields, prevTimer] = lastSignature.current
+    if (prevFields === signature && prevTimer === timerSignature) return
+    const now = Date.now()
+    // Conta como atividade: mexer nos dados ou (re)iniciar o cronômetro. A pausa
+    // automática e fechar o aviso não contam.
+    const resumed = startedAt !== null && !prevTimer.startsWith(`${startedAt}|`)
+    if (prevFields !== signature || resumed) lastActivity.current = now
+    lastSignature.current = [signature, timerSignature]
+    // Nada feito ainda (só abriu a tela): não cria rascunho.
+    if (lastActivity.current === null && firstStartedAt === null) return
+    if (saving) return
+    const draft: Draft = {
+      v: 1,
+      key: draftKey,
+      href: workoutHref(workout),
+      label: title.trim() || (free ? "Treino personalizado" : workout.title),
+      timer: { startedAt, firstStartedAt, accumulated },
+      ...fields,
+      lastActivityAt: lastActivity.current ?? now,
+      idlePaused: idleNotice,
+      savedAt: now,
+      progress: { done: summary.done, total: summary.total },
+    }
+    writeWorkoutDraft(draft)
+    // `fields` muda junto com `signature`; o resto é lido no momento de salvar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, timerSignature])
+
+  // Pausa automática: N min sem alteração com o cronômetro rodando.
+  const pauseAt = useRef(timer.pause)
+  useEffect(() => {
+    pauseAt.current = timer.pause
+  })
+  useEffect(() => {
+    if (startedAt === null) return
+    function check() {
+      const last = Math.max(lastActivity.current ?? 0, startedAt ?? 0)
+      if (Date.now() - last < IDLE_PAUSE_MS) return
+      // Pausa no momento em que ficou inativo, não agora: o tempo com o celular
+      // bloqueado depois disso não entra na duração.
+      pauseAt.current(last + IDLE_PAUSE_MS)
+      setIdleNotice(true)
+      try {
+        navigator.vibrate?.([200, 100, 200])
+      } catch {
+        // sem vibração
+      }
+    }
+    check()
+    const id = setInterval(check, 15_000)
+    const onVisible = () => document.visibilityState === "visible" && check()
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [startedAt])
+
+  // Avisa uma vez que o treino voltou do rascunho.
+  const announced = useRef(false)
+  useEffect(() => {
+    if (!initial || announced.current) return
+    announced.current = true
+    toast.add({
+      title: "Treino recuperado",
+      description: `Continuando de onde parou · ${initial.progress.done}/${initial.progress.total} séries`,
+      type: "success",
+    })
+  }, [initial])
+
+  function resumeFromIdle() {
+    setIdleNotice(false)
+    timer.start()
+  }
+
+  function goToFinish() {
+    setIdleNotice(false)
+    document.getElementById("finalizar")?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
 
   function updateRow(key: string, index: number, patch: Partial<SetRow>) {
     setEntries((prev) =>
@@ -159,6 +354,7 @@ export function WorkoutLogger({
 
   async function finish() {
     timer.pause()
+    setIdleNotice(false)
     setSaving(true)
     try {
       const exercises = entries.map((ex) => ({
@@ -216,6 +412,7 @@ export function WorkoutLogger({
         description: `${summary.done}/${summary.total} séries · ${formatNumber(summary.volume)} kg · ${minutes > 0 ? `${minutes} min` : timer.label}${rpe ? ` · RPE ${rpe}` : ""}${saved.strava?.linked ? ` · ligado ao Strava (${saved.strava.code})` : ""}${templateNote}`,
         type: "success",
       })
+      clearWorkoutDraft()
       router.push("/")
       router.refresh()
     } catch (error) {
@@ -226,9 +423,15 @@ export function WorkoutLogger({
 
   const started = timer.running || timer.seconds > 0
   const plannedWorkout = workout
+  const status = timer.running ? "Em andamento" : started ? "Pausado" : "Pronto para começar"
 
   return (
     <>
+      <ResumeWorkoutBanner
+        excludeKey={draftKey}
+        note="Se registrar este treino, o outro em andamento será substituído."
+        className="mb-4"
+      />
       <PageHeader eyebrow={plannedWorkout.dateLabel} title={free ? title || "Treino personalizado" : plannedWorkout.title} className="md:hidden" />
       {free && (
         <div className="mb-3 flex flex-col gap-2 md:hidden">
@@ -265,13 +468,32 @@ export function WorkoutLogger({
                   <h1 className="mt-1 text-3xl font-bold">{plannedWorkout.title}</h1>
                 )}
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {started ? "Em andamento" : "Pronto para começar"} · {plannedWorkout.subtitle}
+                  {status} · {plannedWorkout.subtitle}
                 </p>
               </div>
               <div className="flex items-center gap-4">
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Duração</p>
-                  <p className="font-heading text-4xl font-bold tabular-nums">{timer.label}</p>
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    Duração
+                    {started && !timer.running && (
+                      <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-amber-400 uppercase">
+                        Pausado
+                      </span>
+                    )}
+                  </p>
+                  <p
+                    className={cn(
+                      "font-heading text-4xl font-bold tabular-nums",
+                      started && !timer.running && "text-muted-foreground"
+                    )}
+                  >
+                    {timer.label}
+                  </p>
+                  {savedAt && (
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground" aria-live="polite">
+                      <CloudCheckIcon className="size-3.5" /> Salvo neste aparelho
+                    </p>
+                  )}
                 </div>
                 <div className="ml-auto flex items-center gap-2 md:ml-4">
                   <div className="text-right text-xs text-muted-foreground md:hidden">
@@ -281,7 +503,7 @@ export function WorkoutLogger({
                     <p className="tabular-nums">{formatNumber(summary.volume)} kg</p>
                   </div>
                   {timer.running ? (
-                    <Button size="lg" variant="secondary" className="h-11 px-4 text-base" onClick={timer.pause}>
+                    <Button size="lg" variant="secondary" className="h-11 px-4 text-base" onClick={() => timer.pause()}>
                       <PauseIcon /> Pausar
                     </Button>
                   ) : (
@@ -387,7 +609,7 @@ export function WorkoutLogger({
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="finalizar" className="scroll-mt-40">
             <CardHeader>
               <CardTitle className="text-base font-bold">Ao finalizar</CardTitle>
             </CardHeader>
@@ -499,13 +721,64 @@ export function WorkoutLogger({
               <Button size="lg" className="h-12 text-base font-semibold" onClick={finish} disabled={saving}>
                 <CheckIcon /> {saving ? "Salvando…" : "Finalizar treino"}
               </Button>
-              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/treino?trocar=1" />}>
-                Trocar de treino
-              </Button>
+              <div className="flex justify-center gap-1">
+                <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/treino?trocar=1" />}>
+                  Trocar de treino
+                </Button>
+                {savedAt && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => setConfirmDiscard(true)}
+                  >
+                    <Trash2Icon /> Descartar registro
+                  </Button>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
       </div>
+
+      {/* Pausa automática por inatividade */}
+      <AlertDialog open={idleNotice} onOpenChange={(open) => !open && setIdleNotice(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-amber-400/15 text-amber-400">
+              <PauseIcon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Treino pausado</AlertDialogTitle>
+            <AlertDialogDescription>
+              Ficou {IDLE_PAUSE_MINUTES} min sem registrar séries, carga ou repetições, então o cronômetro parou em{" "}
+              <strong className="text-foreground tabular-nums">{timer.label}</strong>. Ainda está treinando?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={goToFinish}>Já terminei, finalizar</AlertDialogCancel>
+            <AlertDialogAction onClick={resumeFromIdle}>
+              <PlayIcon className="fill-current" /> Continuar treino
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Descartar este registro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              As {summary.done} séries e o tempo de {timer.label} serão apagados deste aparelho. Isso não dá para desfazer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Manter</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={onDiscard}>
+              Descartar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }
