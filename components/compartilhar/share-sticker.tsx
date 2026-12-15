@@ -30,9 +30,16 @@ const POSITIONS: { key: StoryPosition; label: string }[] = [
   { key: "bottom", label: "Embaixo" },
 ]
 
+const FILE_NAMES: Record<Sticker["kind"], string> = {
+  water: "agua",
+  recovery: "prontidao",
+  sleep: "sono",
+}
+
 const TITLES: Record<Sticker["kind"], string> = {
   water: "Adesivo de água",
   recovery: "Adesivo de prontidão",
+  sleep: "Adesivo de sono",
 }
 
 /**
@@ -134,7 +141,7 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
     img.src = url
   }
 
-  const fileName = `prime-atleta-${sticker.kind === "water" ? "agua" : "prontidao"}${mode === "photo" && photo ? "-story" : ""}.png`
+  const fileName = `prime-atleta-${FILE_NAMES[sticker.kind]}${mode === "photo" && photo ? "-story" : ""}.png`
   const file = output ? new File([output.blob], fileName, { type: "image/png" }) : null
   const canShare = typeof navigator !== "undefined" && !!file && !!navigator.canShare?.({ files: [file] })
   const canCopy = typeof window !== "undefined" && "ClipboardItem" in window && !!navigator.clipboard?.write

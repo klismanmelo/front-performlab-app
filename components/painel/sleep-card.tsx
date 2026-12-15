@@ -2,11 +2,12 @@ import Link from "next/link"
 import { HeartPulseIcon, MoonIcon, TriangleAlertIcon } from "lucide-react"
 
 import { InfoHint } from "@/components/app/info-hint"
+import { SleepShareButton } from "@/components/compartilhar/share-buttons"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatNumber, formatSleep } from "@/lib/format"
 import { hrvInfo, rhrInfo, sleepInfo, type MetricInfo } from "@/lib/metric-info"
-import type { Recovery } from "@/lib/services/recovery"
+import { SLEEP_TARGET_MIN, type Recovery } from "@/lib/services/recovery"
 import { cn } from "@/lib/utils"
 
 const STAGES = [
@@ -60,9 +61,24 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
           {lastNight ? lastNight.label : "Sem sono registrado"}
           {lastSync && ` · atualizado ${lastSync}`}
         </CardDescription>
-        <Badge variant="outline" className="col-start-2 row-start-1 self-start justify-self-end">
-          Apple Health
-        </Badge>
+        <div className="col-start-2 row-span-2 row-start-1 flex flex-col items-end gap-2 self-start justify-self-end">
+          <Badge variant="outline">Apple Health</Badge>
+          {lastNight && (
+            <SleepShareButton
+              data={{
+                label: lastNight.label,
+                dayKey: lastNight.key,
+                sleepMinutes: lastNight.sleepMinutes,
+                targetMinutes: SLEEP_TARGET_MIN,
+                efficiency: lastNight.efficiency,
+                bedtime: lastNight.bedtime,
+                wake: lastNight.wake,
+                stages: { deep: lastNight.deep, core: lastNight.core, rem: lastNight.rem, awake: lastNight.awake },
+                poor: lastNight.poor,
+              }}
+            />
+          )}
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {alerts.length > 0 && (

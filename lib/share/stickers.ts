@@ -28,7 +28,24 @@ export type RecoverySticker = {
   dateLabel: string
 }
 
-export type Sticker = WaterSticker | RecoverySticker
+export type SleepSticker = {
+  kind: "sleep"
+  /** "Última noite" ou "Noite de 12/12". */
+  label: string
+  sleepMinutes: number
+  /** Meta de sono em minutos (o anel mostra quanto dela foi dormido). */
+  targetMinutes: number
+  efficiency: number | null
+  bedtime: string | null
+  wake: string | null
+  /** Minutos por estágio (null quando o relógio não mediu). */
+  stages: { deep: number | null; core: number | null; rem: number | null; awake: number | null }
+  /** Noite ruim: menos de 6h ou eficiência baixa. */
+  poor: boolean
+  dateLabel: string
+}
+
+export type Sticker = WaterSticker | RecoverySticker | SleepSticker
 
 export type StickerStyle = {
   /** Cartão escuro atrás do texto: lê melhor em fotos claras. */
@@ -44,6 +61,9 @@ const LIME = "#C6F135"
 const SKY = "#38BDF8"
 const AMBER = "#FBBF24"
 const CORAL = "#F87171"
+/* Estágios do sono: as mesmas cores do card de Sono (--chart-2/4/1/5). */
+const STAGE_COLORS = { deep: "#4A91F8", core: "#68D36F", rem: "#C6F135", awake: "#F54748" } as const
+const STAGE_LABELS = { deep: "Profundo", core: "Leve", rem: "REM", awake: "Acordado" } as const
 const MUTED = "rgba(244, 246, 248, 0.74)"
 const TRACK = "rgba(244, 246, 248, 0.22)"
 
@@ -265,6 +285,113 @@ function drawRecovery(ctx: CanvasRenderingContext2D, f: Fonts, s: RecoverySticke
   drawSignature(ctx, f, TEXT_X, 372, s.dateLabel)
 }
 
+/** Lua crescente no meio do anel (recortada num canvas à parte, para não furar o fundo). */
+function drawMoon(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  const size = Math.ceil(r * 2 + 4)
+  const moon = document.createElement("canvas")
+  moon.width = size
+  moon.height = size
+  const m = moon.getContext("2d")!
+  m.fillStyle = PAPER
+  m.beginPath()
+  m.arc(size / 2, size / 2, r, 0, Math.PI * 2)
+  m.fill()
+  m.globalCompositeOperation = "destination-out"
+  m.beginPath()
+  m.arc(size / 2 + r * 0.55, size / 2 - r * 0.38, r * 0.86, 0, Math.PI * 2)
+  m.fill()
+  ctx.drawImage(moon, cx - size / 2, cy - size / 2)
+}
+
+function drawSleep(ctx: CanvasRenderingContext2D, f: Fonts, s: SleepSticker) {
+  const accent = s.poor ? AMBER : LIME
+  drawRing(ctx, RING_CX, RING_CY, RING_R, 30, s.sleepMinutes / s.targetMinutes, accent)
+  drawMoon(ctx, RING_CX - 6, RING_CY + 6, 62)
+
+  ctx.textAlign = "left"
+  ctx.fillStyle = accent
+  ctx.font = `600 30px ${f.sans}`
+  setSpacing(ctx, 5)
+  const label = s.label.toUpperCase()
+  ctx.fillText(label, TEXT_X, 104)
+  if (s.bedtime && s.wake) {
+    const w = ctx.measureText(label).width
+    ctx.fillStyle = MUTED
+    setSpacing(ctx, 1)
+    ctx.font = `500 28px ${f.sans}`
+    ctx.fillText(`  ${s.bedtime} → ${s.wake}`, TEXT_X + w, 104)
+  }
+  setSpacing(ctx, 0)
+
+  ctx.fillStyle = PAPER
+  setSpacing(ctx, -4)
+  ctx.font = `700 140px ${f.display}`
+  const h = Math.floor(s.sleepMinutes / 60)
+  const m = Math.round(s.sleepMinutes % 60)
+  // "7h40": a letra "h" menor, como unidade.
+  ctx.fillText(String(h), TEXT_X - 6, 228)
+  let x = TEXT_X - 6 + ctx.measureText(String(h)).width + 4
+  setSpacing(ctx, 0)
+  ctx.font = `500 64px ${f.display}`
+  ctx.fillStyle = MUTED
+  ctx.fillText("h", x, 228)
+  x += ctx.measureText("h").width + 6
+  if (m) {
+    ctx.fillStyle = PAPER
+    setSpacing(ctx, -4)
+    ctx.font = `700 140px ${f.display}`
+    ctx.fillText(String(m).padStart(2, "0"), x, 228)
+    x += ctx.measureText(String(m).padStart(2, "0")).width + 6
+    setSpacing(ctx, 0)
+  }
+  if (s.efficiency !== null) {
+    ctx.font = `500 32px ${f.sans}`
+    ctx.fillStyle = MUTED
+    ctx.fillText(`${Math.floor(s.efficiency)}% eficiência`, x + 14, 226)
+  }
+
+  // Barra dos estágios + legenda com os dois que mais importam (profundo e REM).
+  const keys = (["deep", "core", "rem", "awake"] as const).filter((k) => (s.stages[k] ?? 0) > 0)
+  const total = keys.reduce((a, k) => a + (s.stages[k] ?? 0), 0)
+  if (total > 0) {
+    const barY = 258
+    const barW = TEXT_W
+    ctx.save()
+    ctx.shadowColor = "transparent"
+    ctx.beginPath()
+    ctx.roundRect(TEXT_X, barY, barW, 18, 9)
+    ctx.clip()
+    let bx = TEXT_X
+    for (const k of keys) {
+      const w = ((s.stages[k] ?? 0) / total) * barW
+      ctx.fillStyle = STAGE_COLORS[k]
+      ctx.fillRect(bx, barY, w + 0.5, 18)
+      bx += w
+    }
+    ctx.restore()
+
+    const legend = (["deep", "rem"] as const).filter((k) => (s.stages[k] ?? 0) > 0)
+    let lx = TEXT_X
+    ctx.font = `500 28px ${f.sans}`
+    for (const k of legend) {
+      ctx.fillStyle = STAGE_COLORS[k]
+      ctx.beginPath()
+      ctx.arc(lx + 8, 312, 8, 0, Math.PI * 2)
+      ctx.fill()
+      const t = `${STAGE_LABELS[k]} ${sleep(s.stages[k]!)}`
+      ctx.fillStyle = PAPER
+      ctx.fillText(t, lx + 26, 322)
+      lx += 26 + ctx.measureText(t).width + 34
+    }
+  } else {
+    ctx.fillStyle = MUTED
+    ctx.font = `500 30px ${f.sans}`
+    ctx.fillText(`meta de ${sleep(s.targetMinutes)} por noite`, TEXT_X, 300)
+  }
+
+  drawSignature(ctx, f, TEXT_X, 384, s.dateLabel)
+}
+
 function sleep(minutes: number) {
   const h = Math.floor(minutes / 60)
   const m = Math.round(minutes % 60)
@@ -291,6 +418,7 @@ export async function renderSticker(sticker: Sticker, style: StickerStyle): Prom
   }
 
   if (sticker.kind === "water") drawWater(ctx, f, sticker)
+  else if (sticker.kind === "sleep") drawSleep(ctx, f, sticker)
   else drawRecovery(ctx, f, sticker)
   return canvas
 }
