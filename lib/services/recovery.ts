@@ -130,7 +130,8 @@ export function computeRecovery(rows: HealthRow[], checkIn: CheckInRow | null, t
     alerts.push(`FC de repouso ${formatNumber(rhrDelta, 0)} bpm acima da sua média de 28 dias: sinal de cansaço, estresse ou doença chegando.`)
   }
   const lastThree = [0, 1, 2].map((i) => sorted.find((r) => keyOf(r) === addDays(today, -i)))
-  if (lastThree.every((r) => r && r.sleepMinutes !== null && isPoorNight(r))) {
+  const poorNightsStreak = lastThree.every((r) => r && r.sleepMinutes !== null && isPoorNight(r))
+  if (poorNightsStreak) {
     alerts.push("3 noites ruins seguidas (menos de 6h ou eficiência abaixo de 85%): segure a intensidade.")
   }
   if (hrv !== null && hrv28 && hrv28.n >= MIN_BASELINE_DAYS && hrv < hrv28.mean - 1.5 * Math.max(hrv28.sd, hrv28.mean * 0.05)) {
@@ -146,6 +147,8 @@ export function computeRecovery(rows: HealthRow[], checkIn: CheckInRow | null, t
     usesHealth: parts.some((p) => ["hrv", "rhr"].includes(p.key)) || todayRow?.sleepMinutes != null,
     details,
     alerts,
+    /** 3 noites ruins seguidas (hoje e as 2 anteriores). */
+    poorNightsStreak,
     lastNight: lastNight && {
       key: keyOf(lastNight),
       label: keyOf(lastNight) === today ? "Última noite" : `Noite de ${dayMonthLabel(addDays(keyOf(lastNight), -1))}`,

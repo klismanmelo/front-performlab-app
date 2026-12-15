@@ -52,6 +52,22 @@ export function readinessInfo(score: number | null, details: string[], needsChec
   }
 }
 
+export function gameVerdictInfo(level: number | null): MetricInfo {
+  return {
+    title: "Veredito do jogo",
+    what: "Junta a Prontidão de hoje, o sono da última noite (comparado à sua média), a carga da semana (ACWR), o último jogo e a sua resposta sobre dor, lesão ou febre. O ponto de partida é a Prontidão, e cada fator só pode baixar o nível: vale o pior.",
+    now: "Os cortes seguem estudos de lesão no futebol (Hägglund 2006, Bengtsson 2013, Gabbett 2016, Milewski 2014, Sonesson 2023) e o consenso de sono de 2021. São um julgamento apoiado nessas pesquisas, não um diagnóstico.",
+    zones: [
+      { label: "Não jogar", tone: "bad", tip: "Dor que atrapalha, febre, Prontidão abaixo de 35, ou carga acima de 1,5 somada a cansaço, sono muito curto ou jogo há menos de 48h." },
+      { label: "Cuidado ao jogar", tone: "warn", tip: "Prontidão 35–54, dor leve, sono abaixo de 5h, 3 noites ruins, carga acima de 1,5, dor muscular 5+ ou jogo há menos de 72h." },
+      { label: "Bom pra jogar", tone: "good", tip: "Prontidão 55–69, sono abaixo de 6h ou bem abaixo da média, carga 1,3–1,5, jogo há 3–4 dias ou sem check-in." },
+      { label: "Excelente pra jogar", tone: "good", tip: "Prontidão 70+ sem nenhum fator de alerta." },
+      { label: "Craque da partida", tone: "good", tip: "Prontidão 85+, sono na média ou acima, carga 0,8–1,3, sem dor e sem jogo nos últimos 4 dias." },
+    ],
+    current: level,
+  }
+}
+
 export function acwrInfo(ratio: number | null, acute: number, chronic: number, calibrating: boolean): MetricInfo {
   return {
     title: "Carga aguda : crônica",

@@ -38,6 +38,7 @@ import { computeRecovery, healthBetween } from "./recovery"
 import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
 import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, type ActivityStats } from "./strava-data"
 import { getWaterToday } from "./water"
+import { getGameDay } from "./game-day"
 import { weightHistory } from "./weight"
 import { athleteMaxHr, estimateRpe, isLogged, weekDay, workoutLoadKind } from "./week-days"
 
@@ -132,6 +133,27 @@ export async function getDashboard() {
     tone: ratio === null || calibrating ? "muted" : ratio >= 0.8 && ratio <= 1.3 ? "success" : "warning",
     info: acwrInfo(ratio, acute, chronic, calibrating),
   } as const
+
+  /* Jogo marcado ("Tenho jogo"): veredito em 5 níveis e plano de água */
+  const todaySleep = recovery.lastNight?.key === today ? recovery.lastNight : null
+  const game = await getGameDay(athlete.id, today, {
+    readiness: recovery.score,
+    hasCheckInToday: !!todayCheckIn,
+    soreness: todayCheckIn?.soreness ?? null,
+    sleepMin: todaySleep?.sleepMinutes ?? null,
+    sleepEfficiency: todaySleep?.efficiency ?? null,
+    sleepAvg7: recovery.averages.sleep7,
+    poorNightsStreak: recovery.poorNightsStreak,
+    rhrDelta: recovery.today.rhrDelta,
+    acwr: ratio,
+    acwrCalibrating: calibrating,
+    footballEnds: [
+      ...completed.filter((s) => s.kind === "FOOTBALL").map((s) => s.date),
+      ...weekWorkouts.filter((w) => workoutLoadKind(w) === "FOOTBALL").map((w) => w.end),
+    ],
+    weightKg: weights[0]?.weightKg ?? null,
+    maxApparentC: water.weatherToday?.maxApparentC ?? null,
+  })
 
   /* Esta semana: o que foi feito em cada dia, planejado ou não */
   const week = sessions.filter((s) => inRange(s, thisWeek, addDays(thisWeek, 7)))
@@ -254,6 +276,7 @@ export async function getDashboard() {
     weeklyLoad,
     recentSessions,
     water,
+    game,
   }
 }
 
