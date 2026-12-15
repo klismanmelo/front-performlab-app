@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { CopyIcon, DownloadIcon, ImageIcon, ImagePlusIcon, Share2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -34,13 +34,17 @@ const FILE_NAMES: Record<Sticker["kind"], string> = {
   water: "agua",
   recovery: "prontidao",
   sleep: "sono",
+  workout: "treino",
 }
 
 const TITLES: Record<Sticker["kind"], string> = {
   water: "Adesivo de água",
   recovery: "Adesivo de prontidão",
   sleep: "Adesivo de sono",
+  workout: "Adesivo do treino",
 }
+
+type Loader = () => Sticker | Promise<Sticker>
 
 /**
  * Botão "Compartilhar" + gaveta que gera o adesivo do Prime Atleta para o
@@ -51,38 +55,101 @@ export function ShareStickerButton({
   sticker,
   className,
   label = "Compartilhar",
+  iconOnly = false,
 }: {
   /** Lido só quando a gaveta abre, para o adesivo sair com os números do momento. */
-  sticker: () => Sticker
+  sticker: Loader
   className?: string
   label?: string
+  /** Só o ícone (listas); o texto vira o nome acessível. */
+  iconOnly?: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const [data, setData] = useState<Sticker | null>(null)
-
   return (
-    <Drawer open={open} onOpenChange={setOpen}>
+    <>
       <Button
         type="button"
-        variant="outline"
-        size="sm"
+        variant={iconOnly ? "ghost" : "outline"}
+        size={iconOnly ? "icon-sm" : "sm"}
         className={className}
-        onClick={() => {
-          setData(sticker())
-          setOpen(true)
-        }}
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
+        onClick={() => setOpen(true)}
       >
         <Share2Icon />
-        {label}
+        {!iconOnly && label}
       </Button>
-      <DrawerContent className="pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
-        <DrawerHeader className="text-left md:text-left">
-          <DrawerTitle className="text-lg font-bold">{data ? TITLES[data.kind] : "Adesivo"}</DrawerTitle>
-          <DrawerDescription className="text-left">Para postar no Instagram Stories.</DrawerDescription>
-        </DrawerHeader>
-        {open && data && <StickerEditor sticker={data} />}
+      <ShareStickerDrawer open={open} onOpenChange={setOpen} sticker={sticker} />
+    </>
+  )
+}
+
+/** A gaveta sozinha, para abrir sem botão (ex.: logo depois de salvar o treino). */
+export function ShareStickerDrawer({
+  open,
+  onOpenChange,
+  sticker,
+  title,
+  description = "Para postar no Instagram Stories.",
+  footer,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  sticker: Loader
+  title?: string
+  description?: string
+  /** Ação extra no fim da gaveta (ex.: "Concluir"). */
+  footer?: ReactNode
+}) {
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="max-h-[92dvh] pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
+        {/* Montado só com a gaveta aberta: cada abertura lê os números do momento. */}
+        {open && <StickerLoader sticker={sticker} title={title} description={description} />}
+        {footer && <div className="px-4 pb-4">{footer}</div>}
       </DrawerContent>
     </Drawer>
+  )
+}
+
+type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: Sticker }
+
+function StickerLoader({ sticker, title, description }: { sticker: Loader; title?: string; description: string }) {
+  const [state, setState] = useState<LoadState>({ status: "loading" })
+  const [load] = useState(() => sticker)
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.resolve()
+      .then(load)
+      .then((data) => {
+        if (!cancelled) setState({ status: "ready", data })
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setState({ status: "error", message: error instanceof Error ? error.message : "Tente de novo." })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [load])
+
+  const data = state.status === "ready" ? state.data : null
+  return (
+    <>
+      <DrawerHeader className="text-left md:text-left">
+        <DrawerTitle className="text-lg font-bold">{title ?? (data ? TITLES[data.kind] : "Adesivo")}</DrawerTitle>
+        <DrawerDescription className="text-left">{description}</DrawerDescription>
+      </DrawerHeader>
+      {data && <StickerEditor sticker={data} />}
+      {state.status === "loading" && (
+        <div className="grid h-48 place-items-center">
+          <ImageIcon className="size-6 animate-pulse text-muted-foreground" aria-label="Gerando o adesivo" />
+        </div>
+      )}
+      {state.status === "error" && (
+        <p className="px-4 pb-4 text-sm text-muted-foreground">Não deu para gerar o adesivo: {state.message}</p>
+      )}
+    </>
   )
 }
 
@@ -218,12 +285,12 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
       <div
         className={cn(
           "relative mx-auto grid w-full place-items-center overflow-hidden rounded-xl border",
-          stickerOnly ? "checkerboard aspect-[1080/560] p-3" : "aspect-[9/16] max-h-[52dvh] w-auto"
+          stickerOnly ? "checkerboard min-h-40 p-3" : "aspect-[9/16] max-h-[52dvh] w-auto"
         )}
       >
         {output ? (
           // eslint-disable-next-line @next/next/no-img-element -- blob gerado no aparelho
-          <img src={output.url} alt="Prévia da imagem para o Stories" className="max-h-full w-full object-contain" />
+          <img src={output.url} alt="Prévia da imagem para o Stories" className="max-h-[42dvh] w-full object-contain" />
         ) : (
           <ImageIcon className="size-6 animate-pulse text-muted-foreground" />
         )}

@@ -1,10 +1,15 @@
 "use client"
 
+import { useState } from "react"
+import { CheckIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { api } from "@/lib/api-client"
 import { dayKey, shortDateLabel } from "@/lib/dates"
-import type { RecoverySticker, SleepSticker } from "@/lib/share/stickers"
+import type { RecoverySticker, SleepSticker, WorkoutSticker } from "@/lib/share/stickers"
 import { useWater, waterView } from "@/lib/water-store"
 import { goalReason, type ClientWater } from "@/lib/water"
-import { ShareStickerButton } from "./share-sticker"
+import { ShareStickerButton, ShareStickerDrawer } from "./share-sticker"
 
 /** Adesivo de água com o total do momento (o mesmo estado do botão rápido de água). */
 export function WaterShareButton({
@@ -67,6 +72,42 @@ export function SleepShareButton({
         const { dayKey: key, ...rest } = data
         return { kind: "sleep", ...rest, dateLabel: shortDateLabel(key) }
       }}
+    />
+  )
+}
+
+function loadWorkout(sessionId: string) {
+  return () => api<WorkoutSticker>(`/sessions/${sessionId}/share`)
+}
+
+/** Ícone de compartilhar numa sessão já feita (Últimas sessões). */
+export function WorkoutShareButton({ sessionId, className }: { sessionId: string; className?: string }) {
+  return <ShareStickerButton iconOnly label="Compartilhar treino" className={className} sticker={loadWorkout(sessionId)} />
+}
+
+/**
+ * Abre sozinha logo depois de salvar o treino, com o adesivo pronto para
+ * postar. Fechar (ou "Concluir") segue para onde o app ia antes.
+ */
+export function WorkoutSavedDrawer({ sessionId, onDone }: { sessionId: string; onDone: () => void }) {
+  const [open, setOpen] = useState(true)
+  const close = () => {
+    setOpen(false)
+    onDone()
+  }
+  return (
+    <ShareStickerDrawer
+      open={open}
+      onOpenChange={(next) => (next ? setOpen(true) : close())}
+      sticker={loadWorkout(sessionId)}
+      title="Treino salvo! Bora postar?"
+      description="O adesivo do treino, para o Instagram Stories."
+      footer={
+        <Button type="button" variant="ghost" className="h-10 w-full" onClick={close}>
+          <CheckIcon />
+          Concluir
+        </Button>
+      }
     />
   )
 }

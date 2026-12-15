@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { PageHeader } from "@/components/app/page-header"
+import { WorkoutSavedDrawer } from "@/components/compartilhar/share-buttons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -42,6 +43,7 @@ export function FootballLogger({ data }: { data: FootballForLogger }) {
   const [soreness, setSoreness] = useState("")
   const [notes, setNotes] = useState("")
   const [saving, setSaving] = useState(false)
+  const [savedId, setSavedId] = useState<string | null>(null)
   const [location, setLocation] = useState<WeatherLocation | null>(data.place)
   // Sem jogo do Watch, o clima é o de agora (a tela é aberta logo depois do jogo).
   const [openedAt] = useState(() => Date.now())
@@ -67,7 +69,7 @@ export function FootballLogger({ data }: { data: FootballForLogger }) {
     setSaving(true)
     try {
       const planned = data.planned.find((p) => p.title === title)
-      await api("/sessions", {
+      const saved = await api<{ id: string }>("/sessions", {
         body: {
           plannedSessionId: planned?.id ?? null,
           kind: "FOOTBALL",
@@ -87,8 +89,8 @@ export function FootballLogger({ data }: { data: FootballForLogger }) {
         description: `${title}${durationMin ? ` · ${Math.round(durationMin)} min` : ""} · RPE ${rpe}`,
         type: "success",
       })
-      router.push("/")
-      router.refresh()
+      // Antes de voltar ao Painel, oferece o adesivo do jogo para o Stories.
+      setSavedId(saved.id)
     } catch (error) {
       toast.add({ title: "Não foi possível salvar", description: errorMessage(error), type: "error" })
       setSaving(false)
@@ -97,6 +99,15 @@ export function FootballLogger({ data }: { data: FootballForLogger }) {
 
   return (
     <>
+      {savedId && (
+        <WorkoutSavedDrawer
+          sessionId={savedId}
+          onDone={() => {
+            router.push("/")
+            router.refresh()
+          }}
+        />
+      )}
       <PageHeader eyebrow={data.dateLabel} title="Registrar jogo ou campo" />
       <div className="grid gap-4 lg:grid-cols-[1fr_320px] lg:items-start">
         <Card>
