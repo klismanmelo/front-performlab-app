@@ -1,14 +1,14 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { connection } from "next/server"
-import { CheckIcon, ChevronRightIcon, PlayIcon, XIcon } from "lucide-react"
+import { CheckIcon, PlayIcon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
 import { WeatherInline } from "@/components/app/weather-badge"
 import { WaterGoalIcon } from "@/components/agua/water-goal-icon"
 import { InfoHint } from "@/components/app/info-hint"
 import { CardLabel, StatCard } from "@/components/app/stat-card"
-import { ReadinessShareButton } from "@/components/compartilhar/share-buttons"
+import { ReadinessShareButton, WorkoutShareButton } from "@/components/compartilhar/share-buttons"
 import { ReadinessRing } from "@/components/painel/readiness-ring"
 import { SleepCard } from "@/components/painel/sleep-card"
 import { WaterCard } from "@/components/painel/water-card"
@@ -348,7 +348,7 @@ function RecentSessions({
                 {line(s) && <p className="truncate text-xs text-strava">{line(s)}</p>}
                 {s.weather && <WeatherInline weather={s.weather} className="text-xs" />}
               </div>
-              <ChevronRightIcon className="size-4 text-muted-foreground" />
+              <WorkoutShareButton sessionId={s.id} className="-mr-1.5 text-muted-foreground" />
             </li>
           ))}
         </ul>
@@ -362,6 +362,9 @@ function RecentSessions({
               <TableHead>Duração</TableHead>
               <TableHead>RPE</TableHead>
               <TableHead>Destaque</TableHead>
+              <TableHead className="w-10">
+                <span className="sr-only">Compartilhar</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -375,6 +378,9 @@ function RecentSessions({
                   {s.highlight}
                   {line(s) && <span className="block text-xs text-strava">{line(s)}</span>}
                   {s.weather && <WeatherInline weather={s.weather} className="flex text-xs" />}
+                </TableCell>
+                <TableCell>
+                  <WorkoutShareButton sessionId={s.id} className="text-muted-foreground" />
                 </TableCell>
               </TableRow>
             ))}

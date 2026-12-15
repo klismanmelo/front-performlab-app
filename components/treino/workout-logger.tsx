@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { CheckIcon, CloudCheckIcon, PauseIcon, PlayIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
+import { WorkoutSavedDrawer } from "@/components/compartilhar/share-buttons"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -177,6 +178,8 @@ function WorkoutSession({
   const [notes, setNotes] = useState(initial?.notes ?? "")
   const [adding, setAdding] = useState("")
   const [saving, setSaving] = useState(false)
+  /** Sessão recém-salva: abre a gaveta de compartilhar. */
+  const [savedId, setSavedId] = useState<string | null>(null)
   const free = !!workout.free
   const [title, setTitle] = useState(initial?.title ?? (free ? "" : workout.title))
   const [newTracking, setNewTracking] = useState<NewTracking>("REPS_ONLY")
@@ -368,7 +371,7 @@ function WorkoutSession({
       }))
       const typed = parseDecimal(manualMinutes)
       const minutes = typed ? Math.round(typed) : Math.round(timer.seconds / 60)
-      const saved = await api<{ strava: { linked: boolean; code?: string } | null }>("/sessions", {
+      const saved = await api<{ id: string; strava: { linked: boolean; code?: string } | null }>("/sessions", {
         body: {
           startedAt: timer.firstStartedAt ? new Date(timer.firstStartedAt).toISOString() : null,
           plannedSessionId: workout.plannedSessionId,
@@ -413,8 +416,8 @@ function WorkoutSession({
         type: "success",
       })
       clearWorkoutDraft()
-      router.push("/")
-      router.refresh()
+      // Antes de voltar ao Painel, oferece o adesivo do treino para o Stories.
+      setSavedId(saved.id)
     } catch (error) {
       toast.add({ title: "Não foi possível salvar", description: errorMessage(error), type: "error" })
       setSaving(false)
@@ -427,6 +430,15 @@ function WorkoutSession({
 
   return (
     <>
+      {savedId && (
+        <WorkoutSavedDrawer
+          sessionId={savedId}
+          onDone={() => {
+            router.push("/")
+            router.refresh()
+          }}
+        />
+      )}
       <ResumeWorkoutBanner
         excludeKey={draftKey}
         note="Se registrar este treino, o outro em andamento será substituído."

@@ -45,7 +45,29 @@ export type SleepSticker = {
   dateLabel: string
 }
 
-export type Sticker = WaterSticker | RecoverySticker | SleepSticker
+/** Resumo de um treino registrado (lib/services/share.ts monta). */
+export type WorkoutSticker = {
+  kind: "workout"
+  sport: "gym" | "football"
+  title: string
+  durationMin: number | null
+  rpe: number | null
+  /** Sensação térmica durante a sessão, se o clima foi guardado. */
+  apparentC: number | null
+  dateLabel: string
+  /* Musculação */
+  volumeKg: number
+  sets: number
+  /** Exercícios principais (até 4), com a melhor série e o selo de PR. */
+  rows: { name: string; detail: string; pr: boolean }[]
+  /* Futebol (Apple Watch) */
+  distanceKm: number | null
+  avgHr: number | null
+  maxHr: number | null
+  kcal: number | null
+}
+
+export type Sticker = WaterSticker | RecoverySticker | SleepSticker | WorkoutSticker
 
 export type StickerStyle = {
   /** Cartão escuro atrás do texto: lê melhor em fotos claras. */
@@ -392,24 +414,193 @@ function drawSleep(ctx: CanvasRenderingContext2D, f: Fonts, s: SleepSticker) {
   drawSignature(ctx, f, TEXT_X, 384, s.dateLabel)
 }
 
+/* ----------------------------- Treino ----------------------------- */
+
+const W_PAD = 56
+const W_ROW_H = 76
+
+type Stat = { label: string; value: string; unit?: string }
+
+/** Número grande do adesivo do treino. */
+function workoutHero(s: WorkoutSticker): Stat {
+  if (s.sport === "gym" && s.volumeKg > 0) return { label: "Volume total", value: s.volumeKg.toLocaleString("pt-BR"), unit: "kg" }
+  if (s.sport === "football" && s.distanceKm) {
+    return { label: "Distância", value: s.distanceKm.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), unit: "km" }
+  }
+  if (s.durationMin) return { label: s.sport === "football" ? "Em campo" : "Tempo", value: String(s.durationMin), unit: "min" }
+  if (s.sport === "gym" && s.sets) return { label: "Séries", value: String(s.sets) }
+  if (s.rpe) return { label: "Esforço", value: String(s.rpe), unit: "/10" }
+  return { label: s.sport === "football" ? "Jogo" : "Treino", value: "Feito", unit: "✓" }
+}
+
+/** Números menores do rodapé (até 4, sem repetir o grande). */
+function workoutStats(s: WorkoutSticker, hero: Stat): Stat[] {
+  const out: Stat[] = []
+  if (s.durationMin && hero.unit !== "min") out.push({ label: "Tempo", value: String(s.durationMin), unit: "min" })
+  if (s.sport === "gym") {
+    if (s.sets && hero.label !== "Séries") out.push({ label: "Séries", value: String(s.sets) })
+  } else {
+    if (s.avgHr) out.push({ label: "FC média", value: String(s.avgHr), unit: "bpm" })
+    if (s.maxHr) out.push({ label: "FC máx", value: String(s.maxHr), unit: "bpm" })
+  }
+  if (s.rpe && hero.label !== "Esforço") out.push({ label: "Esforço", value: String(s.rpe), unit: "/10" })
+  if (s.sport === "football" && s.kcal) out.push({ label: "Calorias", value: String(s.kcal), unit: "kcal" })
+  if (s.apparentC !== null) out.push({ label: "Sensação", value: String(Math.round(s.apparentC)), unit: "°C" })
+  return out.slice(0, 4)
+}
+
+function workoutHeight(s: WorkoutSticker) {
+  const rows = s.sport === "gym" ? s.rows.length : 0
+  const stats = workoutStats(s, workoutHero(s)).length
+  return 330 + (rows ? rows * W_ROW_H + 24 : 0) + (stats ? 130 : 0) + 110
+}
+
+function drawWorkout(ctx: CanvasRenderingContext2D, f: Fonts, s: WorkoutSticker) {
+  const right = STICKER_WIDTH - W_PAD
+  ctx.textAlign = "left"
+
+  // Selo inclinado com o nome do treino (o mesmo ângulo do "P" do logo).
+  const chipText = `${s.sport === "football" ? "⚽ " : ""}${s.title}`.toUpperCase()
+  const chipFont = fitFont(ctx, chipText, 700, f.display, 34, right - W_PAD - 40, 22)
+  setSpacing(ctx, 3)
+  ctx.font = `700 ${chipFont}px ${f.display}`
+  const chipW = ctx.measureText(chipText).width + 44
+  ctx.save()
+  ctx.shadowColor = "transparent"
+  ctx.translate(W_PAD + 8, 48)
+  ctx.transform(1, 0, Math.tan((-9 * Math.PI) / 180), 1, 0, 0)
+  ctx.fillStyle = LIME
+  ctx.beginPath()
+  ctx.roundRect(0, 0, chipW, 64, 6)
+  ctx.fill()
+  ctx.restore()
+  ctx.fillStyle = INK
+  ctx.textBaseline = "middle"
+  ctx.save()
+  ctx.shadowColor = "transparent"
+  ctx.fillText(chipText, W_PAD + 22, 82)
+  ctx.restore()
+  ctx.textBaseline = "alphabetic"
+  setSpacing(ctx, 0)
+
+  // Número grande.
+  const hero = workoutHero(s)
+  ctx.fillStyle = MUTED
+  ctx.font = `600 28px ${f.sans}`
+  setSpacing(ctx, 5)
+  ctx.fillText(hero.label.toUpperCase(), W_PAD, 176)
+  setSpacing(ctx, -5)
+  ctx.fillStyle = PAPER
+  ctx.font = `700 150px ${f.display}`
+  ctx.fillText(hero.value, W_PAD - 6, 300)
+  const heroW = ctx.measureText(hero.value).width
+  setSpacing(ctx, 0)
+  if (hero.unit) {
+    ctx.fillStyle = MUTED
+    ctx.font = `500 60px ${f.display}`
+    ctx.fillText(hero.unit, W_PAD + heroW + 6, 300)
+  }
+
+  let y = 330
+  // Exercícios: nome à esquerda (com o selo PR), melhor série à direita.
+  if (s.sport === "gym" && s.rows.length) {
+    y += 8
+    for (const row of s.rows) {
+      ctx.strokeStyle = "rgba(244, 246, 248, 0.2)"
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(W_PAD, y)
+      ctx.lineTo(right, y)
+      ctx.stroke()
+
+      const base = y + 50
+      ctx.font = `700 38px ${f.display}`
+      const detailW = ctx.measureText(row.detail).width
+      ctx.fillStyle = PAPER
+      ctx.textAlign = "right"
+      ctx.fillText(row.detail, right, base)
+      ctx.textAlign = "left"
+
+      const prW = row.pr ? 76 : 0
+      const nameMax = right - W_PAD - detailW - prW - 30
+      fitFont(ctx, row.name, 500, f.sans, 34, nameMax, 22)
+      let name = row.name
+      while (ctx.measureText(name).width > nameMax && name.length > 4) name = `${name.slice(0, -2)}…`
+      ctx.fillStyle = PAPER
+      ctx.fillText(name, W_PAD, base)
+      if (row.pr) {
+        const x = W_PAD + ctx.measureText(name).width + 14
+        ctx.save()
+        ctx.shadowColor = "transparent"
+        ctx.fillStyle = LIME
+        ctx.beginPath()
+        ctx.roundRect(x, base - 30, 62, 36, 6)
+        ctx.fill()
+        ctx.fillStyle = INK
+        ctx.font = `700 22px ${f.display}`
+        setSpacing(ctx, 2)
+        ctx.textAlign = "center"
+        ctx.fillText("PR", x + 32, base - 4)
+        ctx.textAlign = "left"
+        setSpacing(ctx, 0)
+        ctx.restore()
+      }
+      y += W_ROW_H
+    }
+    ctx.strokeStyle = "rgba(244, 246, 248, 0.2)"
+    ctx.beginPath()
+    ctx.moveTo(W_PAD, y)
+    ctx.lineTo(right, y)
+    ctx.stroke()
+    y += 16
+  }
+
+  // Rodapé de números.
+  const stats = workoutStats(s, hero)
+  if (stats.length) {
+    const colW = (right - W_PAD) / 4
+    stats.forEach((st, i) => {
+      const x = W_PAD + i * colW
+      ctx.fillStyle = MUTED
+      ctx.font = `600 24px ${f.sans}`
+      setSpacing(ctx, 4)
+      ctx.fillText(st.label.toUpperCase(), x, y + 50)
+      setSpacing(ctx, -1)
+      ctx.fillStyle = PAPER
+      ctx.font = `700 56px ${f.display}`
+      ctx.fillText(st.value, x, y + 112)
+      const w = ctx.measureText(st.value).width
+      setSpacing(ctx, 0)
+      if (st.unit) {
+        ctx.fillStyle = MUTED
+        ctx.font = `500 26px ${f.display}`
+        ctx.fillText(st.unit, x + w + 6, y + 112)
+      }
+    })
+    y += 130
+  }
+
+  drawSignature(ctx, f, W_PAD, y + 66, s.dateLabel)
+}
+
 function sleep(minutes: number) {
   const h = Math.floor(minutes / 60)
   const m = Math.round(minutes % 60)
   return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`
 }
 
-/** Desenha o adesivo num canvas novo, 1080×440, fundo transparente. */
+/** Desenha o adesivo num canvas novo, 1080 de largura, fundo transparente. */
 export async function renderSticker(sticker: Sticker, style: StickerStyle): Promise<HTMLCanvasElement> {
   const f = await loadFonts()
   const canvas = document.createElement("canvas")
   canvas.width = STICKER_WIDTH
-  canvas.height = STICKER_HEIGHT
+  canvas.height = sticker.kind === "workout" ? workoutHeight(sticker) : STICKER_HEIGHT
   const ctx = canvas.getContext("2d")!
 
   if (style.backdrop) {
     ctx.fillStyle = "rgba(13, 17, 23, 0.72)"
     ctx.beginPath()
-    ctx.roundRect(8, 8, STICKER_WIDTH - 16, STICKER_HEIGHT - 16, 64)
+    ctx.roundRect(8, 8, canvas.width - 16, canvas.height - 16, 64)
     ctx.fill()
   } else {
     // Sem cartão, uma sombra suave segura a leitura em fotos claras.
@@ -419,6 +610,7 @@ export async function renderSticker(sticker: Sticker, style: StickerStyle): Prom
 
   if (sticker.kind === "water") drawWater(ctx, f, sticker)
   else if (sticker.kind === "sleep") drawSleep(ctx, f, sticker)
+  else if (sticker.kind === "workout") drawWorkout(ctx, f, sticker)
   else drawRecovery(ctx, f, sticker)
   return canvas
 }
