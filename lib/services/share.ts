@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db"
 import { addDays, dayKey, shortDateLabel, startOfDayInstant } from "@/lib/dates"
 import { estimateOneRepMax } from "@/lib/format"
 import type { WorkoutSticker } from "@/lib/share/stickers"
-import { readWeather, sessionWindow } from "@/lib/weather"
+import { readWeather } from "@/lib/weather"
+import { matchWatchWorkouts } from "@/lib/watch-match"
 import { getCurrentAthleteId } from "./athlete"
 
 /*
@@ -11,7 +12,7 @@ import { getCurrentAthleteId } from "./athlete"
  * Musculação: volume, séries, os exercícios principais com a melhor série e o
  * selo de PR quando o 1RM estimado passa o melhor de antes. Futebol: duração,
  * RPE e carga, mais distância e FC do treino de futebol do Apple Watch que
- * cruza com a sessão, quando ele chegou.
+ * é o mesmo jogo, quando ele chegou (mesmo importado depois do registro).
  */
 
 const MAX_ROWS = 4
@@ -72,16 +73,21 @@ export async function getWorkoutSticker(sessionId: string): Promise<WorkoutStick
   }
 
   if (s.kind === "FOOTBALL") {
-    // Treino de futebol do Watch que cruza com a janela da sessão (ou o do mesmo dia).
+    // Treino de futebol do Watch que é o mesmo jogo (lib/watch-match.ts).
     const day = dayKey(s.date)
-    const watch = await prisma.healthWorkout.findMany({
-      where: { userId, sportType: "Soccer", start: { gte: startOfDayInstant(day), lt: startOfDayInstant(addDays(day, 1)) } },
-      orderBy: { start: "asc" },
-      select: { start: true, end: true, distanceKm: true, avgHr: true, maxHr: true, activeKcal: true },
-    })
-    const span = sessionWindow(s)
-    const match =
-      watch.find((w) => w.start < span.end && w.end > span.start) ?? (watch.length === 1 ? watch[0] : null)
+    const range = { gte: startOfDayInstant(day), lt: startOfDayInstant(addDays(day, 1)) }
+    const [sameDay, watch] = await Promise.all([
+      prisma.trainingSession.findMany({
+        where: { userId, status: "COMPLETED", date: range },
+        select: { id: true, kind: true, date: true, startedAt: true, durationMin: true },
+      }),
+      prisma.healthWorkout.findMany({
+        where: { userId, start: range },
+        orderBy: { start: "asc" },
+        select: { start: true, end: true, sportType: true, distanceKm: true, avgHr: true, maxHr: true, activeKcal: true },
+      }),
+    ])
+    const match = matchWatchWorkouts(sameDay, watch).get(s.id)
     return {
       ...base,
       sport: "football",

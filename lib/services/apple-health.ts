@@ -280,7 +280,7 @@ const deburr = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
  */
 export function workoutSportType(name: string) {
   const n = deburr(name)
-  if (/futebol|soccer/.test(n)) return "Soccer"
+  if (/futebol|futsal|soccer/.test(n)) return "Soccer"
   if (/hiit|intervalad|high intensity/.test(n)) return "HighIntensityIntervalTraining"
   if (/trilha|trail|hiking|caminhada na montanha/.test(n)) return "Hike"
   if (/corr|run/.test(n)) return "Run"

@@ -40,6 +40,7 @@ import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, typ
 import { getWaterToday } from "./water"
 import { getGameDay } from "./game-day"
 import { weightHistory } from "./weight"
+import { matchWatchWorkouts } from "@/lib/watch-match"
 import { athleteMaxHr, estimateRpe, isLogged, weekDay, workoutLoadKind } from "./week-days"
 
 const WEEKS_OF_LOAD = 8
@@ -62,7 +63,17 @@ export async function getDashboard() {
     prisma.healthWorkout.findMany({
       where: { userId: athlete.id, start: { gte: from, lt: weekEnd } },
       orderBy: { start: "asc" },
-      select: { name: true, sportType: true, start: true, end: true, distanceKm: true, durationSec: true, avgHr: true },
+      select: {
+        name: true,
+        sportType: true,
+        start: true,
+        end: true,
+        distanceKm: true,
+        durationSec: true,
+        avgHr: true,
+        maxHr: true,
+        activeKcal: true,
+      },
     }),
   ])
 
@@ -70,6 +81,8 @@ export async function getDashboard() {
 
   const keyOf = (d: Date) => dayKey(d)
   const completed = sessions.filter((s) => s.status === "COMPLETED")
+  // Treino do Apple Watch que é a mesma sessão: completa FC, distância e kcal.
+  const watchBySession = matchWatchWorkouts(completed, weekWorkouts)
 
   /*
    * Treinos do Apple Watch (Saúde) que não são uma sessão registrada no app.
@@ -254,11 +267,13 @@ export async function getDashboard() {
       date: shortDateLabel(keyOf(s.date)),
       title: s.title,
       kind: s.kind,
-      durationMin: s.durationMin,
+      // A duração anotada vale; sem ela, a do Watch.
+      durationMin: s.durationMin ?? watchMinutes(watchBySession.get(s.id)),
       rpe: s.rpe,
       highlight: sessionHighlight(s),
       stravaActivityId: s.stravaActivityId,
       weather: readWeather(s.weather),
+      watch: watchLine(watchBySession.get(s.id)),
     }))
 
   return {
@@ -281,6 +296,30 @@ export async function getDashboard() {
 }
 
 export type Dashboard = Awaited<ReturnType<typeof getDashboard>>
+
+type WatchNumbers = {
+  durationSec: number
+  sportType: string
+  distanceKm: number | null
+  avgHr: number | null
+  maxHr: number | null
+  activeKcal: number | null
+}
+
+/** "Apple Watch · 3,2 km · FC 148/182 · 610 kcal" (só o que veio do relógio), ou null. */
+function watchMinutes(w: WatchNumbers | undefined) {
+  return w ? Math.round(w.durationSec / 60) : null
+}
+
+function watchLine(w: WatchNumbers | undefined) {
+  if (!w) return null
+  const parts = [
+    w.distanceKm && FOOTBALL_TYPES.includes(w.sportType) ? `${formatNumber(w.distanceKm, 1)} km` : null,
+    w.avgHr ? `FC ${Math.round(w.avgHr)}${w.maxHr ? `/${Math.round(w.maxHr)}` : ""}` : null,
+    w.activeKcal ? `${Math.round(w.activeKcal)} kcal` : null,
+  ].filter(Boolean)
+  return parts.length ? `Apple Watch · ${parts.join(" · ")}` : null
+}
 
 function formatSigned(n: number, decimals = 1) {
   const s = formatNumber(Math.abs(n), decimals)

@@ -318,6 +318,8 @@ function RecentSessions({
   lines: Record<string, string>
 }) {
   const line = (s: Dashboard["recentSessions"][number]) => (s.stravaActivityId ? lines[s.stravaActivityId] : undefined)
+  // Sem atividade do Strava ligada, os números vêm do treino do Apple Watch que é a mesma sessão.
+  const watch = (s: Dashboard["recentSessions"][number]) => (line(s) ? null : s.watch)
   return (
     <Card className="mt-3 md:mt-4">
       <CardHeader>
@@ -351,6 +353,7 @@ function RecentSessions({
                 </p>
                 <p className="truncate text-xs text-muted-foreground">{s.highlight}</p>
                 {line(s) && <p className="truncate text-xs text-strava">{line(s)}</p>}
+                {watch(s) && <p className="truncate text-xs text-muted-foreground">{watch(s)}</p>}
                 {s.weather && <WeatherInline weather={s.weather} className="text-xs" />}
               </div>
               <WorkoutShareButton sessionId={s.id} className="-mr-1.5 text-muted-foreground" />
@@ -382,6 +385,7 @@ function RecentSessions({
                 <TableCell className="text-muted-foreground">
                   {s.highlight}
                   {line(s) && <span className="block text-xs text-strava">{line(s)}</span>}
+                  {watch(s) && <span className="block text-xs">{watch(s)}</span>}
                   {s.weather && <WeatherInline weather={s.weather} className="flex text-xs" />}
                 </TableCell>
                 <TableCell>
