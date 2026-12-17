@@ -152,3 +152,13 @@ test("Veredito: ACWR alto somado a futebol há menos de 48h pede descanso (caso 
   assert.equal(d.level, "rest")
   assert.equal(d.reasons[0].key, "acwr-football")
 })
+
+test("Sono: dívida é o saldo da semana; noites acima da meta compensam", () => {
+  const nights = [...history(20, () => 480), ...history(6, (i) => (i % 2 ? 540 : 420)), { key: TODAY, value: 480 }]
+  // as 6 noites recentes substituem as últimas da série antiga
+  const byKey = new Map(nights.map((n) => [n.key, n.value]))
+  const s = sleepStatus([...byKey].map(([key, value]) => ({ key, value })), TODAY)
+  assert.equal(s.debt7, 0)
+  const short = sleepStatus([...history(20, () => 480), { key: TODAY, value: 360 }], TODAY)
+  assert.equal(short.debt7, 120)
+})
