@@ -183,7 +183,7 @@ export type SleepStatus = {
   lastNight: number | null
   /** Última noite ÷ meta. */
   ratio: number | null
-  /** Soma do que faltou para a meta nas últimas 7 noites (min). */
+  /** Saldo do que faltou para a meta nas últimas 7 noites (min); noites acima compensam. */
   debt7: number
 }
 
@@ -192,9 +192,11 @@ export function sleepStatus(series: DayValue[], today: string): SleepStatus {
   const personal = !!base && base.n >= MIN_SLEEP_NIGHTS
   const target = personal ? Math.max(base!.mean, SLEEP_FLOOR_MIN) : SLEEP_DEFAULT_MIN
   const lastNight = series.find((d) => d.key === today)?.value ?? null
-  const debt7 = valuesBetween(series, addDays(today, -(ROLLING_DAYS - 1)), today).reduce(
-    (a, v) => a + Math.max(0, target - v),
-    0
+  // Saldo da semana: noite acima da meta compensa noite abaixo (senão a simples
+  // variação em torno da média já viraria "dívida").
+  const debt7 = Math.max(
+    0,
+    valuesBetween(series, addDays(today, -(ROLLING_DAYS - 1)), today).reduce((a, v) => a + (target - v), 0)
   )
   return { target: Math.round(target), personal, lastNight, ratio: lastNight === null ? null : lastNight / target, debt7 }
 }
