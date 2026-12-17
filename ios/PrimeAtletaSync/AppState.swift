@@ -70,6 +70,7 @@ final class AppState {
             return
         }
 
+        Task { await HomeStore.shared.refresh() }
         await requestHealthAccess()
         await SyncEngine.shared.sync(.full)
     }

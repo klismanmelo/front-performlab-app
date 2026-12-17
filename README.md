@@ -224,7 +224,7 @@ banco), em `lib/services/effort.ts`:
 
 ## Sono e recuperação (Apple Health)
 
-O jeito automático é o app **Prime Atleta Sync** (pasta [ios/](ios/README.md)):
+O jeito automático é o app **Prime Atleta** do iPhone (pasta [ios/](ios/README.md)), que também mostra o resumo do dia e registra água sem internet:
 ele lê o Apple Health no iPhone e envia sozinho para `POST /api/health/import`,
 com um código por aparelho criado em **Atleta › App do iPhone** (tabela
 `sync_devices`, rotas em `/api/devices`). Instalação grátis pelo Xcode no

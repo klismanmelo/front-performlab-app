@@ -165,9 +165,9 @@ export async function getWaterToday(
   }
 }
 
-/** Água de hoje para o botão rápido (fora do Painel). */
-export async function getWaterSummary() {
-  const userId = await getCurrentAthleteId()
+/** Água de hoje para o botão rápido (fora do Painel). Sem `userId`, o atleta logado. */
+export async function getWaterSummary(userId?: string) {
+  userId ??= await getCurrentAthleteId()
   const today = dayKey()
   const from = startOfDayInstant(addDays(today, -6))
   const to = startOfDayInstant(addDays(today, 1))
@@ -206,22 +206,40 @@ export function toClientWater(w: WaterToday): ClientWater {
 export const waterEntrySchema = z.object({
   id: z.string().trim().min(1).max(64),
   ml: z.number().int().min(WATER_MIN_ML).max(WATER_MAX_ML),
+  /**
+   * Quando o copo foi tomado (ISO). Só o app do iPhone manda: um registro
+   * feito sem internet chega depois e precisa cair no dia em que foi feito.
+   * Sem ele, vale a hora do servidor.
+   */
+  at: z.iso.datetime({ offset: true }).optional(),
 })
 
-/** Registra um copo hoje. Repetir o mesmo `id` não duplica (reenvio seguro). */
-export async function addWaterEntry(input: z.infer<typeof waterEntrySchema>) {
-  const userId = await getCurrentAthleteId()
-  return changeTodayLog(userId, (log) => {
+/** Até quantos dias atrás um registro que ficou sem internet ainda é aceito. */
+export const WATER_LATE_DAYS = 7
+
+/**
+ * Registra um copo no dia em que foi tomado (hoje, sem `at`). Repetir o mesmo
+ * `id` não duplica (reenvio seguro). Sem `userId`, o atleta logado.
+ */
+export async function addWaterEntry(input: z.infer<typeof waterEntrySchema>, userId?: string) {
+  userId ??= await getCurrentAthleteId()
+  const at = waterInstant(input.at)
+  return changeDayLog(userId, dayKey(at), (log) => {
     if (log.entries.some((e) => e.id === input.id)) return log
     if (log.entries.length >= WATER_MAX_ENTRIES) throw new WaterLimitError()
-    return { ...log, entries: [...log.entries, { id: input.id, ml: input.ml, at: new Date().toISOString() }] }
+    return { ...log, entries: [...log.entries, { id: input.id, ml: input.ml, at: at.toISOString() }] }
   })
 }
 
-/** Apaga um registro de hoje (o "desfazer"). Id que não existe não faz nada. */
-export async function removeWaterEntry(id: string) {
-  const userId = await getCurrentAthleteId()
-  return changeTodayLog(userId, (log) => ({ ...log, entries: log.entries.filter((e) => e.id !== id) }))
+/**
+ * Apaga um registro (o "desfazer"). Id que não existe não faz nada. `day`
+ * ("YYYY-MM-DD") diz em que dia procurar; sem ele, hoje.
+ */
+export async function removeWaterEntry(id: string, userId?: string, day?: string) {
+  userId ??= await getCurrentAthleteId()
+  const today = dayKey()
+  const key = day && day <= today && day >= addDays(today, -WATER_LATE_DAYS) ? day : today
+  return changeDayLog(userId, key, (log) => ({ ...log, entries: log.entries.filter((e) => e.id !== id) }))
 }
 
 export class WaterLimitError extends Error {
@@ -230,12 +248,30 @@ export class WaterLimitError extends Error {
   }
 }
 
+/** Registro com data fora do aceito (no futuro ou velho demais). `handle` da rota responde 422. */
+export class WaterDateError extends Error {
+  constructor() {
+    super(`Registro de água com data inválida: no futuro ou de mais de ${WATER_LATE_DAYS} dias atrás`)
+  }
+}
+
+/** Instante do registro: `at` se veio e é plausível, senão agora. */
+function waterInstant(at: string | undefined) {
+  const now = new Date()
+  if (!at) return now
+  const date = new Date(at)
+  // Relógio do iPhone um pouco adiantado: vale como agora.
+  if (date.getTime() > now.getTime() + 10 * 60_000) throw new WaterDateError()
+  if (date > now) return now
+  if (dayKey(date) < addDays(dayKey(now), -WATER_LATE_DAYS)) throw new WaterDateError()
+  return date
+}
+
 /**
- * Lê e grava o registro do dia numa transação, com a linha travada: vários
- * toques seguidos (ou dois aparelhos) não se atropelam.
+ * Lê e grava o registro do dia `key` numa transação, com a linha travada:
+ * vários toques seguidos (ou dois aparelhos) não se atropelam.
  */
-async function changeTodayLog(userId: string, change: (log: WaterLog) => WaterLog) {
-  const key = dayKey()
+async function changeDayLog(userId: string, key: string, change: (log: WaterLog) => WaterLog) {
   const date = dateFromKey(key)
   const where = { userId_date: { userId, date } }
   return prisma.$transaction(async (tx) => {

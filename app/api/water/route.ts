@@ -5,6 +5,7 @@ import {
   addWaterEntry,
   getWaterSummary,
   removeWaterEntry,
+  WaterDateError,
   WaterLimitError,
   waterEntrySchema,
 } from "@/lib/services/water"
@@ -22,7 +23,7 @@ export const POST = handle(async (request: NextRequest) => {
   try {
     return Response.json(await addWaterEntry(body.data), { status: 201 })
   } catch (error) {
-    if (error instanceof WaterLimitError) return Response.json({ error: error.message }, { status: 422 })
+    if (error instanceof WaterLimitError || error instanceof WaterDateError) return Response.json({ error: error.message }, { status: 422 })
     throw error
   }
 })

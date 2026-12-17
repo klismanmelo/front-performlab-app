@@ -26,8 +26,9 @@ export function proxy(request: NextRequest) {
 }
 
 // Fora do proxy: rotas do Better Auth, /api/health (verificação do banco) e
-// /api/health/import (webhook do iPhone, protegido por token), arquivos do Next
+// /api/health/import e /api/mobile (app do iPhone, protegidos pelo token do
+// aparelho), arquivos do Next
 // ícones, manifesto e as imagens da pasta public (logo, ícones).
 export const config = {
-  matcher: ["/((?!api/auth|api/health|_next/static|_next/image|favicon\\.ico|icon|apple-icon|manifest|logo/|icons/|.*\\.(?:png|svg)$).*)"],
+  matcher: ["/((?!api/auth|api/health|api/mobile/|_next/static|_next/image|favicon\\.ico|icon|apple-icon|manifest|logo/|icons/|.*\\.(?:png|svg)$).*)"],
 }
