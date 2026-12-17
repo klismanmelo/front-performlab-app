@@ -4,6 +4,7 @@ import Link from "next/link"
 import { connection } from "next/server"
 
 import { AppleHealthCard } from "@/components/atleta/apple-health-card"
+import { IphoneSyncCard } from "@/components/atleta/iphone-sync-card"
 import { CheckInForm } from "@/components/atleta/check-in-form"
 import { MeasurementsForm } from "@/components/atleta/measurements-form"
 import { ProfileDialog } from "@/components/atleta/profile-dialog"
@@ -21,6 +22,7 @@ import { getCuratorOrNull } from "@/lib/services/curation"
 import { listMeasurements, nextMeasurementLabel } from "@/lib/services/measurements"
 import { requirePageSession } from "@/lib/services/session"
 import { getStravaStatus, recentSessionLinks } from "@/lib/services/strava"
+import { listSyncDevices } from "@/lib/services/sync-devices"
 
 export const metadata: Metadata = { title: "Atleta" }
 
@@ -47,7 +49,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
   await requirePageSession("/atleta")
   // Resultado da conexão com o Strava (?strava=conectado, cancelado...).
   const { strava: stravaNotice } = await searchParams
-  const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks, health, curator] = await Promise.all([
+  const [athlete, checkIn, [lastMeasurement], nextMeasurement, strava, sessionLinks, health, curator, syncDevices] = await Promise.all([
     getAthleteProfile(),
     getCheckIn(),
     listMeasurements(1),
@@ -56,6 +58,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
     recentSessionLinks(),
     getHealthImportStatus(),
     getCuratorOrNull(),
+    listSyncDevices(),
   ])
 
   const profile = [
@@ -130,10 +133,23 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
 
         <Card className="lg:col-span-2">
           <CardHeader>
+            <CardTitle className="text-lg font-bold">App do iPhone</CardTitle>
+            <CardDescription>
+              O app Prime Atleta Sync lê o Apple Health e envia sozinho, várias vezes por dia: sono, VFC, FC de
+              repouso, VO2máx, peso, água e os treinos do Apple Watch. Sem exportar arquivo.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <IphoneSyncCard devices={syncDevices} />
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
             <CardTitle className="text-lg font-bold">Apple Health</CardTitle>
             <CardDescription>
-              Sono (AutoSleep ou Watch), VFC, FC de repouso, VO2máx e peso pelo arquivo exportado no Health Auto Export.
-              Alimenta a prontidão e o card de sono do Painel.
+              Sem o app do iPhone: sono (AutoSleep ou Watch), VFC, FC de repouso, VO2máx e peso pelo arquivo exportado
+              no Health Auto Export. Alimenta a prontidão e o card de sono do Painel.
             </CardDescription>
           </CardHeader>
           <CardContent>

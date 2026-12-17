@@ -63,6 +63,7 @@ model User {
   healthDays   HealthDaily[]
   healthWorkouts HealthWorkout[]
   stravaToken  StravaToken?
+  syncDevices  SyncDevice[]
   authSessions AuthSession[]
   accounts     Account[]
 
@@ -852,6 +853,26 @@ model HealthDaily {
 
   @@unique([userId, date])
   @@map("health_daily")
+}
+
+/// Aparelho que envia dados de saúde sozinho (app Prime Atleta Sync no
+/// iPhone). Cada aparelho tem o próprio token: o app manda
+/// `Authorization: Bearer <token>` para /api/health/import e os dados vão para
+/// o atleta dono do aparelho. Guardamos só o hash SHA-256 do token; o token em
+/// si aparece uma vez, na hora de conectar.
+model SyncDevice {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Nome para mostrar, ex.: "iPhone".
+  name       String
+  tokenHash  String    @unique
+  lastSyncAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("sync_devices")
 }
 
 /// Treino gravado no Apple Health (Apple Watch), vindo do Health Auto Export.

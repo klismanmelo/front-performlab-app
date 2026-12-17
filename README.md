@@ -224,7 +224,13 @@ banco), em `lib/services/effort.ts`:
 
 ## Sono e recuperação (Apple Health)
 
-Exporte um JSON no app Health Auto Export (iPhone) com sono, VFC, FC de repouso,
+O jeito automático é o app **Prime Atleta Sync** (pasta [ios/](ios/README.md)):
+ele lê o Apple Health no iPhone e envia sozinho para `POST /api/health/import`,
+com um código por aparelho criado em **Atleta › App do iPhone** (tabela
+`sync_devices`, rotas em `/api/devices`). Instalação grátis pelo Xcode no
+próprio iPhone em [ios/README.md](ios/README.md).
+
+Sem o app: exporte um JSON no app Health Auto Export (iPhone) com sono, VFC, FC de repouso,
 VO2máx e peso e envie no card **Apple Health** da tela Atleta. A automação do app
 (assinatura paga) também funciona, por `POST /api/health/import` com
 `HEALTH_IMPORT_TOKEN`. Passo a passo em [docs/apple-health.md](docs/apple-health.md).
