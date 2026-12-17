@@ -1,10 +1,11 @@
 import { z } from "zod"
 
-import type { Prisma } from "@/generated/prisma/client"
+import { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
-import { addDays, APP_TIMEZONE, dayKey, startOfDayInstant } from "@/lib/dates"
+import { addDays, APP_TIMEZONE, dateFromKey, dayKey, startOfDayInstant } from "@/lib/dates"
 import { gameVerdict, gameWaterPlan, readPregame, type GameInputs, type Pregame } from "@/lib/game-day"
-import { heatLevel } from "@/lib/weather"
+import { readWaterLog, type WaterEntry } from "@/lib/water"
+import { heatLevel, readWeather } from "@/lib/weather"
 import { getCurrentAthleteId } from "./athlete"
 
 /*
@@ -97,12 +98,58 @@ const clock = (d: Date) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: APP_TIMEZONE, hour: "2-digit", minute: "2-digit" }).format(d)
 
 /**
+ * Jogo já registrado cujo plano de água ainda está correndo (o pós-jogo e a
+ * manhã seguinte): o card fica no Painel só com a água, para o atleta ir
+ * marcando a reposição.
+ */
+async function registeredGame(userId: string, today: string) {
+  const rows = await prisma.trainingSession.findMany({
+    where: {
+      userId,
+      status: "COMPLETED",
+      kind: "FOOTBALL",
+      pregame: { not: Prisma.DbNull },
+      date: { gte: startOfDayInstant(addDays(today, -1)), lt: startOfDayInstant(addDays(today, 1)) },
+    },
+    orderBy: { date: "desc" },
+    select: { id: true, title: true, date: true, durationMin: true, pregame: true, weather: true },
+  })
+  const now = Date.now()
+  return (
+    rows
+      .map((r) => ({ ...r, pregame: readPregame(r.pregame) }))
+      .find(
+        (r): r is typeof r & { pregame: Pregame } =>
+          r.pregame !== null && now < r.date.getTime() + ((r.durationMin ?? 90) + WATER_FOLLOW_UP_MIN) * 60_000
+      ) ?? null
+  )
+}
+
+/** Até quando, depois do fim do jogo, o plano de água segue no Painel (a última janela). */
+const WATER_FOLLOW_UP_MIN = 900
+
+/** Registros de água com horário do dia do jogo e do dia seguinte (pós-jogo à noite e manhã). */
+async function gameWaterEntries(userId: string, key: string) {
+  const rows = await prisma.healthDaily.findMany({
+    where: { userId, date: { in: [dateFromKey(key), dateFromKey(addDays(key, 1))] } },
+    select: { date: true, sources: true },
+  })
+  return rows.map((r) => ({
+    date: r.date.toISOString().slice(0, 10),
+    entries: (readWaterLog(r.sources)?.entries ?? []) as WaterEntry[],
+  }))
+}
+
+/**
  * O jogo marcado mais próximo (hoje ou amanhã), com o veredito e o plano de
  * água. Jogo de amanhã ainda não tem veredito: ele sai com o sono desta noite.
+ * Sem jogo marcado, mostra o jogo já registrado enquanto a reposição de água
+ * ainda está correndo.
  */
 export async function getGameDay(userId: string, today: string, ctx: GameContext) {
-  const games = await markedGames(userId, today)
-  const game = games[0]
+  const [games, registered] = await Promise.all([markedGames(userId, today), registeredGame(userId, today)])
+  const planned = games[0]
+  const game = planned ?? registered
   if (!game) return null
   const key = dayKey(game.date)
   const isToday = key === today
@@ -111,17 +158,27 @@ export async function getGameDay(userId: string, today: string, ctx: GameContext
     id: game.id,
     title: game.title,
     isToday,
+    /** Jogo já registrado: o card mostra só a água do pós-jogo. */
+    registered: !planned,
     kickoff: game.date.toISOString(),
-    kickoffLabel: `${isToday ? "Hoje" : "Amanhã"} às ${clock(game.date)}`,
+    kickoffLabel: `${isToday ? "Hoje" : key < today ? "Ontem" : "Amanhã"} às ${clock(game.date)}`,
     durationMin,
     type: game.pregame.type,
     health: game.pregame.health,
     /** Já passou do fim do jogo: o Painel oferece registrar. */
-    finished: Date.now() > game.date.getTime() + durationMin * 60_000,
+    finished: !!planned && Date.now() > game.date.getTime() + durationMin * 60_000,
+    now: new Date().toISOString(),
   }
-  if (!isToday) return { ...base, verdict: null, water: null }
+  if (key > today) return { ...base, verdict: null, water: null, waterDays: [] }
 
-  const heatKey = ctx.maxApparentC !== null ? heatLevel(ctx.maxApparentC).key : null
+  // Calor: o de hoje na região; num jogo de ontem, o que ficou gravado no registro.
+  const savedC = "weather" in game ? readWeather(game.weather)?.apparentC ?? null : null
+  const apparentC = isToday ? ctx.maxApparentC ?? savedC : savedC
+  const heatKey = apparentC !== null ? heatLevel(apparentC).key : null
+  const water = gameWaterPlan({ kickoff: game.date, durationMin, weightKg: ctx.weightKg, heatKey, timeZone: APP_TIMEZONE })
+  const waterDays = await gameWaterEntries(userId, key)
+  if (!planned) return { ...base, verdict: null, water, waterDays }
+
   const lastFootball = ctx.footballEnds
     .filter((d) => d.getTime() < game.date.getTime())
     .sort((a, b) => b.getTime() - a.getTime())[0]
@@ -133,8 +190,7 @@ export async function getGameDay(userId: string, today: string, ctx: GameContext
     kickoffHour: hourOf(game.date),
     heatKey,
   })
-  const water = gameWaterPlan({ kickoff: game.date, durationMin, weightKg: ctx.weightKg, heatKey, timeZone: APP_TIMEZONE })
-  return { ...base, verdict, water }
+  return { ...base, verdict, water, waterDays }
 }
 
 export type GameDay = NonNullable<Awaited<ReturnType<typeof getGameDay>>>

@@ -318,7 +318,19 @@ export function gameExtraMl(durationMin: number | null | undefined) {
   return Math.max(750, Math.round(ml / 250) * 250)
 }
 
-export type WaterStep = { at: string; label: string; amount: string; detail?: string }
+export type WaterStep = {
+  at: string
+  label: string
+  amount: string
+  detail?: string
+  /** Janela em que a água registrada conta para esta etapa (ISO, fim exclusivo). */
+  from: string
+  to: string
+  /** Volume que marca a etapa como feita (mL). */
+  targetMl: number
+  /** Etapa que só vale em certos casos ("2h antes": só com urina escura). */
+  optional?: boolean
+}
 
 const round50 = (ml: number) => Math.round(ml / 50) * 50
 
@@ -348,23 +360,64 @@ export function gameWaterPlan(opts: {
   const late = endHour >= 21 || endHour < 5
   const ml = (v: number) => (v >= 1000 ? `${(Math.round(v / 100) / 10).toLocaleString("pt-BR")} L` : `${Math.round(v)} mL`)
 
+  const iso = (minutesFromKickoff: number) => new Date(opts.kickoff.getTime() + minutesFromKickoff * 60_000).toISOString()
+  const dur = opts.durationMin
+  const preMl = round50(kg * 6)
+  const pre2Ml = round50(kg * 3)
   const steps: WaterStep[] = [
-    { at: at(-240), label: "4h antes", amount: ml(round50(kg * 6)), detail: "Junto com uma refeição." },
-    { at: at(-120), label: "2h antes", amount: ml(round50(kg * 3)), detail: "Só se a urina estiver escura." },
-    { at: at(-20), label: "Aquecimento", amount: "250 mL" },
+    { at: at(-240), label: "4h antes", amount: ml(preMl), detail: "Junto com uma refeição.", from: iso(-300), to: iso(-120), targetMl: preMl },
+    {
+      at: at(-120),
+      label: "2h antes",
+      amount: ml(pre2Ml),
+      detail: "Só se a urina estiver escura.",
+      from: iso(-120),
+      to: iso(-40),
+      targetMl: pre2Ml,
+      optional: true,
+    },
+    { at: at(-20), label: "Aquecimento", amount: "250 mL", from: iso(-40), to: iso(0), targetMl: 250 },
     {
       at: `${at(0)}–${clock(end)}`,
       label: "Durante",
       amount: "150–250 mL a cada pausa",
       detail: "No intervalo, 250 a 500 mL.",
+      from: iso(0),
+      to: iso(dur),
+      targetMl: Math.max(250, round50(duringMl)),
     },
   ]
   if (late) {
     const night = round50(postMl * 0.6)
-    steps.push({ at: `até ${at(opts.durationMin + 90)}`, label: "Depois do jogo", amount: ml(night), detail: "Com uma refeição salgada, que ajuda a segurar a água." })
-    steps.push({ at: "Ao acordar", label: "Manhã seguinte", amount: ml(postMl - night), detail: "O resto da reposição, para não levantar de madrugada." })
+    // A noite vai até umas 5h depois do fim; o que vier depois conta como manhã seguinte.
+    steps.push({
+      at: `até ${at(dur + 90)}`,
+      label: "Depois do jogo",
+      amount: ml(night),
+      detail: "Com uma refeição salgada, que ajuda a segurar a água.",
+      from: iso(dur),
+      to: iso(dur + 300),
+      targetMl: night,
+    })
+    steps.push({
+      at: "Ao acordar",
+      label: "Manhã seguinte",
+      amount: ml(postMl - night),
+      detail: "O resto da reposição, para não levantar de madrugada.",
+      from: iso(dur + 300),
+      to: iso(dur + 900),
+      targetMl: postMl - night,
+    })
   } else {
-    steps.push({ at: `até ${at(opts.durationMin + 120)}`, label: "Depois do jogo", amount: ml(postMl), detail: "Aos poucos, junto com comida e um pouco de sal." })
+    steps.push({
+      at: `até ${at(dur + 120)}`,
+      label: "Depois do jogo",
+      amount: ml(postMl),
+      detail: "Aos poucos, junto com comida e um pouco de sal.",
+      from: iso(dur),
+      to: iso(dur + 360),
+      targetMl: postMl,
+    })
   }
 
   return {
@@ -373,4 +426,44 @@ export function gameWaterPlan(opts: {
     postMl,
     usedDefaultWeight: opts.weightKg === null,
   }
+}
+
+/* --------------------------- Água do jogo: feito --------------------------- */
+
+/**
+ * - done: a água registrada na janela cobriu o volume da etapa.
+ * - now: é a etapa da vez (a primeira ainda aberta e não feita).
+ * - missed: a janela passou sem completar (etapa opcional: "skipped").
+ * - later: ainda vai chegar.
+ */
+export type WaterStepStatus = "done" | "now" | "missed" | "skipped" | "later"
+
+export type WaterStepProgress = { ml: number; status: WaterStepStatus; open: boolean }
+
+/**
+ * Preenche as etapas do plano com os registros de água que têm horário (os
+ * botões +250/+500/+750 do app). Cada registro conta só para a etapa em cuja
+ * janela ele caiu. A água que veio do Saúde só tem o total do dia, sem
+ * horário, e por isso não entra aqui.
+ */
+export function waterPlanProgress(
+  steps: Pick<WaterStep, "from" | "to" | "targetMl" | "optional">[],
+  entries: { ml: number; at: string }[],
+  now: number
+): WaterStepProgress[] {
+  const times = entries.map((e) => ({ ml: e.ml, t: new Date(e.at).getTime() })).filter((e) => Number.isFinite(e.t))
+  let focused = false
+  return steps.map((s) => {
+    const from = new Date(s.from).getTime()
+    const to = new Date(s.to).getTime()
+    const ml = times.filter((e) => e.t >= from && e.t < to).reduce((a, e) => a + e.ml, 0)
+    const open = now >= from && now < to
+    let status: WaterStepStatus
+    if (ml >= s.targetMl) status = "done"
+    else if (now >= to) status = s.optional ? "skipped" : "missed"
+    else if (!focused) status = "now"
+    else status = "later"
+    if (status === "now") focused = true
+    return { ml, status, open }
+  })
 }
