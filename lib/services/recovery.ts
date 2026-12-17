@@ -3,20 +3,32 @@ import { prisma } from "@/lib/db"
 import { addDays, APP_TIMEZONE, dateFromKey, dayKey, dayMonthLabel } from "@/lib/dates"
 import { formatNumber, formatSleep } from "@/lib/format"
 
+import {
+  energyValue,
+  hrvTrend,
+  hrvValue,
+  MIN_BASELINE_DAYS,
+  readinessScore,
+  RHR_ALERT_BPM,
+  rhrStatus,
+  rhrValue,
+  sleepStatus,
+  sleepValue,
+  sorenessValue,
+  type DayValue,
+} from "@/lib/readiness"
+
 /**
- * Prontidão e alertas de recuperação a partir do Apple Health (sono, VFC e FC
- * de repouso comparados às médias de 7 e 28 dias do próprio atleta) somados
- * ao check-in do dia (disposição e dor muscular). Sono, VFC e FC de repouso vêm só do Apple Health.
+ * Prontidão e alertas de recuperação a partir do Apple Health (VFC da noite,
+ * FC de repouso e sono, cada um comparado ao normal do próprio atleta) somados
+ * ao check-in do dia (disposição e dor muscular). A matemática está em
+ * lib/readiness.ts; aqui só se juntam os dados.
  */
 
 /** Uma noite com menos que isso, ou eficiência abaixo de POOR_EFFICIENCY, é "ruim". */
 export const POOR_SLEEP_MIN = 6 * 60
 export const POOR_EFFICIENCY = 85
-export const SLEEP_TARGET_MIN = 8 * 60
-/** FC de repouso este tanto acima da média de 28 dias dispara o alerta. */
-export const RHR_ALERT_BPM = 5
-/** Mínimo de dias na média antes de comparar VFC e FC de repouso. */
-const MIN_BASELINE_DAYS = 7
+export { RHR_ALERT_BPM }
 
 type HealthRow = Pick<
   HealthDaily,
@@ -31,6 +43,7 @@ type HealthRow = Pick<
   | "sleepStart"
   | "sleepEnd"
   | "hrvMs"
+  | "hrvNightMs"
   | "restingHr"
   | "sources"
   | "updatedAt"
@@ -38,24 +51,6 @@ type HealthRow = Pick<
 
 type CheckInRow = Pick<DailyCheckIn, "soreness" | "energy">
 
-export type Baseline = { mean: number; sd: number; n: number } | null
-
-/** Média e desvio dos valores no intervalo de dias [fromKey, toKey]. */
-export function baseline(rows: HealthRow[], pick: (r: HealthRow) => number | null, fromKey: string, toKey: string): Baseline {
-  const values = rows
-    .filter((r) => {
-      const k = r.date.toISOString().slice(0, 10)
-      return k >= fromKey && k <= toKey
-    })
-    .map(pick)
-    .filter((v): v is number => v !== null)
-  if (!values.length) return null
-  const mean = values.reduce((a, v) => a + v, 0) / values.length
-  const sd = Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / values.length)
-  return { mean, sd, n: values.length }
-}
-
-const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const keyOf = (r: { date: Date }) => r.date.toISOString().slice(0, 10)
 
 export function isPoorNight(r: Pick<HealthRow, "sleepMinutes" | "sleepEfficiency">) {
@@ -63,90 +58,84 @@ export function isPoorNight(r: Pick<HealthRow, "sleepMinutes" | "sleepEfficiency
   return r.sleepMinutes < POOR_SLEEP_MIN || (r.sleepEfficiency !== null && r.sleepEfficiency < POOR_EFFICIENCY)
 }
 
+function series(rows: HealthRow[], pick: (r: HealthRow) => number | null): DayValue[] {
+  return rows.flatMap((r) => {
+    const value = pick(r)
+    return value === null ? [] : [{ key: keyOf(r), value }]
+  })
+}
+
 export type Recovery = ReturnType<typeof computeRecovery>
 
 /**
  * Calcula a prontidão do dia `today`. `rows` = linhas do Apple Health dos
- * últimos ~35 dias (qualquer ordem); `checkIn` = check-in de hoje, se houver.
+ * últimos ~60 dias (qualquer ordem); `checkIn` = check-in de hoje, se houver.
  */
 export function computeRecovery(rows: HealthRow[], checkIn: CheckInRow | null, today: string) {
   const sorted = [...rows].sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
   const todayRow = sorted.find((r) => keyOf(r) === today) ?? null
-  const yesterday = addDays(today, -1)
 
-  // Médias anteriores a hoje: 7 dias (tendência curta) e 28 dias (o normal do atleta).
-  const hrv28 = baseline(sorted, (r) => r.hrvMs, addDays(today, -28), yesterday)
-  const hrv7 = baseline(sorted, (r) => r.hrvMs, addDays(today, -7), yesterday)
-  const rhr28 = baseline(sorted, (r) => r.restingHr, addDays(today, -28), yesterday)
-  const sleep7 = baseline(sorted, (r) => r.sleepMinutes, addDays(today, -7), yesterday)
+  /*
+   * VFC da noite (só leituras dormindo). Enquanto não há noites suficientes
+   * (dados antigos, antes da separação), usa a média do dia inteiro: a
+   * comparação é sempre entre valores medidos do mesmo jeito.
+   */
+  const nightSeries = series(sorted, (r) => r.hrvNightMs)
+  const useNight = nightSeries.filter((d) => d.key < today).length >= MIN_BASELINE_DAYS
+  const hrvSeries = useNight ? nightSeries : series(sorted, (r) => r.hrvMs)
+  const hrv = hrvTrend(hrvSeries, today)
+  const rhr = rhrStatus(series(sorted, (r) => r.restingHr), today)
+  const sleep = sleepStatus(series(sorted, (r) => r.sleepMinutes), today)
 
-  const parts: { key: string; value: number; weight: number }[] = []
+  const { score, confidence } = readinessScore({
+    hrv: hrvValue(hrv),
+    rhr: rhrValue(rhr),
+    sleep: sleepValue(sleep, todayRow?.sleepEfficiency ?? null),
+    energy: energyValue(checkIn?.energy),
+    soreness: sorenessValue(checkIn?.soreness),
+  })
+
+  const hrvToday = hrvSeries.find((d) => d.key === today)?.value ?? null
   const details: string[] = []
-
-  /* VFC: desvio de hoje em relação ao normal de 28 dias */
-  const hrv = todayRow?.hrvMs ?? null
-  if (hrv !== null) {
-    if (hrv28 && hrv28.n >= MIN_BASELINE_DAYS) {
-      const sd = Math.max(hrv28.sd, hrv28.mean * 0.05)
-      const z = (hrv - hrv28.mean) / sd
-      parts.push({ key: "hrv", value: clamp(0.7 + z * 0.2), weight: 0.3 })
-      details.push(`VFC ${formatNumber(hrv, 0)} ms (normal ${formatNumber(hrv28.mean, 0)})`)
-    } else details.push(`VFC ${formatNumber(hrv, 0)} ms`)
+  if (hrv.rolling !== null && hrv.normal) {
+    details.push(`VFC 7d ${formatNumber(hrv.rolling, 0)} ms (normal ${formatNumber(hrv.normal.low, 0)}–${formatNumber(hrv.normal.high, 0)})`)
+  } else if (hrvToday !== null) details.push(`VFC ${formatNumber(hrvToday, 0)} ms`)
+  if (rhr.today !== null) {
+    details.push(`FC repouso ${formatNumber(rhr.today, 0)} bpm${rhr.delta !== null ? ` (${signed(rhr.delta)})` : ""}`)
   }
-
-  /* FC de repouso: bpm acima/abaixo do normal de 28 dias */
-  const rhr = todayRow?.restingHr ?? null
-  const rhrDelta = rhr !== null && rhr28 && rhr28.n >= MIN_BASELINE_DAYS ? rhr - rhr28.mean : null
-  if (rhr !== null) {
-    if (rhrDelta !== null) {
-      parts.push({ key: "rhr", value: clamp(0.7 - rhrDelta * 0.1), weight: 0.2 })
-      details.push(`FC repouso ${formatNumber(rhr, 0)} bpm (${signed(rhrDelta)})`)
-    } else details.push(`FC repouso ${formatNumber(rhr, 0)} bpm`)
-  }
-
-  /* Sono: duração e eficiência, só do Apple Health (sem a noite, fica de fora) */
-  const sleepMin = todayRow?.sleepMinutes ?? null
-  if (sleepMin !== null) {
-    const duration = clamp(sleepMin / SLEEP_TARGET_MIN)
+  if (sleep.lastNight !== null) {
     const eff = todayRow?.sleepEfficiency ?? null
-    const value = eff !== null ? duration * 0.75 + clamp((eff - 70) / 20) * 0.25 : duration
-    parts.push({ key: "sleep", value, weight: 0.25 })
-    details.push(`Sono ${formatSleep(sleepMin)}${eff !== null ? ` · ${Math.floor(eff)}%` : ""}`)
+    details.push(`Sono ${formatSleep(sleep.lastNight)}${eff !== null ? ` · ${Math.floor(eff)}%` : ""}`)
   }
-
-  /* Check-in: como o atleta se sente */
-  if (checkIn?.energy != null) parts.push({ key: "energy", value: (checkIn.energy - 1) / 4, weight: 0.15 })
-  if (checkIn?.soreness != null) {
-    parts.push({ key: "soreness", value: 1 - checkIn.soreness / 10, weight: 0.15 })
-    details.push(`Dor muscular ${checkIn.soreness}/10`)
-  }
-
-  const total = parts.reduce((a, p) => a + p.weight, 0)
-  const score = total ? Math.round((parts.reduce((a, p) => a + p.value * p.weight, 0) / total) * 100) : null
+  if (checkIn?.soreness != null) details.push(`Dor muscular ${checkIn.soreness}/10`)
 
   /* Alertas */
   const alerts: string[] = []
-  if (rhrDelta !== null && rhrDelta >= RHR_ALERT_BPM) {
-    alerts.push(`FC de repouso ${formatNumber(rhrDelta, 0)} bpm acima da sua média de 28 dias: sinal de cansaço, estresse ou doença chegando.`)
+  if (rhr.elevated) {
+    alerts.push(`FC de repouso ${formatNumber(rhr.delta!, 0)} bpm acima da sua média: sinal de cansaço, estresse ou doença chegando.`)
   }
   const lastThree = [0, 1, 2].map((i) => sorted.find((r) => keyOf(r) === addDays(today, -i)))
   const poorNightsStreak = lastThree.every((r) => r && r.sleepMinutes !== null && isPoorNight(r))
   if (poorNightsStreak) {
     alerts.push("3 noites ruins seguidas (menos de 6h ou eficiência abaixo de 85%): segure a intensidade.")
   }
-  if (hrv !== null && hrv28 && hrv28.n >= MIN_BASELINE_DAYS && hrv < hrv28.mean - 1.5 * Math.max(hrv28.sd, hrv28.mean * 0.05)) {
-    alerts.push("VFC bem abaixo do seu normal hoje.")
-  }
+  if (hrv.acuteDrop) alerts.push("VFC de hoje bem abaixo do seu normal.")
+  else if (hrv.status === "low") alerts.push("VFC dos últimos 7 dias abaixo da sua faixa normal: o corpo pede mais recuperação.")
 
   /* Última noite registrada (hoje ou a mais recente) */
   const lastNight = [...sorted].reverse().find((r) => r.sleepMinutes !== null) ?? null
   const lastSync = sorted.reduce<Date | null>((m, r) => (!m || r.updatedAt > m ? r.updatedAt : m), null)
+  const sleep7 = series(sorted, (r) => r.sleepMinutes).filter((d) => d.key >= addDays(today, -7) && d.key < today)
 
   return {
     score,
-    usesHealth: parts.some((p) => ["hrv", "rhr"].includes(p.key)) || todayRow?.sleepMinutes != null,
+    confidence,
+    usesHealth: confidence.used.some((k) => k === "hrv" || k === "rhr" || k === "sleep"),
     details,
     alerts,
+    hrv: { ...hrv, source: useNight ? ("night" as const) : ("day" as const) },
+    rhr,
+    sleep,
     /** 3 noites ruins seguidas (hoje e as 2 anteriores). */
     poorNightsStreak,
     lastNight: lastNight && {
@@ -164,15 +153,15 @@ export function computeRecovery(rows: HealthRow[], checkIn: CheckInRow | null, t
       poor: isPoorNight(lastNight),
     },
     averages: {
-      sleep7: sleep7 ? Math.round(sleep7.mean) : null,
-      hrv7: hrv7 ? Math.round(hrv7.mean) : null,
-      hrv28: hrv28 && hrv28.n >= MIN_BASELINE_DAYS ? Math.round(hrv28.mean) : null,
-      rhr28: rhr28 && rhr28.n >= MIN_BASELINE_DAYS ? Math.round(rhr28.mean) : null,
+      sleep7: sleep7.length ? Math.round(sleep7.reduce((a, d) => a + d.value, 0) / sleep7.length) : null,
+      sleepTarget: sleep.target,
+      hrvNormal: hrv.normal ? Math.round(hrv.normal.mean) : null,
+      rhrNormal: rhr.mean !== null ? Math.round(rhr.mean) : null,
     },
-    today: { hrv, rhr, rhrDelta },
+    today: { hrv: hrvToday, rhr: rhr.today, rhrDelta: rhr.delta },
     /** Última leitura de cada um, para quando hoje ainda não tem (o Watch nem sempre mede). */
     latest: {
-      hrv: latestOf(sorted, (r) => r.hrvMs),
+      hrv: latestOf(sorted, (r) => (useNight ? r.hrvNightMs : r.hrvMs)),
       rhr: latestOf(sorted, (r) => r.restingHr),
     },
     lastSync: lastSync ? `${dayMonthLabel(dayKey(lastSync))} às ${clock(lastSync)}` : null,

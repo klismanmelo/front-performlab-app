@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatNumber, formatSleep } from "@/lib/format"
 import { hrvInfo, rhrInfo, sleepInfo, type MetricInfo } from "@/lib/metric-info"
-import { SLEEP_TARGET_MIN, type Recovery } from "@/lib/services/recovery"
+import type { Recovery } from "@/lib/services/recovery"
 import { cn } from "@/lib/utils"
 
 const STAGES = [
@@ -19,7 +19,7 @@ const STAGES = [
 
 /** Sono da última noite, VFC e FC de repouso do Apple Health, com os alertas. */
 export function SleepCard({ recovery }: { recovery: Recovery }) {
-  const { lastNight, averages, today, latest, alerts, lastSync } = recovery
+  const { lastNight, averages, today, latest, alerts, lastSync, hrv, sleep } = recovery
 
   if (!lastNight && !latest.hrv && !latest.rhr && today.hrv === null && today.rhr === null) {
     return (
@@ -54,7 +54,7 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
           <MoonIcon className="size-4 text-muted-foreground" />
           Sono e recuperação
           <InfoHint
-            info={sleepInfo(lastNight?.sleepMinutes ?? null, lastNight?.efficiency ?? null, averages.sleep7)}
+            info={sleepInfo(lastNight?.sleepMinutes ?? null, lastNight?.efficiency ?? null, averages.sleep7, sleep.target, sleep.personal)}
           />
         </CardTitle>
         <CardDescription>
@@ -69,7 +69,7 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
                 label: lastNight.label,
                 dayKey: lastNight.key,
                 sleepMinutes: lastNight.sleepMinutes,
-                targetMinutes: SLEEP_TARGET_MIN,
+                targetMinutes: sleep.target,
                 efficiency: lastNight.efficiency,
                 bedtime: lastNight.bedtime,
                 wake: lastNight.wake,
@@ -151,23 +151,24 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
 
           <dl className="grid grid-cols-2 gap-3">
             <Metric
-              label="VFC hoje"
-              info={hrvInfo(today.hrv, averages.hrv28)}
-              value={today.hrv !== null ? formatNumber(today.hrv, 0) : "—"}
-              unit={today.hrv !== null ? "ms" : undefined}
+              label={hrv.source === "night" ? "VFC da noite (7d)" : "VFC (7d)"}
+              info={hrvInfo(hrv.rolling, today.hrv, hrv.normal, hrv.source)}
+              value={hrv.rolling !== null ? formatNumber(hrv.rolling, 0) : today.hrv !== null ? formatNumber(today.hrv, 0) : "—"}
+              unit={hrv.rolling !== null || today.hrv !== null ? "ms" : undefined}
               hint={
-                today.hrv === null
+                hrv.normal === null
                   ? latest.hrv
-                    ? `Sem leitura hoje · última ${latest.hrv.value} ms em ${latest.hrv.day}`
+                    ? `Calibrando a faixa normal · última ${latest.hrv.value} ms em ${latest.hrv.day}`
                     : "Sem leitura"
-                  : averages.hrv28 !== null
-                    ? `Normal (28d): ${averages.hrv28} ms`
-                    : "Calibrando a média (7 dias)"
+                  : `Normal: ${formatNumber(hrv.normal.low, 0)}–${formatNumber(hrv.normal.high, 0)} ms${
+                      today.hrv !== null ? ` · hoje ${formatNumber(today.hrv, 0)}` : ""
+                    }`
               }
+              warn={hrv.status === "low" || hrv.acuteDrop}
             />
             <Metric
               label="FC de repouso"
-              info={rhrInfo(today.rhr, averages.rhr28)}
+              info={rhrInfo(today.rhr, averages.rhrNormal)}
               value={today.rhr !== null ? formatNumber(today.rhr, 0) : "—"}
               unit={today.rhr !== null ? "bpm" : undefined}
               hint={
@@ -175,9 +176,9 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
                   ? latest.rhr
                     ? `Sem leitura hoje · última ${latest.rhr.value} bpm em ${latest.rhr.day}`
                     : "Sem leitura"
-                  : averages.rhr28 !== null
-                    ? `Normal (28d): ${averages.rhr28} bpm`
-                    : "Calibrando a média (7 dias)"
+                  : averages.rhrNormal !== null
+                    ? `Normal: ${averages.rhrNormal} bpm`
+                    : "Calibrando a média (10 dias)"
               }
               warn={today.rhrDelta !== null && today.rhrDelta >= 5}
             />

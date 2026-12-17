@@ -102,9 +102,25 @@ async function Painel() {
               <p className="mt-1 font-heading text-xl font-bold leading-tight md:text-2xl">
                 {readiness.headline}
               </p>
+              {readiness.reasons.length > 0 && (
+                <ul className="mt-1.5 flex flex-col gap-0.5 text-sm" aria-label="Motivos do veredito">
+                  {readiness.reasons.slice(0, 3).map((r) => (
+                    <li key={r.key} className={cn(r.level === "rest" ? "text-destructive" : "text-amber-400")}>
+                      {r.text}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {readiness.details.join(" · ")}
               </p>
+              {readiness.score !== null && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Confiança {readiness.confidence.level === "high" ? "alta" : readiness.confidence.level === "medium" ? "média" : "baixa"}
+                  {" · "}
+                  {readiness.confidence.used.length} de 5 sinais
+                </p>
+              )}
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 {readiness.needsCheckIn && (
                   <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link href="/atleta" />}>
