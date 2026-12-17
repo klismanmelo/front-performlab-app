@@ -60,6 +60,11 @@ export function weekdayShortOf(key: string) {
   return weekdayShort[dateFromKey(key).getUTCDay()]
 }
 
+/** "19:44" no fuso do atleta. */
+export function timeLabel(date: Date) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: APP_TIMEZONE, hour: "2-digit", minute: "2-digit" }).format(date)
+}
+
 /** "Sexta, 11 de dezembro" */
 export function longDateLabel(key: string) {
   const d = dateFromKey(key)

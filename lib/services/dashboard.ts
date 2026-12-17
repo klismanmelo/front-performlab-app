@@ -38,6 +38,8 @@ import { computeRecovery, healthBetween } from "./recovery"
 import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
 import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, type ActivityStats } from "./strava-data"
 import { getWaterToday } from "./water"
+import { watchKind, watchTitle } from "./history"
+import type { HistoryOrigin } from "@/lib/history-origin"
 import { getGameDay } from "./game-day"
 import { weightHistory } from "./weight"
 import { matchWatchWorkouts } from "@/lib/watch-match"
@@ -64,6 +66,7 @@ export async function getDashboard() {
       where: { userId: athlete.id, start: { gte: from, lt: weekEnd } },
       orderBy: { start: "asc" },
       select: {
+        id: true,
         name: true,
         sportType: true,
         start: true,
@@ -257,24 +260,52 @@ export async function getDashboard() {
     }
   })
 
-  /* Últimas sessões */
-  const recentSessions = completed
-    .slice()
-    .reverse()
-    .slice(0, 5)
-    .map((s) => ({
+  /*
+   * Últimas sessões: as registradas no app e os treinos do Apple Watch que não
+   * são nenhuma delas (ex.: um futebol gravado só no relógio), com a origem.
+   */
+  const usedWatch = new Set(watchBySession.values())
+  const appRecent = completed.map((s) => {
+    const w = watchBySession.get(s.id)
+    return {
       id: s.id,
+      href: `/historico/sessao?id=${s.id}`,
+      origin: (w ? "APP_WATCH" : "APP") as HistoryOrigin,
+      sortAt: s.date.getTime(),
       date: shortDateLabel(keyOf(s.date)),
       title: s.title,
-      kind: s.kind,
+      kind: s.kind as string,
       // A duração anotada vale; sem ela, a do Watch.
-      durationMin: s.durationMin ?? watchMinutes(watchBySession.get(s.id)),
-      rpe: s.rpe,
+      durationMin: s.durationMin ?? watchMinutes(w),
+      rpe: s.rpe as number | null,
+      rpeEstimated: false,
       highlight: sessionHighlight(s),
       stravaActivityId: s.stravaActivityId,
       weather: readWeather(s.weather),
-      watch: watchLine(watchBySession.get(s.id)),
+      watch: watchLine(w),
+      shareable: true,
+    }
+  })
+  const watchRecent = weekWorkouts
+    .filter((w) => !usedWatch.has(w) && w.start.getTime() <= Date.now())
+    .map((w) => ({
+      id: w.id,
+      href: `/historico/watch?id=${w.id}`,
+      origin: "WATCH" as HistoryOrigin,
+      sortAt: w.end.getTime(),
+      date: shortDateLabel(keyOf(w.start)),
+      title: watchTitle(w),
+      kind: watchKind(w) as string,
+      durationMin: watchMinutes(w),
+      rpe: estimateRpe(w.avgHr, maxHr) as number | null,
+      rpeEstimated: true,
+      highlight: w.name,
+      stravaActivityId: null as string | null,
+      weather: null,
+      watch: watchLine(w),
+      shareable: false,
     }))
+  const recentSessions = [...appRecent, ...watchRecent].sort((a, b) => b.sortAt - a.sortAt).slice(0, 5)
 
   return {
     header: {

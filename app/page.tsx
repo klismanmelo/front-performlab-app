@@ -3,6 +3,7 @@ import Link from "next/link"
 import { connection } from "next/server"
 import { CheckIcon, PlayIcon, XIcon } from "lucide-react"
 
+import { OriginBadge } from "@/components/historico/origin-badge"
 import { PageHeader } from "@/components/app/page-header"
 import { WeatherInline } from "@/components/app/weather-badge"
 import { WaterGoalIcon } from "@/components/agua/water-goal-icon"
@@ -325,7 +326,7 @@ function RecentSessions({
       <CardHeader>
         <CardTitle className="text-lg font-bold">Últimas sessões</CardTitle>
         <CardAction>
-          <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link href="/evolucao" />}>
+          <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link href="/historico" />}>
             Ver histórico
           </Button>
         </CardAction>
@@ -347,16 +348,22 @@ function RecentSessions({
                 )}
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{s.title}</p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <Link href={s.href} className="truncate text-sm font-medium hover:underline">
+                    {s.title}
+                  </Link>
+                  <OriginBadge origin={s.origin} />
+                </div>
                 <p className="truncate text-xs text-muted-foreground">
-                  {s.date} · {s.durationMin ?? "—"} min · RPE {s.rpe ?? "—"}
+                  {s.date} · {s.durationMin ?? "—"} min · RPE {s.rpeEstimated ? "~" : ""}
+                  {s.rpe ?? "—"}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">{s.highlight}</p>
+                {s.origin !== "WATCH" && <p className="truncate text-xs text-muted-foreground">{s.highlight}</p>}
                 {line(s) && <p className="truncate text-xs text-strava">{line(s)}</p>}
                 {watch(s) && <p className="truncate text-xs text-muted-foreground">{watch(s)}</p>}
                 {s.weather && <WeatherInline weather={s.weather} className="text-xs" />}
               </div>
-              <WorkoutShareButton sessionId={s.id} className="-mr-1.5 text-muted-foreground" />
+              {s.shareable && <WorkoutShareButton sessionId={s.id} className="-mr-1.5 text-muted-foreground" />}
             </li>
           ))}
         </ul>
@@ -379,17 +386,25 @@ function RecentSessions({
             {recentSessions.map((s) => (
               <TableRow key={s.id}>
                 <TableCell className="text-muted-foreground">{s.date}</TableCell>
-                <TableCell className="font-medium">{s.title}</TableCell>
+                <TableCell className="font-medium">
+                  <Link href={s.href} className="hover:underline">
+                    {s.title}
+                  </Link>
+                  <OriginBadge origin={s.origin} className="mt-1 flex" />
+                </TableCell>
                 <TableCell>{s.durationMin ?? "—"} min</TableCell>
-                <TableCell>{s.rpe ?? "—"}</TableCell>
+                <TableCell title={s.rpeEstimated ? "Estimado pela FC do Apple Watch" : undefined}>
+                  {s.rpeEstimated ? "~" : ""}
+                  {s.rpe ?? "—"}
+                </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {s.highlight}
+                  {s.origin !== "WATCH" && s.highlight}
                   {line(s) && <span className="block text-xs text-strava">{line(s)}</span>}
                   {watch(s) && <span className="block text-xs">{watch(s)}</span>}
                   {s.weather && <WeatherInline weather={s.weather} className="flex text-xs" />}
                 </TableCell>
                 <TableCell>
-                  <WorkoutShareButton sessionId={s.id} className="text-muted-foreground" />
+                  {s.shareable && <WorkoutShareButton sessionId={s.id} className="text-muted-foreground" />}
                 </TableCell>
               </TableRow>
             ))}

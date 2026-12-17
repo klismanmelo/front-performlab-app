@@ -1,8 +1,8 @@
 import "server-only"
 
-import type { ExerciseTracking, Prisma, SessionKind } from "@/generated/prisma/client"
+import type { Prisma, SessionKind } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
-import { formatNumber } from "@/lib/format"
+import { setsLine } from "@/lib/session-format"
 import { getCurrentAthlete, getCurrentAthleteId } from "./athlete"
 import { fetchWeather } from "./weather"
 
@@ -381,36 +381,6 @@ export const sessionCode = (number: number) => `PA-${String(number).padStart(4, 
 
 // Aceita também o bloco antigo ("PerformLab #PL-0142"), de antes da troca de nome.
 const BLOCK_START = /^(Prime Atleta #PA|PerformLab #PL)-\d+/
-
-const kg = (v: number) => `${formatNumber(v, 2)}kg`
-
-type SetRow = LinkSession["exercises"][number]["sets"][number]
-
-/** "3x8 72,5kg", "8x70kg, 2x6 75kg", "3x45s E/D", "3x5 60cm"... */
-function setsLine(tracking: ExerciseTracking, sets: SetRow[]) {
-  const piece = (s: SetRow) => {
-    switch (tracking) {
-      case "REPS_LOAD":
-        return { reps: s.reps ?? 0, unit: s.loadKg ? kg(s.loadKg) : "" }
-      case "REPS_ONLY":
-        return { reps: s.reps ?? 0, unit: s.loadKg ? `+${kg(s.loadKg)}` : "" }
-      case "REPS_HEIGHT":
-        return { reps: s.reps ?? 0, unit: s.heightCm ? `${formatNumber(s.heightCm)}cm` : "" }
-      case "TIME":
-        return { reps: `${s.durationSec ?? 0}s`, unit: s.side === "BOTH" ? "E/D" : s.side === "LEFT" ? "E" : s.side === "RIGHT" ? "D" : "" }
-      case "DISTANCE":
-        return { reps: `${formatNumber(s.distanceM ?? 0)}m`, unit: s.durationSec ? `${s.durationSec}s` : "" }
-    }
-  }
-  const groups: { count: number; reps: string | number; unit: string }[] = []
-  for (const s of sets) {
-    const p = piece(s)
-    const last = groups.at(-1)
-    if (last && last.reps === p.reps && last.unit === p.unit) last.count++
-    else groups.push({ count: 1, ...p })
-  }
-  return groups.map((g) => `${g.count}x${g.reps}${g.unit ? ` ${g.unit}` : ""}`).join(", ")
-}
 
 /** Bloco que vai para a descrição da atividade. Nada do Strava entra aqui. */
 export function descriptionBlock(session: LinkSession) {

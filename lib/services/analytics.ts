@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db"
 import { estimateOneRepMax } from "@/lib/format"
+import { setsLine } from "@/lib/session-format"
 
 /** Sessões no intervalo [from, to), com exercícios e séries. */
 export async function sessionsBetween(userId: string, from: Date, to: Date) {
@@ -54,15 +55,18 @@ export function bestOneRepMaxByExercise(s: SessionWithSets) {
 /** Resumo de uma linha para a lista de sessões. */
 export function sessionHighlight(s: SessionWithSets) {
   if (s.kind === "FOOTBALL") return s.notes?.split("\n")[0] || (s.stravaActivityId ? "Jogo" : "Ligue ao Strava para ver distância e sprints")
-  let top: { name: string; sets: number; reps: number; load: number } | null = null
+  let top: { name: string; sets: number; reps: number; load: number; item: SessionWithSets["exercises"][number] } | null = null
   for (const item of s.exercises) {
     for (const set of item.sets) {
       const load = set.loadKg ?? 0
       if (!top || load > top.load)
-        top = { name: item.exercise.name, sets: item.sets.length, reps: set.reps ?? 0, load }
+        top = { name: item.exercise.name, sets: item.sets.length, reps: set.reps ?? 0, load, item }
     }
   }
   if (!top) return s.notes?.split("\n")[0] || "—"
+  // Tempo e distância não têm repetições: "Pular corda 3x120s E/D", não "3×0".
+  const tracking = top.item.exercise.tracking
+  if (tracking === "TIME" || tracking === "DISTANCE") return `${top.name} ${setsLine(tracking, top.item.sets)}`
   const load = top.load ? ` · ${top.load.toLocaleString("pt-BR")} kg` : ""
   return `${top.name} ${top.sets}×${top.reps}${load}`
 }
