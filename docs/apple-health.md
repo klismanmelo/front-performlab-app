@@ -5,6 +5,10 @@ sono (AutoSleep ou Apple Watch), a VFC, a FC de repouso, o VO2máx e o peso. Ess
 dados alimentam a prontidão do Painel, o card "Sono e recuperação" e os gráficos
 da Evolução.
 
+> **Jeito automático:** o app Prime Atleta Sync (pasta `ios/`) faz tudo isto
+> sozinho, sem Health Auto Export. Veja [ios/README.md](../ios/README.md). Esta
+> página descreve a importação pelo Health Auto Export, que continua funcionando.
+
 ```
 AutoSleep / Apple Watch ──► Apple Health ──► Health Auto Export ──► arquivo JSON ──► aba Atleta
                                                                └──► automação REST API (Premium) ──► /api/health/import
