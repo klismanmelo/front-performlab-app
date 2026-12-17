@@ -46,11 +46,3 @@ export async function listCheckIns(limit = 30) {
     take: limit,
   })
 }
-
-/** Frase da prontidão (o cálculo está em recovery.ts). */
-export function readinessHeadline(score: number) {
-  if (score >= 75) return "Pronto para treinar pesado"
-  if (score >= 55) return "Bom para treinar, sem exagero"
-  if (score >= 40) return "Prefira um treino leve"
-  return "Dia de recuperação"
-}

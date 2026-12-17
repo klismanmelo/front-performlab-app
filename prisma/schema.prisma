@@ -837,6 +837,10 @@ model HealthDaily {
 
   /// VFC (SDNN) em ms, média do dia.
   hrvMs             Float?
+  /// VFC (SDNN) em ms, média só das leituras feitas dormindo (noite que acaba neste dia).
+  hrvNightMs        Float?
+  /// Quantas leituras entraram em hrvNightMs (um reenvio parcial não sobrescreve uma noite mais completa).
+  hrvNightCount     Int?
   /// FC de repouso em bpm.
   restingHr         Float?
   /// VO2máx em mL/(kg·min).

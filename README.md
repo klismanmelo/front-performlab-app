@@ -234,3 +234,13 @@ Sem o app: exporte um JSON no app Health Auto Export (iPhone) com sono, VFC, FC 
 VO2máx e peso e envie no card **Apple Health** da tela Atleta. A automação do app
 (assinatura paga) também funciona, por `POST /api/health/import` com
 `HEALTH_IMPORT_TOKEN`. Passo a passo em [docs/apple-health.md](docs/apple-health.md).
+
+## Prontidão (cálculos)
+
+A nota de 0 a 100 e o veredito do dia (treinar forte, treinar leve ou
+descansar) são calculados em [lib/readiness.ts](lib/readiness.ts), sem IA: VFC
+da noite (média de 7 dias contra a faixa normal do atleta), FC de repouso e sono
+contra as médias pessoais, check-in, ACWR, monotonia e strain. A matemática, os
+limites e as referências estão no documento
+[Prime Atleta: cálculos da Prontidão](https://claude.ai/artifact/EzeQpmNgtTfuWYFqUSo7Ud).
+Mudou uma regra, atualize o documento. Testes: `npm test`.

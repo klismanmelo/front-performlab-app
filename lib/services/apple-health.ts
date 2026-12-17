@@ -5,6 +5,7 @@ import type { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
 import { dateFromKey } from "@/lib/dates"
 import { getCurrentAthleteId } from "./athlete"
+import { nightHrvKey, wakeDayKey, type WallTime } from "@/lib/health-night"
 import { mergeHealthWater } from "./water"
 
 /**
@@ -92,7 +93,6 @@ type Field = "sleep" | "hrvMs" | "restingHr" | "vo2Max" | "weightKg" | "waterMl"
 
 /* ---------------------------------- Datas ---------------------------------- */
 
-type WallTime = { instant: Date; local: string } // local = "YYYY-MM-DD HH:mm:ss" no relógio do iPhone
 
 /** Lê "2026-12-11 23:10:00 -0300" (ou ISO 8601). Guarda o instante e a hora local. */
 export function parseHaeDate(value: unknown): WallTime | null {
@@ -109,14 +109,7 @@ export function parseHaeDate(value: unknown): WallTime | null {
   return { instant, local: `${day} ${hms}` }
 }
 
-/**
- * Dia ao qual uma noite pertence: o dia local em que ela terminou, contando
- * que tudo o que acaba depois das 18h já é da noite seguinte.
- */
-export function wakeDayKey(end: WallTime) {
-  const naive = new Date(`${end.local.replace(" ", "T")}Z`)
-  return new Date(naive.getTime() + 6 * 3600_000).toISOString().slice(0, 10)
-}
+export { wakeDayKey }
 
 const localDay = (w: WallTime) => w.local.slice(0, 10)
 
@@ -138,6 +131,8 @@ type SleepNight = {
 type DayData = {
   sleep?: SleepNight
   hrv: { v: number; source: string | null }[]
+  /** Leituras de VFC feitas durante o sono que termina neste dia. */
+  hrvNight: number[]
   rhr: { v: number; source: string | null }[]
   vo2?: { v: number; t: number; source: string | null }
   weight?: { v: number; t: number; source: string | null }
@@ -160,9 +155,11 @@ export function parseHealthExport(payload: HealthExport) {
   const days = new Map<string, DayData>()
   const day = (key: string) => {
     let d = days.get(key)
-    if (!d) days.set(key, (d = { hrv: [], rhr: [], water: [] }))
+    if (!d) days.set(key, (d = { hrv: [], hrvNight: [], rhr: [], water: [] }))
     return d
   }
+  // Toda leitura de VFC, para separar depois as que foram feitas dormindo.
+  const hrvReadings: { when: WallTime; v: number }[] = []
   const ignored = new Set<string>()
   const counts: Record<string, number> = {}
 
@@ -193,7 +190,10 @@ export function parseHealthExport(payload: HealthExport) {
       const d = day(localDay(when))
       if (field === "hrvMs") {
         if (units === "s") value *= 1000
-        if (value > 0 && value < 400) d.hrv.push({ v: value, source })
+        if (value > 0 && value < 400) {
+          d.hrv.push({ v: value, source })
+          hrvReadings.push({ when, v: value })
+        }
       } else if (field === "restingHr") {
         if (units.includes("/s") || units === "hz") value *= 60
         if (value >= 25 && value <= 160) d.rhr.push({ v: value, source })
@@ -213,6 +213,12 @@ export function parseHealthExport(payload: HealthExport) {
     }
   }
 
+  // VFC da noite: só as leituras feitas dormindo (ver nightHrvKey).
+  for (const r of hrvReadings) {
+    const key = nightHrvKey(r.when, (k) => days.get(k)?.sleep ?? null)
+    if (key) day(key).hrvNight.push(r.v)
+  }
+
   const result: ParsedDay[] = []
   for (const [key, d] of [...days].sort(([a], [b]) => a.localeCompare(b))) {
     const data: ParsedDay["data"] = {}
@@ -226,6 +232,10 @@ export function parseHealthExport(payload: HealthExport) {
       data.hrvMs = round1(d.hrv.reduce((a, p) => a + p.v, 0) / d.hrv.length)
       const s = d.hrv.find((p) => p.source)?.source
       if (s) sources.hrvMs = s
+    }
+    if (d.hrvNight.length) {
+      data.hrvNightMs = round1(d.hrvNight.reduce((a, v) => a + v, 0) / d.hrvNight.length)
+      data.hrvNightCount = d.hrvNight.length
     }
     if (d.rhr.length) {
       // Normalmente um valor por dia; se vierem vários, fica o último (o mais completo).
@@ -500,10 +510,15 @@ export async function importHealthExport(payload: HealthExport, userId?: string)
       const date = dateFromKey(d.date)
       const existing = await tx.healthDaily.findUnique({
         where: { userId_date: { userId, date } },
-        select: { sources: true },
+        select: { sources: true, hrvNightCount: true },
       })
       const sources: Record<string, unknown> = { ...((existing?.sources as Record<string, unknown> | null) ?? {}), ...d.sources }
       const data = { ...d.data }
+      // Envio que pegou só parte da noite (ex.: começou no meio dela): fica a noite mais completa.
+      if (existing?.hrvNightCount && (data.hrvNightCount ?? 0) < existing.hrvNightCount) {
+        delete data.hrvNightMs
+        delete data.hrvNightCount
+      }
       // Dia com água registrada no app: o Saúde não sobrescreve, vale o maior (lib/water.ts).
       if (typeof data.waterMl === "number") {
         const merged = mergeHealthWater(existing?.sources, data.waterMl)

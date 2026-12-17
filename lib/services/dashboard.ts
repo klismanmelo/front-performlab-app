@@ -33,7 +33,7 @@ import {
   sessionsBetween,
 } from "./analytics"
 import { getCurrentAthlete } from "./athlete"
-import { readinessHeadline } from "./check-ins"
+import { BASELINE_DAYS, DAY_LEVELS, decideDay, loadSignals } from "@/lib/readiness"
 import { computeRecovery, healthBetween } from "./recovery"
 import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
 import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, type ActivityStats } from "./strava-data"
@@ -61,7 +61,7 @@ export async function getDashboard() {
     sessionsBetween(athlete.id, from, weekEnd),
     prisma.dailyCheckIn.findFirst({ where: { userId: athlete.id }, orderBy: { date: "desc" } }),
     weightHistory(athlete.id),
-    healthBetween(athlete.id, addDays(today, -35), today),
+    healthBetween(athlete.id, addDays(today, -(BASELINE_DAYS + 1)), today),
     prisma.healthWorkout.findMany({
       where: { userId: athlete.id, start: { gte: from, lt: weekEnd } },
       orderBy: { start: "asc" },
@@ -106,21 +106,9 @@ export async function getDashboard() {
     return k >= fromKey && k < toKey
   }
 
-  /* Prontidão: Apple Health (sono, VFC, FC de repouso) + check-in de hoje */
+  /* Prontidão: Apple Health (VFC da noite, FC de repouso, sono) + check-in de hoje */
   const todayCheckIn = checkIn && checkIn.date.toISOString().slice(0, 10) === today ? checkIn : null
   const recovery = computeRecovery(health, todayCheckIn, today)
-  const readiness = {
-    score: recovery.score,
-    headline:
-      recovery.score === null
-        ? "Faça o check-in de hoje"
-        : readinessHeadline(recovery.score),
-    details: recovery.details.length
-      ? recovery.details
-      : ["Dor muscular e disposição em 30 segundos na aba Atleta"],
-    needsCheckIn: !todayCheckIn,
-    info: readinessInfo(recovery.score, recovery.details, !todayCheckIn),
-  }
 
   /* Carga aguda (7 dias) : crônica (média semanal de 28 dias) */
   const acute = loadItems.filter((s) => inRange(s, addDays(today, -6), tomorrow)).reduce((a, s) => a + sessionLoad(s), 0)
@@ -150,6 +138,41 @@ export async function getDashboard() {
     info: acwrInfo(ratio, acute, chronic, calibrating),
   } as const
 
+  /* Veredito do dia: Prontidão + carga (lib/readiness.ts) */
+  const loadByDay = new Map<string, number>()
+  for (const s of loadItems) loadByDay.set(keyOf(s.date), (loadByDay.get(keyOf(s.date)) ?? 0) + sessionLoad(s))
+  const load = loadSignals(loadByDay, today)
+  const footballEnds = [
+    ...completed.filter((s) => s.kind === "FOOTBALL").map((s) => s.date),
+    ...weekWorkouts.filter((w) => workoutLoadKind(w) === "FOOTBALL").map((w) => w.end),
+  ]
+  const lastFootball = footballEnds.filter((d) => d.getTime() <= Date.now()).sort((a, b) => b.getTime() - a.getTime())[0]
+  const day = decideDay({
+    score: recovery.score,
+    hrv: recovery.hrv,
+    rhr: recovery.rhr,
+    sleep: recovery.sleep,
+    poorNightsStreak: recovery.poorNightsStreak,
+    energy: todayCheckIn?.energy ?? null,
+    soreness: todayCheckIn?.soreness ?? null,
+    acwr: ratio,
+    acwrCalibrating: calibrating,
+    load,
+    hoursSinceFootball: lastFootball ? (Date.now() - lastFootball.getTime()) / 3_600_000 : null,
+  })
+  const readiness = {
+    score: recovery.score,
+    level: day.level,
+    headline: day.level === null ? "Faça o check-in de hoje" : DAY_LEVELS[day.level].label,
+    reasons: day.reasons,
+    confidence: recovery.confidence,
+    details: recovery.details.length
+      ? recovery.details
+      : ["Dor muscular e disposição em 30 segundos na aba Atleta"],
+    needsCheckIn: !todayCheckIn,
+    info: readinessInfo(recovery.score, day.level, day.reasons, recovery.confidence, recovery.details),
+  }
+
   /* Jogo marcado ("Tenho jogo"): veredito em 5 níveis e plano de água */
   const todaySleep = recovery.lastNight?.key === today ? recovery.lastNight : null
   const game = await getGameDay(athlete.id, today, {
@@ -163,10 +186,7 @@ export async function getDashboard() {
     rhrDelta: recovery.today.rhrDelta,
     acwr: ratio,
     acwrCalibrating: calibrating,
-    footballEnds: [
-      ...completed.filter((s) => s.kind === "FOOTBALL").map((s) => s.date),
-      ...weekWorkouts.filter((w) => workoutLoadKind(w) === "FOOTBALL").map((w) => w.end),
-    ],
+    footballEnds,
     weightKg: weights[0]?.weightKg ?? null,
     maxApparentC: water.weatherToday?.maxApparentC ?? null,
   })
@@ -315,6 +335,7 @@ export async function getDashboard() {
     readiness,
     recovery,
     loadRatio,
+    load,
     weekSessions,
     weekPlan,
     weekWaterDays,

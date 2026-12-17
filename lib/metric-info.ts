@@ -1,4 +1,5 @@
 import { formatNumber, formatSleep } from "./format"
+import { DAY_LEVELS, SIGNAL_LABELS, type Confidence, type DayLevel, type DayReason } from "./readiness"
 
 /**
  * Explicações dos cards (o "ⓘ" ao lado do título): o que o número significa,
@@ -34,21 +35,36 @@ const n = (v: number, d = 0) => formatNumber(v, d)
 
 /* ------------------------------ Painel ------------------------------ */
 
-export function readinessInfo(score: number | null, details: string[], needsCheckIn: boolean): MetricInfo {
+export function readinessInfo(
+  score: number | null,
+  level: DayLevel | null,
+  reasons: DayReason[],
+  confidence: Confidence,
+  details: string[]
+): MetricInfo {
+  const used = confidence.used.map((k) => SIGNAL_LABELS[k])
+  const missing = confidence.missing.map((k) => SIGNAL_LABELS[k])
+  const confidenceText =
+    confidence.level === "high" ? "alta" : confidence.level === "medium" ? "média" : "baixa"
   return {
     title: "Prontidão de hoje",
-    what: "Nota de 0 a 100 de quão recuperado você está. Junta VFC, FC de repouso e sono (Apple Health) com o check-in de disposição e dor muscular, sempre comparando com o seu próprio normal.",
+    what: "Nota de 0 a 100 de quão recuperado você está, comparando você com você mesmo: VFC da noite (média de 7 dias contra a sua faixa normal), FC de repouso e sono contra as suas médias, e o check-in de disposição e dor. Um dia no seu normal vale cerca de 75. O veredito junta a nota com a carga de treino (ACWR, monotonia, jogo recente) e vale o pior motivo.",
     now:
       score === null
-        ? "Ainda sem dados de hoje. Faça o check-in ou envie os dados do Apple Health."
-        : `Nota ${score} com base em: ${details.join(", ")}.${needsCheckIn ? " Sem check-in hoje, a nota usa só o Apple Health." : ""}`,
-    zones: [
-      { label: "Recuperação", range: "0–39", tone: "bad", tip: "Descanso, mobilidade ou treino bem leve. Priorize o sono hoje." },
-      { label: "Treino leve", range: "40–54", tone: "warn", tip: "Treine com intensidade baixa e menos volume." },
-      { label: "Bom", range: "55–74", tone: "good", tip: "Treine normal, sem buscar recordes." },
-      { label: "Pronto", range: "75–100", tone: "good", tip: "Bom dia para treino forte ou jogo." },
-    ],
-    current: score === null ? null : score < 40 ? 0 : score < 55 ? 1 : score < 75 ? 2 : 3,
+        ? "Ainda sem dados de hoje. Faça o check-in ou sincronize o Apple Health."
+        : [
+            `Nota ${score} com base em: ${details.join(", ")}.`,
+            `Confiança ${confidenceText}: entraram ${used.join(", ")}${missing.length ? `; faltou ${missing.join(", ")}` : ""}.`,
+            reasons.length ? `Motivos: ${reasons.map((r) => r.text).join("; ")}.` : "Nenhum sinal fora do seu normal.",
+          ].join(" "),
+    zones: (["rest", "easy", "hard"] as const).map((k) => ({
+      label: DAY_LEVELS[k].label,
+      range: k === "rest" ? "< 40" : k === "easy" ? "40–59" : "≥ 60",
+      tone: DAY_LEVELS[k].tone,
+      tip: DAY_LEVELS[k].tip,
+    })),
+    current: level === null ? null : level === "rest" ? 0 : level === "easy" ? 1 : 2,
+    tips: ["A nota é um apoio à decisão, não diagnóstico. Dor forte, febre ou queda de rendimento que não passa pedem um profissional de saúde."],
   }
 }
 
@@ -101,43 +117,56 @@ export function weekSessionsInfo(done: number, planned: number): MetricInfo {
   }
 }
 
-export function sleepInfo(minutes: number | null, efficiency: number | null, avg7: number | null): MetricInfo {
+export function sleepInfo(
+  minutes: number | null,
+  efficiency: number | null,
+  avg7: number | null,
+  target: number,
+  personal: boolean
+): MetricInfo {
   const poor = minutes !== null && (minutes < 360 || (efficiency !== null && efficiency < 85))
+  const ratio = minutes === null ? null : minutes / target
   return {
     title: "Sono",
-    what: "Horas dormidas na última noite e eficiência (tempo dormindo ÷ tempo na cama), vindos do Apple Health.",
+    what: `Horas dormidas na última noite e eficiência (tempo dormindo ÷ tempo na cama), vindos do Apple Health. A meta é a sua média de 28 noites, nunca abaixo de 7h${personal ? "" : " (até lá, 8h)"}.`,
     now:
       minutes === null
         ? "Nenhuma noite registrada. O sono só é gravado quando você dorme com o Apple Watch."
-        : `Última noite: ${formatSleep(minutes)}${efficiency !== null ? `, eficiência ${Math.floor(efficiency)}%` : ""}.${
+        : `Última noite: ${formatSleep(minutes)}${efficiency !== null ? `, eficiência ${Math.floor(efficiency)}%` : ""}. Sua meta: ${formatSleep(target)}.${
             avg7 !== null ? ` Média de 7 dias: ${formatSleep(avg7)}.` : ""
           }`,
     zones: [
-      { label: "Noite ruim", range: "< 6h ou < 85%", tone: "bad", tip: "Evite treino intenso hoje. Deite mais cedo e corte tela e cafeína à noite." },
-      { label: "Razoável", range: "6h–8h", tone: "warn", tip: "Dá para treinar. Tente dormir 30–60 min a mais." },
-      { label: "Ótimo", range: "≥ 8h", tone: "good", tip: "Mantenha horários regulares para dormir e acordar." },
+      { label: "Noite ruim", range: "< 80% da meta, < 6h ou < 85%", tone: "bad", tip: "Evite treino intenso hoje. Deite mais cedo e corte tela e cafeína à noite." },
+      { label: "Um pouco abaixo", range: "80–100% da meta", tone: "warn", tip: "Dá para treinar. Tente dormir 30–60 min a mais." },
+      { label: "Na meta", range: "≥ 100% da meta", tone: "good", tip: "Mantenha horários regulares para dormir e acordar." },
     ],
-    current: minutes === null ? null : poor ? 0 : minutes < 480 ? 1 : 2,
+    current: ratio === null ? null : poor || ratio < 0.8 ? 0 : ratio < 1 ? 1 : 2,
   }
 }
 
-export function hrvInfo(today: number | null, normal: number | null): MetricInfo {
-  const ratio = today !== null && normal ? today / normal : null
+export function hrvInfo(
+  rolling: number | null,
+  today: number | null,
+  normal: { low: number; mean: number; high: number } | null,
+  source: "night" | "day"
+): MetricInfo {
   return {
     title: "VFC (variabilidade da FC)",
-    what: "Variação entre um batimento e outro (SDNN, em ms). Mais alta costuma indicar corpo recuperado. Compare só com o seu próprio normal, não com outras pessoas.",
+    what: `Variação entre um batimento e outro (SDNN, em ms). Mais alta costuma indicar corpo recuperado. O app usa a média dos últimos 7 dias${
+      source === "night" ? " das leituras feitas dormindo" : ""
+    } e compara com a sua faixa normal (seus 60 dias, média ± meio desvio). Compare só com você mesmo, não com outras pessoas.`,
     now:
-      today === null
-        ? "Sem leitura hoje. O Apple Watch mede durante o sono."
-        : normal
-          ? `Hoje ${n(today)} ms; seu normal (28 dias) é ${n(normal)} ms (${n(ratio! * 100)}%).`
-          : `Hoje ${n(today)} ms. A comparação começa depois de 7 dias de leituras.`,
+      rolling === null
+        ? normal
+          ? `Poucas leituras nos últimos 7 dias${today !== null ? ` (hoje ${n(today)} ms)` : ""}. A tendência precisa de 3 dias com leitura.`
+          : "Calibrando: a faixa normal aparece depois de 10 dias com leitura."
+        : `Média de 7 dias: ${n(rolling)} ms. Sua faixa normal: ${n(normal!.low)}–${n(normal!.high)} ms${today !== null ? `. Hoje: ${n(today)} ms` : ""}.`,
     zones: [
-      { label: "Abaixo do normal", range: "< 85%", tone: "warn", tip: "Sinal de cansaço ou estresse. Prefira treino leve e durma bem." },
-      { label: "No seu normal", range: "85–110%", tone: "good", tip: "Siga o plano." },
-      { label: "Acima do normal", range: "> 110%", tone: "good", tip: "Boa recuperação. Bom dia para treino forte." },
+      { label: "Abaixo do normal", range: normal ? `< ${n(normal.low)} ms` : undefined, tone: "warn", tip: "Sinal de cansaço, estresse ou doença. Prefira treino leve e durma bem." },
+      { label: "No seu normal", range: normal ? `${n(normal.low)}–${n(normal.high)} ms` : undefined, tone: "good", tip: "Siga o plano." },
+      { label: "Acima do normal", range: normal ? `> ${n(normal.high)} ms` : undefined, tone: "good", tip: "Boa recuperação. Bom dia para treino forte." },
     ],
-    current: ratio === null ? null : ratio < 0.85 ? 0 : ratio <= 1.1 ? 1 : 2,
+    current: rolling === null || !normal ? null : rolling < normal.low ? 0 : rolling <= normal.high ? 1 : 2,
   }
 }
 
@@ -145,13 +174,13 @@ export function rhrInfo(today: number | null, normal: number | null): MetricInfo
   const delta = today !== null && normal ? today - normal : null
   return {
     title: "FC de repouso",
-    what: "Batimentos por minuto em repouso, medidos pelo Apple Watch. Subir acima do seu normal costuma indicar cansaço acumulado, estresse ou doença chegando.",
+    what: "Batimentos por minuto em repouso, medidos pelo Apple Watch. Subir acima do seu normal (média de 60 dias) costuma indicar cansaço acumulado, estresse ou doença chegando.",
     now:
       today === null
         ? "Sem leitura hoje."
         : normal
-          ? `Hoje ${n(today)} bpm; seu normal (28 dias) é ${n(normal)} bpm (${delta! >= 0 ? "+" : "−"}${n(Math.abs(delta!))}).`
-          : `Hoje ${n(today)} bpm. A comparação começa depois de 7 dias de leituras.`,
+          ? `Hoje ${n(today)} bpm; seu normal é ${n(normal)} bpm (${delta! >= 0 ? "+" : "−"}${n(Math.abs(delta!))}).`
+          : `Hoje ${n(today)} bpm. A comparação começa depois de 10 dias de leituras.`,
     zones: [
       { label: "No normal", range: "até +2 bpm", tone: "good", tip: "Recuperação em dia. Siga o plano." },
       { label: "Fique de olho", range: "+3 a +4 bpm", tone: "warn", tip: "Hidrate, durma bem e evite exagerar hoje." },
