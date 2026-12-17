@@ -1,29 +1,39 @@
 import SwiftUI
 
-/// Tela única do app: conectar, ver o último envio e sincronizar na hora.
+/// Conectado: abas Hoje (resumo + água) e Sincronização (Apple Health).
+/// Sem conexão: a tela de conectar.
 struct ContentView: View {
     @Environment(AppState.self) private var state
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if state.isConnected {
-                    ConnectedView()
-                } else {
+        Group {
+            if state.isConnected {
+                TabView {
+                    HomeView()
+                        .tabItem { Label("Hoje", systemImage: "bolt.heart.fill") }
+                    NavigationStack {
+                        SyncView()
+                            .navigationTitle("Sincronização")
+                    }
+                    .tabItem { Label("Sincronização", systemImage: "arrow.triangle.2.circlepath") }
+                }
+            } else {
+                NavigationStack {
                     ConnectView()
+                        .toolbar(.hidden, for: .navigationBar)
                 }
             }
-            .navigationTitle("Prime Atleta Sync")
         }
         .tint(Color.brand)
         .preferredColorScheme(.dark)
     }
 }
 
-// MARK: - Conectado
+// MARK: - Sincronização com o Apple Health
 
-private struct ConnectedView: View {
+private struct SyncView: View {
     @Environment(AppState.self) private var state
+    @Environment(HomeStore.self) private var home
     @State private var confirmDisconnect = false
 
     var body: some View {
@@ -39,8 +49,9 @@ private struct ConnectedView: View {
                 }
                 .padding(.vertical, 4)
             }
+            .listRowBackground(Color.card)
 
-            Section("Último envio") {
+            Section("Último envio do Apple Health") {
                 if state.isSyncing {
                     HStack(spacing: 10) {
                         ProgressView()
@@ -60,9 +71,10 @@ private struct ConnectedView: View {
                 if let error = state.lastError, !state.isSyncing {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.warn)
                 }
             }
+            .listRowBackground(Color.card)
 
             Section {
                 Button {
@@ -85,21 +97,36 @@ private struct ConnectedView: View {
                     Label("Permissões do Saúde", systemImage: "heart.text.square")
                 }
             } footer: {
-                Text("O app envia sozinho algumas vezes por dia e logo depois dos treinos do Apple Watch. Não precisa abrir. Para isso, não feche o app deslizando para cima e desbloqueie o iPhone normalmente durante o dia. Para mudar o que o app lê: Ajustes › Saúde › Acesso a Dados e Dispositivos › PA Sync.")
+                Text("O app envia sozinho algumas vezes por dia e logo depois dos treinos do Apple Watch. Não precisa abrir. Para isso, não feche o app deslizando para cima e desbloqueie o iPhone normalmente durante o dia. Para mudar o que o app lê: Ajustes › Saúde › Acesso a Dados e Dispositivos › Prime Atleta.")
             }
+            .listRowBackground(Color.card)
 
             Section {
                 Button("Desconectar este iPhone", role: .destructive) { confirmDisconnect = true }
             } footer: {
                 Text("Para parar de vez, remova também o aparelho na tela Atleta do Prime Atleta.")
             }
+            .listRowBackground(Color.card)
         }
+        .canvasBackground()
         .refreshable { await SyncEngine.shared.sync(.manual) }
         .confirmationDialog("Desconectar este iPhone?", isPresented: $confirmDisconnect, titleVisibility: .visible) {
-            Button("Desconectar", role: .destructive) { state.disconnect() }
+            Button("Desconectar", role: .destructive) {
+                Task {
+                    await home.clear()
+                    state.disconnect()
+                }
+            }
         } message: {
-            Text("O app para de enviar dados. Os dados que já estão no Prime Atleta continuam lá.")
+            Text(disconnectMessage)
         }
+    }
+
+    private var disconnectMessage: String {
+        let base = "O app para de enviar dados. Os dados que já estão no Prime Atleta continuam lá."
+        let pending = home.pending.filter { $0.kind == .add }.count
+        guard pending > 0 else { return base }
+        return base + " Atenção: \(pending == 1 ? "1 registro de água ainda não foi enviado e será perdido" : "\(pending) registros de água ainda não foram enviados e serão perdidos")."
     }
 }
 
@@ -113,22 +140,23 @@ private struct ConnectView: View {
     var body: some View {
         Form {
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: "applewatch.radiowaves.left.and.right")
-                        .font(.system(size: 36))
-                        .foregroundStyle(Color.brand)
-                    Text("Seu sono, VFC, FC de repouso e treinos do Apple Watch indo sozinhos para o Prime Atleta.")
+                VStack(alignment: .leading, spacing: 14) {
+                    Wordmark(height: 44)
+                    Text("Sua prontidão, carga e água na mão. E o sono, a VFC e os treinos do Apple Watch indo sozinhos para o Prime Atleta.")
                         .font(.headline)
+                        .foregroundStyle(Color.ink)
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, 10)
             }
+            .listRowBackground(Color.clear)
 
             Section("Como conectar") {
                 Text("1. No Prime Atleta, abra **Atleta › App do iPhone** e toque em **Conectar iPhone**.")
-                Text("2. No iPhone, toque em **Abrir no app Prime Atleta Sync**. Pronto.")
+                Text("2. No iPhone, toque em **Abrir no app Prime Atleta**. Pronto.")
                 Text("Abriu no computador? Copie o endereço e o código e cole aqui embaixo.")
                     .foregroundStyle(.secondary)
             }
+            .listRowBackground(Color.card)
 
             Section("Ou cole à mão") {
                 TextField("Endereço (ex.: primeatleta.vercel.app)", text: $server)
@@ -153,12 +181,14 @@ private struct ConnectView: View {
                 }
                 .disabled(state.isConnecting || server.isEmpty || token.isEmpty)
             }
+            .listRowBackground(Color.card)
 
             if let error = state.connectError {
                 Section {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.warn)
                 }
+                .listRowBackground(Color.card)
             }
 
             if !HealthReader.isAvailable {
@@ -166,12 +196,9 @@ private struct ConnectView: View {
                     Text("Este aparelho não tem o app Saúde (iPad ou simulador sem dados). Use num iPhone.")
                         .foregroundStyle(.secondary)
                 }
+                .listRowBackground(Color.card)
             }
         }
+        .canvasBackground()
     }
-}
-
-extension Color {
-    /// Verde-limão do Prime Atleta.
-    static let brand = Color(red: 0.776, green: 0.945, blue: 0.208) // #C6F135
 }

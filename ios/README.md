@@ -1,15 +1,55 @@
-# Prime Atleta Sync (iPhone)
+# Prime Atleta no iPhone
 
-App pequeno para iPhone que lê o Apple Health e envia sozinho para o Prime
-Atleta: sono, VFC, FC de repouso, VO2máx, peso, água e os treinos do Apple
-Watch (com FC minuto a minuto). Ele substitui a exportação manual do Health Auto
-Export. O app principal continua sendo o site; este app só sincroniza.
+App do Prime Atleta para iPhone (na tela inicial aparece como **Prime Atleta**;
+o projeto no Xcode continua `PrimeAtletaSync`). Ele faz três coisas:
+
+1. **Tela Hoje, para consulta rápida:** prontidão do dia e veredito (treinar
+   forte, leve ou descansar), veredito do jogo quando há jogo marcado, carga da
+   semana (ACWR e as últimas 8 semanas), sono, VFC, FC de repouso e os últimos
+   treinos. Os números vêm prontos do servidor, do mesmo cálculo do Painel.
+2. **Água:** botões de +250, +500 e +750 mL (e outros tamanhos em Detalhes),
+   com desfazer. Funciona **sem internet**: o copo entra na conta na hora e
+   vai para o servidor quando a internet voltar, sem duplicar.
+3. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
+   água e os treinos do Apple Watch (com FC minuto a minuto) vão sozinhos para
+   o Prime Atleta.
+
+O app completo continua sendo o site: check-in, registrar treino, marcar jogo,
+histórico e evolução ficam lá. O app tem um atalho "Abrir o Prime Atleta
+completo" no fim da tela Hoje.
 
 ```
-Apple Watch ──► app Saúde (iPhone) ──► Prime Atleta Sync ──► POST /api/health/import ──► Painel
+Apple Watch ──► app Saúde (iPhone) ──► app Prime Atleta ──► POST /api/health/import ──► Painel
+                                         │  ▲
+                 água (fila offline) ────┘  └── GET /api/mobile/summary (tela Hoje)
+                 POST/DELETE /api/mobile/water
 ```
 
 Não precisa de app no relógio: o Watch já grava tudo no Saúde do iPhone.
+
+## Atualizar o app que já está no seu iPhone
+
+Já instalou a versão anterior (PA Sync)? Não precisa conectar de novo: o
+endereço e o código continuam guardados.
+
+1. **Publique o site antes.** A tela Hoje e a água usam rotas novas do servidor
+   (`/api/mobile/...`). Faça o deploy na Vercel (ou rode `npm run dev` no Mac)
+   com esta versão. Sem isso o app abre, mas a tela Hoje avisa que o servidor
+   ainda não tem a função.
+2. No Mac, atualize o código: `git pull` na pasta do projeto.
+   - Se o git reclamar de `project.pbxproj` (você trocou Team e Bundle
+     Identifier no Xcode), rode `git checkout -- ios/PrimeAtletaSync.xcodeproj`,
+     `git pull` de novo e refaça o passo 3 de "Instalar" abaixo (Team e Bundle
+     Identifier). Use **o mesmo Bundle Identifier de antes**: assim o iPhone
+     atualiza o app em vez de instalar outro, e a conexão continua.
+3. Abra `ios/PrimeAtletaSync.xcodeproj`, ligue o iPhone no cabo, escolha ele no
+   topo do Xcode e aperte ▶︎ (Run).
+4. Se o Xcode mostrar erro de arquivo não encontrado, feche e abra o projeto de
+   novo (os arquivos novos entram sozinhos, pela pasta sincronizada). Se
+   persistir: **Product › Clean Build Folder** e ▶︎ de novo.
+
+O nome no iPhone muda de "PA Sync" para "Prime Atleta". Em **Ajustes › Saúde ›
+Acesso a Dados e Dispositivos**, o app também passa a aparecer como Prime Atleta.
 
 ## Instalar no seu iPhone (grátis, sem conta paga da Apple)
 
@@ -51,17 +91,46 @@ O iPhone precisa alcançar o servidor:
 Depois:
 
 1. No Prime Atleta, abra **Atleta › App do iPhone** e toque em **Conectar iPhone**.
-2. Abrindo o site no próprio iPhone, toque em **Abrir no app Prime Atleta Sync**:
+2. Abrindo o site no próprio iPhone, toque em **Abrir no app Prime Atleta**:
    o app recebe o endereço e o código sozinho. No Mac, copie o endereço e o
    código e cole nos campos do app.
 3. O app pede acesso ao Saúde. Libere tudo (dá para mudar depois em
-   **Ajustes › Saúde › Acesso a Dados e Dispositivos › PA Sync**).
+   **Ajustes › Saúde › Acesso a Dados e Dispositivos › Prime Atleta**).
 4. O primeiro envio manda os últimos 45 dias, para o Painel já ter a sua média.
 
 Cada aparelho tem o próprio código. Para desligar um iPhone, remova-o na tela
 Atleta: o código deixa de valer na hora.
 
 ## Como funciona
+
+### Tela Hoje
+
+- Ao abrir o app (e ao puxar a tela para baixo), ele baixa o resumo de
+  `GET /api/mobile/summary`, com o mesmo token do aparelho. O servidor monta o
+  resumo a partir do Painel (`lib/services/mobile.ts` chama `getDashboard`):
+  prontidão, veredito, ACWR, água e jogo saem do mesmo cálculo do site.
+- O último resumo fica guardado no iPhone. Sem internet, o app abre com ele e
+  avisa de quando são os dados.
+- O app só lê: não muda nada no servidor além da água.
+
+### Água sem internet
+
+- Cada toque vira um registro com um **id gerado no iPhone** e a **hora do
+  copo**, gravado numa fila no próprio iPhone antes de qualquer envio.
+- A fila vai em ordem para `POST /api/mobile/water` quando há internet: logo
+  depois do toque, ao abrir o app, quando a internet volta e na atualização em
+  segundo plano. Um registro só sai da fila quando o servidor confirma.
+- **Sem duplicar:** se a resposta se perder e o app reenviar, o servidor vê o
+  mesmo id e ignora. O copo cai no dia em que foi tomado (fuso de São Paulo),
+  mesmo que chegue no dia seguinte. Registros de mais de 7 dias são recusados.
+- **Desfazer:** se o copo ainda está na fila, só sai dela; se já foi enviado,
+  entra na fila um "apagar" (`DELETE /api/mobile/water`).
+- Os copos esperando internet aparecem com uma nuvem. O total do dia segue a
+  regra do site: o maior entre os registros do app e a água do Saúde, nunca a
+  soma.
+- Desconectar o iPhone apaga a fila: o app avisa antes se há copos não enviados.
+
+### Apple Health
 
 - **Quando envia:** o app pede ao Saúde para ser acordado quando chega dado
   novo (logo depois de um treino e, para sono, VFC e FC de repouso, em geral de

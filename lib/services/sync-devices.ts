@@ -91,3 +91,22 @@ export async function findSyncDevice(token: string) {
 export async function touchSyncDevice(id: string) {
   await prisma.syncDevice.update({ where: { id }, data: { lastSyncAt: new Date() } })
 }
+
+/**
+ * Para as rotas de leitura do app do iPhone (/api/mobile/...): o aparelho do
+ * token, ou a resposta 401 pronta. Só tokens de aparelho valem aqui (o
+ * HEALTH_IMPORT_TOKEN do .env serve só para enviar o Saúde).
+ */
+export async function requireSyncDevice(request: Request) {
+  const device = await findSyncDevice(bearerToken(request))
+  if (!device) {
+    return {
+      ok: false as const,
+      response: Response.json(
+        { error: "Token inválido ou aparelho removido. Conecte o iPhone de novo na tela Atleta." },
+        { status: 401 }
+      ),
+    }
+  }
+  return { ok: true as const, device }
+}

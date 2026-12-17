@@ -1,7 +1,9 @@
 import Foundation
 
-/// Conversa com o Prime Atleta: GET e POST em /api/health/import, sempre com
-/// `Authorization: Bearer <token do aparelho>`.
+/// Conversa com o Prime Atleta, sempre com `Authorization: Bearer <token do aparelho>`:
+/// - /api/health/import: confere o token e envia o Apple Health;
+/// - /api/mobile/summary: o resumo da tela Hoje (só leitura);
+/// - /api/mobile/water: registra e desfaz copos de água.
 enum APIClient {
     struct VerifyResponse: Decodable {
         let athlete: String
@@ -18,12 +20,14 @@ enum APIClient {
         case notConnected
         case server(String)
         case unauthorized
+        /// O servidor recusou o pedido de vez (dados inválidos): não adianta repetir.
+        case rejected(String)
 
         var errorDescription: String? {
             switch self {
             case .notConnected: return "O app ainda não está conectado ao Prime Atleta."
             case .unauthorized: return "O código não vale mais. Conecte o iPhone de novo na tela Atleta."
-            case .server(let message): return message
+            case .server(let message), .rejected(let message): return message
             }
         }
     }
@@ -49,6 +53,52 @@ enum APIClient {
         return try await send(request)
     }
 
+    /// Resumo da tela Hoje.
+    static func summary() async throws -> MobileSummary {
+        var request = try authorized("api/mobile/summary")
+        request.timeoutInterval = 20
+        return try await send(request)
+    }
+
+    private struct WaterBody: Encodable {
+        let id: String
+        let ml: Int
+        let at: String
+    }
+
+    private struct Ignored: Decodable {}
+
+    /// Registra um copo. Reenviar o mesmo `id` não duplica no servidor.
+    static func addWater(id: String, ml: Int, at: Date) async throws {
+        var request = try authorized("api/mobile/water")
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(WaterBody(id: id, ml: ml, at: ISODate.format(at)))
+        request.timeoutInterval = 15
+        let _: Ignored = try await send(request)
+    }
+
+    /// Desfaz um copo do dia `day` ("YYYY-MM-DD"). Id que não existe não faz nada.
+    static func removeWater(id: String, day: String) async throws {
+        var request = try authorized("api/mobile/water", query: [
+            URLQueryItem(name: "id", value: id),
+            URLQueryItem(name: "dia", value: day),
+        ])
+        request.httpMethod = "DELETE"
+        request.timeoutInterval = 15
+        let _: Ignored = try await send(request)
+    }
+
+    private static func authorized(_ path: String, query: [URLQueryItem] = []) throws -> URLRequest {
+        guard let server = Settings.serverURL, let token = Settings.token else { throw APIError.notConnected }
+        var url = server.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        return request
+    }
+
     private static func endpoint(_ server: URL) -> URL {
         server.appending(path: "api/health/import")
     }
@@ -59,6 +109,12 @@ enum APIClient {
         if status == 401 { throw APIError.unauthorized }
         guard (200..<300).contains(status) else {
             let message = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error
+            if status == 400 || status == 422 {
+                throw APIError.rejected(message ?? "O servidor recusou o registro.")
+            }
+            if status == 404 {
+                throw APIError.server("O servidor ainda não tem esta função. Atualize o Prime Atleta (site) e tente de novo.")
+            }
             throw APIError.server(message ?? "O servidor respondeu com erro \(status).")
         }
         return try JSONDecoder().decode(T.self, from: data)

@@ -2,8 +2,10 @@ import BackgroundTasks
 import SwiftUI
 import UIKit
 
-/// Prime Atleta Sync: lê o Apple Health (sono, VFC, FC de repouso, VO2máx,
-/// peso, água e treinos do Apple Watch) e envia sozinho para o Prime Atleta.
+/// Prime Atleta no iPhone: mostra o resumo do dia (prontidão, carga, água,
+/// jogo e últimos treinos), registra água mesmo sem internet e envia o Apple
+/// Health (sono, VFC, FC de repouso, VO2máx, peso, água e treinos do Apple
+/// Watch) sozinho para o Prime Atleta. O site continua sendo o app completo.
 @main
 struct PrimeAtletaSyncApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -13,6 +15,7 @@ struct PrimeAtletaSyncApp: App {
         WindowGroup {
             ContentView()
                 .environment(AppState.shared)
+                .environment(HomeStore.shared)
                 .onOpenURL { url in
                     Task { await AppState.shared.handlePairingURL(url) }
                 }
@@ -20,7 +23,9 @@ struct PrimeAtletaSyncApp: App {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                // Ao abrir o app, envia o que chegou desde a última vez.
+                // Ao abrir o app: manda a água da fila, atualiza o resumo e
+                // envia o que chegou no Saúde desde a última vez.
+                Task { await HomeStore.shared.refresh() }
                 Task { await SyncEngine.shared.sync(.automatic) }
             case .background:
                 BackgroundRefresh.schedule()
@@ -40,6 +45,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // iOS conseguir acordar o app em segundo plano.
         BackgroundRefresh.register()
         HealthObservers.shared.start()
+        NetworkWatcher.shared.start()
         return true
     }
 }
@@ -54,6 +60,8 @@ enum BackgroundRefresh {
             guard let task = task as? BGAppRefreshTask else { return }
             schedule() // já deixa a próxima marcada
             let work = Task {
+                // Água registrada sem internet: aproveita para enviar.
+                await WaterQueue.shared.flush()
                 let outcome = await SyncEngine.shared.sync(.automatic)
                 task.setTaskCompleted(success: outcome.succeeded)
             }

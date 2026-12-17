@@ -16,6 +16,13 @@ export async function getCurrentAthlete() {
   return user
 }
 
+/** Atleta pelo id (app do iPhone, que entra com o token do aparelho e não com a sessão). */
+export async function getAthleteById(id: string) {
+  const user = await prisma.user.findUnique({ where: { id } })
+  if (!user) throw new UnauthorizedError()
+  return user
+}
+
 export async function getCurrentAthleteId() {
   return requireUserId()
 }

@@ -135,8 +135,9 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
           <CardHeader>
             <CardTitle className="text-lg font-bold">App do iPhone</CardTitle>
             <CardDescription>
-              O app Prime Atleta Sync lê o Apple Health e envia sozinho, várias vezes por dia: sono, VFC, FC de
-              repouso, VO2máx, peso, água e os treinos do Apple Watch. Sem exportar arquivo.
+              O app Prime Atleta do iPhone mostra o resumo do dia (prontidão, carga, água e treinos), registra água
+              até sem internet e envia o Apple Health sozinho: sono, VFC, FC de repouso, VO2máx, peso, água e os
+              treinos do Apple Watch. Sem exportar arquivo.
             </CardDescription>
           </CardHeader>
           <CardContent>

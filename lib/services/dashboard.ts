@@ -32,7 +32,7 @@ import {
   sessionVolume,
   sessionsBetween,
 } from "./analytics"
-import { getCurrentAthlete } from "./athlete"
+import { getAthleteById, getCurrentAthlete } from "./athlete"
 import { BASELINE_DAYS, DAY_LEVELS, decideDay, loadSignals } from "@/lib/readiness"
 import { computeRecovery, healthBetween } from "./recovery"
 import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
@@ -47,9 +47,12 @@ import { athleteMaxHr, estimateRpe, isLogged, weekDay, workoutLoadKind } from ".
 
 const WEEKS_OF_LOAD = 8
 
-/** Tudo o que o Painel mostra, calculado a partir do banco. */
-export async function getDashboard() {
-  const athlete = await getCurrentAthlete()
+/**
+ * Tudo o que o Painel mostra, calculado a partir do banco. Sem `userId`, é o
+ * atleta logado; o app do iPhone passa o dono do aparelho (lib/services/mobile.ts).
+ */
+export async function getDashboard(userId?: string) {
+  const athlete = userId ? await getAthleteById(userId) : await getCurrentAthlete()
   const today = dayKey()
   const tomorrow = addDays(today, 1)
   const thisWeek = weekStartKey(today)
@@ -136,6 +139,10 @@ export async function getDashboard() {
               : "Risco alto: reduza a carga",
     tone: ratio === null || calibrating ? "muted" : ratio >= 0.8 && ratio <= 1.3 ? "success" : "warning",
     info: acwrInfo(ratio, acute, chronic, calibrating),
+    ratio,
+    acute: Math.round(acute),
+    chronic: Math.round(chronic),
+    calibrating,
   } as const
 
   /* Veredito do dia: Prontidão + carga (lib/readiness.ts) */

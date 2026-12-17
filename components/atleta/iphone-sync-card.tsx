@@ -115,7 +115,7 @@ export function IphoneSyncCard({ devices }: { devices: SyncDeviceRow[] }) {
           </p>
           <Button className="h-11" nativeButton={false} render={<a href={appLink} />}>
             <SmartphoneIcon />
-            Abrir no app Prime Atleta Sync
+            Abrir no app Prime Atleta
           </Button>
           <p className="text-muted-foreground">
             <span className="text-foreground">No computador:</span> copie o endereço e o código e cole nos campos do
