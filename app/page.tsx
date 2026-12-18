@@ -88,22 +88,22 @@ async function Painel() {
 
       {game && <GameDayCard game={game} />}
 
-      <div className="grid gap-3 md:gap-4 lg:grid-cols-[2fr_1fr_1fr]">
-        <Card className="lg:row-span-1">
-          <CardContent className="flex items-center gap-5">
-            <ReadinessRing score={readiness.score} />
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-[3fr_1fr]">
+        <Card>
+          <CardContent className="flex h-full items-center gap-5 lg:gap-8 lg:px-8">
+            <ReadinessRing score={readiness.score} className="lg:size-40!" numberClassName="lg:text-5xl" />
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-1">
-                <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase lg:text-xs">
                   Prontidão de hoje
                 </p>
                 <InfoHint info={readiness.info} className="-mr-1.5" />
               </div>
-              <p className="mt-1 font-heading text-xl font-bold leading-tight md:text-2xl">
+              <p className="mt-1 font-heading text-xl font-bold leading-tight md:text-2xl lg:text-4xl">
                 {readiness.headline}
               </p>
               {readiness.reasons.length > 0 && (
-                <ul className="mt-1.5 flex flex-col gap-0.5 text-sm" aria-label="Motivos do veredito">
+                <ul className="mt-1.5 flex flex-col gap-0.5 text-sm lg:mt-3 lg:gap-1 lg:text-base" aria-label="Motivos do veredito">
                   {readiness.reasons.slice(0, 3).map((r) => (
                     <li key={r.key} className={cn(r.level === "rest" ? "text-destructive" : "text-amber-400")}>
                       {r.text}
@@ -111,11 +111,11 @@ async function Painel() {
                   ))}
                 </ul>
               )}
-              <p className="mt-1.5 text-sm text-muted-foreground">
+              <p className="mt-1.5 text-sm text-muted-foreground lg:mt-3 lg:text-base">
                 {readiness.details.join(" · ")}
               </p>
               {readiness.score !== null && (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground lg:text-sm">
                   Confiança {readiness.confidence.level === "high" ? "alta" : readiness.confidence.level === "medium" ? "média" : "baixa"}
                   {" · "}
                   {readiness.confidence.used.length} de 5 sinais
@@ -143,7 +143,8 @@ async function Painel() {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:contents">
+        {/* Celular: lado a lado. Desktop: uma embaixo da outra, ao lado da prontidão. */}
+        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-1 lg:grid-rows-2">
           <Card size="sm">
             <CardContent className="flex flex-col gap-1">
               <CardLabel info={loadRatio.info}>Carga aguda : crônica</CardLabel>
@@ -379,7 +380,7 @@ function RecentSessions({
                 {watch(s) && <p className="truncate text-xs text-muted-foreground">{watch(s)}</p>}
                 {s.weather && <WeatherInline weather={s.weather} className="text-xs" />}
               </div>
-              {s.shareable && <WorkoutShareButton sessionId={s.id} className="-mr-1.5 text-muted-foreground" />}
+              <WorkoutShareButton sessionId={s.id} className="-mr-1.5 text-muted-foreground" />
             </li>
           ))}
         </ul>
@@ -420,7 +421,7 @@ function RecentSessions({
                   {s.weather && <WeatherInline weather={s.weather} className="flex text-xs" />}
                 </TableCell>
                 <TableCell>
-                  {s.shareable && <WorkoutShareButton sessionId={s.id} className="text-muted-foreground" />}
+                  <WorkoutShareButton sessionId={s.id} className="text-muted-foreground" />
                 </TableCell>
               </TableRow>
             ))}
@@ -435,10 +436,12 @@ function PainelSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando painel">
       <Skeleton className="h-12 w-2/3" />
-      <div className="grid gap-3 md:gap-4 lg:grid-cols-[2fr_1fr_1fr]">
-        <Skeleton className="h-36" />
-        <Skeleton className="h-36" />
-        <Skeleton className="h-36" />
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-[3fr_1fr]">
+        <Skeleton className="h-36 lg:h-64" />
+        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-1">
+          <Skeleton className="h-36 lg:h-auto" />
+          <Skeleton className="h-36 lg:h-auto" />
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (

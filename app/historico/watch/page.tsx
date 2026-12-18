@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { connection } from "next/server"
 
 import { PageHeader } from "@/components/app/page-header"
+import { WorkoutShareButton } from "@/components/compartilhar/share-buttons"
 import { BackToHistory, StatGrid, WatchCard } from "@/components/historico/detail-parts"
 import { OriginBadge } from "@/components/historico/origin-badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -37,7 +38,12 @@ async function WatchWorkout({ searchParams }: Pick<PageProps<"/historico/watch">
       <PageHeader
         eyebrow={`${w.dayLabel} · ${w.startTime}`}
         title={w.title}
-        actions={<OriginBadge origin={w.session ? "APP_WATCH" : "WATCH"} />}
+        actions={
+          <>
+            <OriginBadge origin={w.session ? "APP_WATCH" : "WATCH"} />
+            <WorkoutShareButton sessionId={w.session?.id ?? id} className="text-muted-foreground" />
+          </>
+        }
       />
 
       <div className="flex flex-col gap-3 md:gap-4">

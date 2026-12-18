@@ -41,6 +41,14 @@ struct MobileSummary: Codable {
         let poor: Bool
         let avg7: Double?
         let target: Double?
+        /// Estágios em minutos (servidor novo; nil quando o relógio não mediu).
+        let deep: Double?
+        let core: Double?
+        let rem: Double?
+        let awake: Double?
+        let source: String?
+        /// "17/12", para o adesivo de compartilhar.
+        let shareDate: String?
     }
 
     struct Vitals: Codable {
@@ -49,6 +57,14 @@ struct MobileSummary: Codable {
         let rhr: Double?
         let rhrNormal: Double?
         let lastSync: String?
+        /// Quadrinhos do card de Sono, com os textos do site (servidor novo).
+        let hrvTitle: String?
+        let hrvValue: Double?
+        let hrvHint: String?
+        let hrvWarn: Bool?
+        let rhrToday: Double?
+        let rhrHint: String?
+        let rhrWarn: Bool?
     }
 
     struct Load: Codable {
@@ -80,6 +96,10 @@ struct MobileSummary: Codable {
         let reason: String?
         let alert: String?
         let weekDays: Int
+        /// Maior sensação térmica de hoje, quando o calor sobe a meta (adesivo).
+        let apparentC: Double?
+        /// "18/12", para o adesivo de compartilhar.
+        let shareDate: String?
     }
 
     struct Game: Codable {

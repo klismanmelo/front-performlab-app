@@ -1,5 +1,7 @@
 import { DAY_LEVELS } from "@/lib/readiness"
 import { originLabels } from "@/lib/history-origin"
+import { shortDateLabel } from "@/lib/dates"
+import { formatNumber } from "@/lib/format"
 import { goalReason } from "@/lib/water"
 import { getDashboard } from "./dashboard"
 
@@ -23,6 +25,7 @@ export async function getMobileSummary(userId: string) {
   const water = d.water
   const entries = water.entries
   const appMl = entries.reduce((a, e) => a + e.ml, 0)
+  const { hrv, today, latest, averages } = d.recovery
 
   return {
     /** Versão do formato. Sobe só se um campo mudar de sentido. */
@@ -56,6 +59,14 @@ export async function getMobileSummary(userId: string) {
           poor: night.poor,
           avg7: d.recovery.averages.sleep7,
           target: d.recovery.averages.sleepTarget,
+          /** Estágios em minutos (null quando o relógio não mediu). */
+          deep: night.deep,
+          core: night.core,
+          rem: night.rem,
+          awake: night.awake,
+          source: night.source,
+          /** "17/12": data do adesivo de compartilhar. */
+          shareDate: shortDateLabel(night.key),
         }
       : null,
 
@@ -65,6 +76,28 @@ export async function getMobileSummary(userId: string) {
       rhr: d.recovery.today.rhr ?? d.recovery.latest.rhr?.value ?? null,
       rhrNormal: d.recovery.averages.rhrNormal,
       lastSync: d.recovery.lastSync,
+      /* Os dois quadrinhos do card de Sono, com os mesmos textos do site (components/painel/sleep-card.tsx). */
+      hrvTitle: hrv.source === "night" ? "VFC da noite (7d)" : "VFC (7d)",
+      hrvValue: hrv.rolling ?? today.hrv,
+      hrvHint:
+        hrv.normal === null
+          ? latest.hrv
+            ? `Calibrando a faixa normal · última ${latest.hrv.value} ms em ${latest.hrv.day}`
+            : "Sem leitura"
+          : `Normal: ${formatNumber(hrv.normal.low, 0)}–${formatNumber(hrv.normal.high, 0)} ms${
+              today.hrv !== null ? ` · hoje ${formatNumber(today.hrv, 0)}` : ""
+            }`,
+      hrvWarn: hrv.status === "low" || hrv.acuteDrop,
+      rhrToday: today.rhr,
+      rhrHint:
+        today.rhr === null
+          ? latest.rhr
+            ? `Sem leitura hoje · última ${latest.rhr.value} bpm em ${latest.rhr.day}`
+            : "Sem leitura"
+          : averages.rhrNormal !== null
+            ? `Normal: ${averages.rhrNormal} bpm`
+            : "Calibrando a média (10 dias)",
+      rhrWarn: today.rhrDelta !== null && today.rhrDelta >= 5,
     },
 
     load: {
@@ -94,6 +127,10 @@ export async function getMobileSummary(userId: string) {
       reason: goalReason(water),
       alert: water.alert,
       weekDays: Object.values(water.weekReached).filter(Boolean).length,
+      /** Maior sensação térmica de hoje quando o calor sobe a meta (adesivo de compartilhar). */
+      apparentC: water.heat ? (water.weatherToday?.maxApparentC ?? null) : null,
+      /** "18/12": data do adesivo de compartilhar. */
+      shareDate: shortDateLabel(water.date),
     },
 
     game: d.game

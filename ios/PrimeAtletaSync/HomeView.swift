@@ -19,7 +19,7 @@ struct HomeView: View {
                         }
                         WaterCard()
                         LoadCard(load: summary.load)
-                        VitalsRow(sleep: summary.sleep, vitals: summary.vitals)
+                        SleepCard(sleep: summary.sleep, vitals: summary.vitals)
                         RecentCard(recent: summary.recent)
                         siteLink
                     } else {
@@ -358,47 +358,152 @@ private struct LoadCard: View {
     }
 }
 
-// MARK: - Sono e sinais
+// MARK: - Sono e recuperação
 
-private struct VitalsRow: View {
+/// Um cartão só, como o "Sono e recuperação" do site: a noite (horas,
+/// eficiência, horários e estágios), a média de 7 dias e, embaixo, VFC e FC
+/// de repouso. O ícone de compartilhar gera o adesivo do sono.
+private struct SleepCard: View {
     let sleep: MobileSummary.Sleep?
     let vitals: MobileSummary.Vitals
 
+    private struct Stage: Identifiable {
+        let label: String
+        let minutes: Double
+        let color: Color
+        var id: String { label }
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            tile(
-                title: "Sono",
-                icon: "moon.zzz.fill",
-                value: sleep.map { hours($0.minutes) } ?? "—",
-                detail: sleepDetail,
-                color: sleep?.poor == true ? .warn : .ink
-            )
-            VStack(spacing: 12) {
-                tile(
-                    title: "VFC",
-                    icon: "waveform.path.ecg",
-                    value: vitals.hrv.map { "\(Int($0.rounded())) ms" } ?? "—",
-                    detail: vitals.hrvNormal.map { "Normal \(Int($0)) ms" },
-                    color: .ink
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    CardTitle(text: "Sono e recuperação", systemImage: "moon.zzz.fill")
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(Color.inkMuted)
+                }
+                Spacer()
+                if let sleep {
+                    StickerShareButton { sticker(sleep) }
+                        .padding(.top, -6)
+                        .padding(.trailing, -6)
+                }
+            }
+
+            if let sleep {
+                night(sleep)
+            } else {
+                Text("Nenhuma noite registrada. O sono só chega ao Saúde quando você dorme com o Apple Watch.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.inkMuted)
+            }
+
+            HStack(spacing: 10) {
+                metric(
+                    title: vitals.hrvTitle ?? "VFC",
+                    value: (vitals.hrvValue ?? vitals.hrv).map { "\(Int($0.rounded()))" },
+                    unit: "ms",
+                    hint: vitals.hrvHint ?? vitals.hrvNormal.map { "Normal \(Int($0)) ms" } ?? "Sem leitura",
+                    warn: vitals.hrvWarn ?? false
                 )
-                tile(
-                    title: "FC repouso",
-                    icon: "heart.fill",
-                    value: vitals.rhr.map { "\(Int($0.rounded())) bpm" } ?? "—",
-                    detail: vitals.rhrNormal.map { "Média \(Int($0)) bpm" },
-                    color: .ink
+                metric(
+                    title: "FC de repouso",
+                    value: (vitals.hrvTitle != nil ? vitals.rhrToday : vitals.rhr).map { "\(Int($0.rounded()))" },
+                    unit: "bpm",
+                    hint: vitals.rhrHint ?? vitals.rhrNormal.map { "Média \(Int($0)) bpm" } ?? "Sem leitura",
+                    warn: vitals.rhrWarn ?? false
                 )
             }
         }
+        .card()
     }
 
-    private var sleepDetail: String? {
-        guard let sleep else { return "Sem noite registrada" }
-        var parts = [sleep.label]
-        if let bed = sleep.bedtime, let wake = sleep.wake { parts.append("\(bed)–\(wake)") }
+    private var subtitle: String {
+        var parts = [sleep?.label ?? "Sem sono registrado"]
+        if let sync = vitals.lastSync { parts.append("atualizado \(sync)") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func stages(_ sleep: MobileSummary.Sleep) -> [Stage] {
+        [
+            Stage(label: "Profundo", minutes: sleep.deep ?? 0, color: Color(hex: 0x4A91F8)),
+            Stage(label: "Leve", minutes: sleep.core ?? 0, color: Color(hex: 0x68D36F)),
+            Stage(label: "REM", minutes: sleep.rem ?? 0, color: Color(hex: 0xC6F135)),
+            Stage(label: "Acordado", minutes: sleep.awake ?? 0, color: Color(hex: 0xF54748)),
+        ].filter { $0.minutes > 0 }
+    }
+
+    @ViewBuilder
+    private func night(_ sleep: MobileSummary.Sleep) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .lastTextBaseline, spacing: 12) {
+                Text(hours(sleep.minutes))
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(sleep.poor ? Color.warn : Color.ink)
+                Text(nightLine(sleep))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.inkMuted)
+                    .lineLimit(2)
+            }
+
+            let list = stages(sleep)
+            let total = list.reduce(0) { $0 + $1.minutes }
+            if total > 0 {
+                GeometryReader { geo in
+                    HStack(spacing: 0) {
+                        ForEach(list) { stage in
+                            Rectangle()
+                                .fill(stage.color)
+                                .frame(width: geo.size.width * CGFloat(stage.minutes / total))
+                        }
+                    }
+                }
+                .frame(height: 10)
+                .clipShape(Capsule())
+                .accessibilityLabel("Estágios do sono")
+
+                FlowRow(stages: list.map { ($0.label + " " + hours($0.minutes), $0.color) })
+            }
+
+            Text(averageLine(sleep))
+                .font(.caption)
+                .foregroundStyle(Color.inkMuted)
+        }
+    }
+
+    private func nightLine(_ sleep: MobileSummary.Sleep) -> String {
+        var parts: [String] = []
         if let eff = sleep.efficiency { parts.append("Eficiência \(Int(eff))%") }
-        if let avg = sleep.avg7 { parts.append("Média 7d \(hours(avg))") }
-        return parts.joined(separator: "\n")
+        if let bed = sleep.bedtime, let wake = sleep.wake { parts.append("\(bed) → \(wake)") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func averageLine(_ sleep: MobileSummary.Sleep) -> String {
+        guard let avg = sleep.avg7 else { return "A média de 7 dias aparece depois de algumas noites." }
+        var text = "Média de 7 dias: \(hours(avg))"
+        let diff = sleep.minutes - avg
+        if abs(diff) >= 10 { text += " (\(diff > 0 ? "+" : "−")\(hours(abs(diff))))" }
+        if let source = sleep.source { text += " · fonte: \(source)" }
+        return text
+    }
+
+    private func sticker(_ sleep: MobileSummary.Sleep) -> ShareSticker {
+        .sleep(.init(
+            label: sleep.label,
+            minutes: sleep.minutes,
+            targetMinutes: sleep.target ?? 480,
+            efficiency: sleep.efficiency,
+            bedtime: sleep.bedtime,
+            wake: sleep.wake,
+            deep: sleep.deep,
+            core: sleep.core,
+            rem: sleep.rem,
+            awake: sleep.awake,
+            poor: sleep.poor,
+            dateLabel: sleep.shareDate ?? Date().formatted(.dateTime.day(.twoDigits).month(.twoDigits))
+        ))
     }
 
     private func hours(_ minutes: Double) -> String {
@@ -406,21 +511,57 @@ private struct VitalsRow: View {
         return "\(m / 60)h\(String(format: "%02d", m % 60))"
     }
 
-    private func tile(title: String, icon: String, value: String, detail: String?, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            CardTitle(text: title, systemImage: icon)
-            Text(value)
-                .font(.title2.bold())
-                .monospacedDigit()
-                .foregroundStyle(color)
-            if let detail {
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(Color.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func metric(title: String, value: String?, unit: String, hint: String, warn: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(title, systemImage: "heart.text.square")
+                .font(.caption)
+                .foregroundStyle(Color.inkMuted)
+                .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value ?? "—")
+                    .font(.title2.bold())
+                    .monospacedDigit()
+                if value != nil {
+                    Text(unit).font(.caption.weight(.semibold))
+                }
+            }
+            .foregroundStyle(warn ? Color.warn : Color.ink)
+            Text(hint)
+                .font(.caption2)
+                .foregroundStyle(Color.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(10)
+        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// Legenda dos estágios: bolinha colorida + texto, quebrando linha quando não cabe.
+private struct FlowRow: View {
+    let stages: [(String, Color)]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { items }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 14) { ForEach(Array(stages.prefix(2).enumerated()), id: \.offset) { item($0.element) } }
+                HStack(spacing: 14) { ForEach(Array(stages.dropFirst(2).enumerated()), id: \.offset) { item($0.element) } }
             }
         }
-        .card()
+    }
+
+    private var items: some View {
+        ForEach(Array(stages.enumerated()), id: \.offset) { item($0.element) }
+    }
+
+    private func item(_ stage: (String, Color)) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(stage.1).frame(width: 7, height: 7)
+            Text(stage.0)
+        }
+        .font(.caption)
+        .foregroundStyle(Color.inkMuted)
     }
 }
 

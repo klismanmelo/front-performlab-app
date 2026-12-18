@@ -5,8 +5,11 @@ o projeto no Xcode continua `PrimeAtletaSync`). Ele faz três coisas:
 
 1. **Tela Hoje, para consulta rápida:** prontidão do dia e veredito (treinar
    forte, leve ou descansar), veredito do jogo quando há jogo marcado, carga da
-   semana (ACWR e as últimas 8 semanas), sono, VFC, FC de repouso e os últimos
-   treinos. Os números vêm prontos do servidor, do mesmo cálculo do Painel.
+   semana (ACWR e as últimas 8 semanas), o cartão "Sono e recuperação" (noite,
+   estágios, VFC e FC de repouso, como no site) e os últimos treinos. Os
+   números vêm prontos do servidor, do mesmo cálculo do Painel. Os cartões de
+   Sono e de Água têm o ícone de compartilhar: o adesivo do Stories é desenhado
+   no próprio iPhone (PNG transparente para colar no Instagram).
 2. **Água:** botões de +250, +500 e +750 mL (e outros tamanhos em Detalhes),
    com desfazer. Funciona **sem internet**: o copo entra na conta na hora e
    vai para o servidor quando a internet voltar, sem duplicar.

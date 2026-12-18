@@ -48,7 +48,8 @@ export type SleepSticker = {
 /** Resumo de um treino registrado (lib/services/share.ts monta). */
 export type WorkoutSticker = {
   kind: "workout"
-  sport: "gym" | "football"
+  /** "watch": treino só do Apple Watch que não é futebol (corrida, funcional...). */
+  sport: "gym" | "football" | "watch"
   title: string
   durationMin: number | null
   rpe: number | null
@@ -60,7 +61,7 @@ export type WorkoutSticker = {
   sets: number
   /** Exercícios principais (até 4), com a melhor série e o selo de PR. */
   rows: { name: string; detail: string; pr: boolean }[]
-  /* Futebol (Apple Watch) */
+  /* Futebol e treinos do Apple Watch */
   distanceKm: number | null
   avgHr: number | null
   maxHr: number | null
@@ -424,7 +425,7 @@ type Stat = { label: string; value: string; unit?: string }
 /** Número grande do adesivo do treino. */
 function workoutHero(s: WorkoutSticker): Stat {
   if (s.sport === "gym" && s.volumeKg > 0) return { label: "Volume total", value: s.volumeKg.toLocaleString("pt-BR"), unit: "kg" }
-  if (s.sport === "football" && s.distanceKm) {
+  if (s.sport !== "gym" && s.distanceKm) {
     return { label: "Distância", value: s.distanceKm.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), unit: "km" }
   }
   if (s.durationMin) return { label: s.sport === "football" ? "Em campo" : "Tempo", value: String(s.durationMin), unit: "min" }
@@ -444,7 +445,7 @@ function workoutStats(s: WorkoutSticker, hero: Stat): Stat[] {
     if (s.maxHr) out.push({ label: "FC máx", value: String(s.maxHr), unit: "bpm" })
   }
   if (s.rpe && hero.label !== "Esforço") out.push({ label: "Esforço", value: String(s.rpe), unit: "/10" })
-  if (s.sport === "football" && s.kcal) out.push({ label: "Calorias", value: String(s.kcal), unit: "kcal" })
+  if (s.sport !== "gym" && s.kcal) out.push({ label: "Calorias", value: String(s.kcal), unit: "kcal" })
   if (s.apparentC !== null) out.push({ label: "Sensação", value: String(Math.round(s.apparentC)), unit: "°C" })
   return out.slice(0, 4)
 }

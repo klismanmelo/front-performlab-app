@@ -310,7 +310,6 @@ export async function getDashboard(userId?: string) {
       stravaActivityId: s.stravaActivityId,
       weather: readWeather(s.weather),
       watch: watchLine(w),
-      shareable: true,
     }
   })
   const watchRecent = weekWorkouts
@@ -330,7 +329,6 @@ export async function getDashboard(userId?: string) {
       stravaActivityId: null as string | null,
       weather: null,
       watch: watchLine(w),
-      shareable: false,
     }))
   const recentSessions = [...appRecent, ...watchRecent].sort((a, b) => b.sortAt - a.sortAt).slice(0, 5)
 
