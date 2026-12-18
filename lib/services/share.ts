@@ -4,7 +4,9 @@ import { estimateOneRepMax } from "@/lib/format"
 import type { WorkoutSticker } from "@/lib/share/stickers"
 import { readWeather } from "@/lib/weather"
 import { matchWatchWorkouts } from "@/lib/watch-match"
-import { getCurrentAthleteId } from "./athlete"
+import { getCurrentAthlete, getCurrentAthleteId } from "./athlete"
+import { watchKind, watchTitle } from "./history"
+import { athleteMaxHr, estimateRpe } from "./week-days"
 
 /*
  * Dados do adesivo de um treino registrado (lib/share/stickers.ts desenha).
@@ -13,6 +15,8 @@ import { getCurrentAthleteId } from "./athlete"
  * selo de PR quando o 1RM estimado passa o melhor de antes. Futebol: duração,
  * RPE e carga, mais distância e FC do treino de futebol do Apple Watch que
  * é o mesmo jogo, quando ele chegou (mesmo importado depois do registro).
+ * Treino só do Apple Watch (sem sessão no app): duração, distância, FC,
+ * calorias e o RPE estimado pela FC, como em Últimas sessões.
  */
 
 const MAX_ROWS = 4
@@ -53,14 +57,18 @@ function setsDetail(
   return `${n}×${Math.max(...sets.map((s) => s.reps ?? 0))}`
 }
 
-/** Null quando a sessão não existe, não é do atleta ou ainda não foi feita. */
-export async function getWorkoutSticker(sessionId: string): Promise<WorkoutSticker | null> {
+/**
+ * `id` é de uma sessão do app ou de um treino do Apple Watch (os dois são
+ * cuid, não colidem). Null quando não existe, não é do atleta ou a sessão
+ * ainda não foi feita.
+ */
+export async function getWorkoutSticker(id: string): Promise<WorkoutSticker | null> {
   const userId = await getCurrentAthleteId()
   const s = await prisma.trainingSession.findFirst({
-    where: { id: sessionId, userId, status: "COMPLETED" },
+    where: { id, userId, status: "COMPLETED" },
     include: exerciseInclude,
   })
-  if (!s) return null
+  if (!s) return getWatchSticker(id)
 
   const weather = readWeather(s.weather)
   const base = {
@@ -166,5 +174,29 @@ export async function getWorkoutSticker(sessionId: string): Promise<WorkoutStick
     avgHr: null,
     maxHr: null,
     kcal: null,
+  }
+}
+
+/** Adesivo de um treino do Apple Watch, com o que o relógio gravou. */
+async function getWatchSticker(id: string): Promise<WorkoutSticker | null> {
+  const athlete = await getCurrentAthlete()
+  const w = await prisma.healthWorkout.findFirst({ where: { id, userId: athlete.id } })
+  if (!w) return null
+  const round = (n: number | null) => (n != null ? Math.round(n) : null)
+  return {
+    kind: "workout",
+    sport: watchKind(w) === "FOOTBALL" ? "football" : "watch",
+    title: watchTitle(w),
+    durationMin: Math.round(w.durationSec / 60),
+    rpe: estimateRpe(w.avgHr, athleteMaxHr(athlete)),
+    apparentC: null,
+    dateLabel: shortDateLabel(dayKey(w.start)),
+    volumeKg: 0,
+    sets: 0,
+    rows: [],
+    distanceKm: w.distanceKm && w.distanceKm >= 0.1 ? Math.round(w.distanceKm * 10) / 10 : null,
+    avgHr: round(w.avgHr),
+    maxHr: round(w.maxHr),
+    kcal: round(w.activeKcal),
   }
 }

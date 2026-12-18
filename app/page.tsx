@@ -379,7 +379,7 @@ function RecentSessions({
                 {watch(s) && <p className="truncate text-xs text-muted-foreground">{watch(s)}</p>}
                 {s.weather && <WeatherInline weather={s.weather} className="text-xs" />}
               </div>
-              {s.shareable && <WorkoutShareButton sessionId={s.id} className="-mr-1.5 text-muted-foreground" />}
+              <WorkoutShareButton sessionId={s.id} className="-mr-1.5 text-muted-foreground" />
             </li>
           ))}
         </ul>
@@ -420,7 +420,7 @@ function RecentSessions({
                   {s.weather && <WeatherInline weather={s.weather} className="flex text-xs" />}
                 </TableCell>
                 <TableCell>
-                  {s.shareable && <WorkoutShareButton sessionId={s.id} className="text-muted-foreground" />}
+                  <WorkoutShareButton sessionId={s.id} className="text-muted-foreground" />
                 </TableCell>
               </TableRow>
             ))}

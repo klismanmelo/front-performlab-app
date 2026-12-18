@@ -197,6 +197,7 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Prime Atleta";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "O Prime Atleta lê seu sono, VFC, FC de repouso, VO2máx, peso, água e treinos para calcular sua prontidão e o veredito do jogo.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Para salvar nas Fotos os adesivos de sono e água que você compartilha.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -227,6 +228,7 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Prime Atleta";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "O Prime Atleta lê seu sono, VFC, FC de repouso, VO2máx, peso, água e treinos para calcular sua prontidão e o veredito do jogo.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Para salvar nas Fotos os adesivos de sono e água que você compartilha.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

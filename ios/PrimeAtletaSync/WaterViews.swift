@@ -17,6 +17,8 @@ struct WaterCard: View {
                 Button("Detalhes") { showSheet = true }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.brand)
+                StickerShareButton { sticker(water) }
+                    .padding(.trailing, -6)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -90,6 +92,21 @@ struct WaterCard: View {
                 .presentationDetents([.medium, .large])
                 .presentationBackground(Color.canvas)
         }
+    }
+}
+
+extension WaterCard {
+    /// Adesivo com o total de agora (os copos ainda sem internet já contam).
+    fileprivate func sticker(_ water: WaterToday) -> ShareSticker {
+        let server = store.summary?.water
+        let sameDay = server?.date == AthleteDay.key()
+        return .water(.init(
+            totalMl: water.totalMl,
+            goalMl: water.goalMl,
+            apparentC: sameDay ? server?.apparentC : nil,
+            reason: water.reason,
+            dateLabel: (sameDay ? server?.shareDate : nil) ?? Date().formatted(.dateTime.day(.twoDigits).month(.twoDigits))
+        ))
     }
 }
 
