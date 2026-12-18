@@ -208,6 +208,22 @@ export function waterInfo(todayMl: number | null, goalMl: number, extraLabel: st
   }
 }
 
+export function activeRecoveryInfo(doneMin: number, goalMin: number, reason: string | null): MetricInfo {
+  const pct = (doneMin / goalMin) * 100
+  return {
+    title: "Recuperação ativa",
+    what:
+      "Minutos de yoga, alongamento, mobilidade, respiração e caminhada leve na semana (segunda a domingo), contra uma meta que começa em 60 min e sobe com o desgaste: +20 min por jogo, +15 por treino bem mais pesado que o normal, +15 com dívida de sono e +15 com a carga subindo rápido (até 150 min). Conta o que vem do Apple Watch (yoga, pilates, flexibilidade, desaquecimento, mente e corpo; caminhada com FC baixa, até 30 min por dia) e o registro rápido daqui. Não entra na nota da Prontidão: se ajuda, aparece na VFC, no sono e na disposição. Também fica fora da carga de treino.",
+    now: `${n(doneMin)} de ${n(goalMin)} min na semana (${n(Math.min(pct, 999))}%)${reason ? `. Meta maior (${reason})` : ""}.`,
+    zones: [
+      { label: "Pouco", range: "< 50%", tone: "warn", tip: "Encaixe 15 min de mobilidade hoje, de preferência no dia depois do jogo." },
+      { label: "Quase lá", range: "50–99%", tone: "neutral", tip: "Mais uma sessão curta fecha a semana." },
+      { label: "Meta batida", range: "≥ 100%", tone: "good", tip: "Mantenha. Antes de jogo, só mobilidade dinâmica." },
+    ],
+    current: pct < 50 ? 0 : pct < 100 ? 1 : 2,
+  }
+}
+
 /** Faixas para variação semana contra semana (volume, esforço). */
 function changeZones(drop: string, steady: string, rise: string): InfoZone[] {
   return [

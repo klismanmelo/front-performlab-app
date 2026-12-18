@@ -13,6 +13,7 @@ import { ReadinessShareButton, WorkoutShareButton } from "@/components/compartil
 import { ReadinessRing } from "@/components/painel/readiness-ring"
 import { SleepCard } from "@/components/painel/sleep-card"
 import { WaterCard } from "@/components/painel/water-card"
+import { ActiveRecoveryCard } from "@/components/painel/active-recovery-card"
 import { WeeklyLoadChart } from "@/components/painel/weekly-load-chart"
 import { GameDayButton, GameDayCard } from "@/components/jogo/game-day-card"
 import { ResumeWorkoutBanner } from "@/components/treino/resume-workout-banner"
@@ -56,6 +57,7 @@ async function Painel() {
     weeklyLoad,
     recentSessions,
     water,
+    activeRecovery,
     game,
   } = await getDashboard()
   // O Strava carrega à parte (Suspense), para não segurar o resto do Painel.
@@ -181,6 +183,8 @@ async function Painel() {
       <SleepCard recovery={recovery} />
 
       <WaterCard water={water} />
+
+      <ActiveRecoveryCard data={activeRecovery} today={water.date} />
 
       <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 lg:grid-cols-4">
         {stats.map((stat) => (

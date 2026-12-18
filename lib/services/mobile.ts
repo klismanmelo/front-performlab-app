@@ -133,6 +133,15 @@ export async function getMobileSummary(userId: string) {
       shareDate: shortDateLabel(water.date),
     },
 
+    /** Recuperação ativa da semana (yoga, alongamento, mobilidade, caminhada leve). */
+    activeRecovery: {
+      doneMin: d.activeRecovery.doneWeek,
+      goalMin: d.activeRecovery.goal,
+      reason: d.activeRecovery.reason,
+      suggestion: d.activeRecovery.suggestion?.text ?? null,
+      days: d.activeRecovery.days.map((x) => ({ date: x.key, day: x.day, min: x.min })),
+    },
+
     game: d.game
       ? {
           title: d.game.title,
