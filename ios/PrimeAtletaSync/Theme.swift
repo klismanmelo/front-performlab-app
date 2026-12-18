@@ -19,6 +19,8 @@ extension Color {
     static let bad = Color(hex: 0xF0605A)
     static let football = Color(hex: 0x5B8DEF)
     static let water = Color(hex: 0x4FB3F6)
+    /// Recuperação ativa (yoga, alongamento, mobilidade).
+    static let recovery = Color(hex: 0x34D399)
 
     init(hex: UInt32) {
         self.init(

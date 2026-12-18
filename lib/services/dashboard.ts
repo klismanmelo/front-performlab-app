@@ -555,3 +555,26 @@ function formatDuration(minutes: number) {
   const m = minutes % 60
   return h ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`
 }
+
+/* --------------------------- Recuperação ativa ---------------------------- */
+
+/** Recuperação ativa da semana como o navegador e o iPhone recebem. Sem `userId`, o atleta logado. */
+export async function getActiveRecoverySummary(userId?: string) {
+  const { activeRecovery: a } = await getDashboard(userId)
+  return toClientActiveRecovery(a)
+}
+
+export function toClientActiveRecovery(a: Dashboard["activeRecovery"]) {
+  return {
+    doneMin: a.doneWeek,
+    goalMin: a.goal,
+    missingMin: a.missing,
+    reached: a.reached,
+    reason: a.reason,
+    suggestion: a.suggestion,
+    todayItems: a.todayItems,
+    days: a.days.map((d) => ({ date: d.key, day: d.day, min: d.min })),
+  }
+}
+
+export type ClientActiveRecovery = ReturnType<typeof toClientActiveRecovery>

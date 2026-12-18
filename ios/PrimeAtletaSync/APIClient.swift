@@ -3,7 +3,8 @@ import Foundation
 /// Conversa com o Prime Atleta, sempre com `Authorization: Bearer <token do aparelho>`:
 /// - /api/health/import: confere o token e envia o Apple Health;
 /// - /api/mobile/summary: o resumo da tela Hoje (só leitura);
-/// - /api/mobile/water: registra e desfaz copos de água.
+/// - /api/mobile/water: registra e desfaz copos de água;
+/// - /api/mobile/active-recovery: registra e desfaz minutos de recuperação ativa.
 enum APIClient {
     struct VerifyResponse: Decodable {
         let athlete: String
@@ -84,6 +85,31 @@ enum APIClient {
             URLQueryItem(name: "id", value: id),
             URLQueryItem(name: "dia", value: day),
         ])
+        request.httpMethod = "DELETE"
+        request.timeoutInterval = 15
+        let _: Ignored = try await send(request)
+    }
+
+    private struct RecoveryBody: Encodable {
+        let id: String
+        let min: Int
+        /// "mobilidade" | "alongamento" | "yoga" | "respiracao"
+        let kind: String
+    }
+
+    /// Registra minutos de recuperação ativa hoje. Reenviar o mesmo `id` não duplica.
+    static func addRecovery(id: String, min: Int, kind: String) async throws {
+        var request = try authorized("api/mobile/active-recovery")
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(RecoveryBody(id: id, min: min, kind: kind))
+        request.timeoutInterval = 15
+        let _: Ignored = try await send(request)
+    }
+
+    /// Apaga um registro de recuperação de hoje. Id que não existe não faz nada.
+    static func removeRecovery(id: String) async throws {
+        var request = try authorized("api/mobile/active-recovery", query: [URLQueryItem(name: "id", value: id)])
         request.httpMethod = "DELETE"
         request.timeoutInterval = 15
         let _: Ignored = try await send(request)

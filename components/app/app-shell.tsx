@@ -2,6 +2,7 @@ import { RefreshCwIcon } from "lucide-react"
 
 import { syncStatus } from "@/lib/mock-data"
 import { WaterQuickButton } from "@/components/agua/water-quick-button"
+import { RecoveryQuickButton } from "@/components/recuperacao/recovery-quick-button"
 import { BottomNav, SideNav } from "./app-nav"
 import { Brand, BrandMark } from "./brand"
 import { SidebarToggle } from "./sidebar-toggle"
@@ -23,8 +24,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="flex flex-col gap-3">
           <SideNav />
-          <div className="border-t pt-3">
+          <div className="flex flex-col gap-1 border-t pt-3">
             <WaterQuickButton variant="sidebar" />
+            <RecoveryQuickButton />
           </div>
         </div>
         <div className="mt-auto flex flex-col gap-3">

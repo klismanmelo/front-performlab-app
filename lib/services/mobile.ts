@@ -3,7 +3,7 @@ import { originLabels } from "@/lib/history-origin"
 import { shortDateLabel } from "@/lib/dates"
 import { formatNumber } from "@/lib/format"
 import { goalReason } from "@/lib/water"
-import { getDashboard } from "./dashboard"
+import { getDashboard, toClientActiveRecovery } from "./dashboard"
 
 /*
  * Resumo do app do iPhone (GET /api/mobile/summary). O app é só para
@@ -134,13 +134,7 @@ export async function getMobileSummary(userId: string) {
     },
 
     /** Recuperação ativa da semana (yoga, alongamento, mobilidade, caminhada leve). */
-    activeRecovery: {
-      doneMin: d.activeRecovery.doneWeek,
-      goalMin: d.activeRecovery.goal,
-      reason: d.activeRecovery.reason,
-      suggestion: d.activeRecovery.suggestion?.text ?? null,
-      days: d.activeRecovery.days.map((x) => ({ date: x.key, day: x.day, min: x.min })),
-    },
+    activeRecovery: toClientActiveRecovery(d.activeRecovery),
 
     game: d.game
       ? {

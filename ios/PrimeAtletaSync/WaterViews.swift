@@ -190,7 +190,7 @@ private struct WaterSheet: View {
     }
 }
 
-private struct ProgressBar: View {
+struct ProgressBar: View {
     let progress: Double
     let color: Color
 

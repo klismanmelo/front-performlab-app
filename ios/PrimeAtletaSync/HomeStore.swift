@@ -140,6 +140,36 @@ final class HomeStore {
         )
     }
 
+    // MARK: - Recuperação ativa
+
+    /// Registro enviando agora (os botões esperam a resposta).
+    private(set) var isSavingRecovery = false
+
+    /// Registra minutos de recuperação ativa. Precisa de internet: sem ela, avisa.
+    func addRecovery(min: Int, kind: String) async -> Bool {
+        isSavingRecovery = true
+        defer { isSavingRecovery = false }
+        do {
+            try await APIClient.addRecovery(id: UUID().uuidString, min: min, kind: kind)
+            await refresh()
+            return true
+        } catch {
+            notice = "Não deu para registrar a recuperação: \(Self.message(for: error))"
+            return false
+        }
+    }
+
+    func removeRecovery(id: String) async {
+        isSavingRecovery = true
+        defer { isSavingRecovery = false }
+        do {
+            try await APIClient.removeRecovery(id: id)
+            await refresh()
+        } catch {
+            notice = "Não deu para apagar o registro: \(Self.message(for: error))"
+        }
+    }
+
     // MARK: - Chamado pela fila e pela rede
 
     func setPending(_ ops: [WaterOp]) {

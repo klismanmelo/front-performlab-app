@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server"
+import { connection, type NextRequest } from "next/server"
 
 import { handle, readJson } from "@/lib/api"
 import {
@@ -7,6 +7,13 @@ import {
   mobilityEntrySchema,
   removeMobilityEntry,
 } from "@/lib/services/active-recovery"
+import { getActiveRecoverySummary } from "@/lib/services/dashboard"
+
+/** GET /api/active-recovery → recuperação ativa da semana (meta, feito, sugestão de hoje). */
+export const GET = handle(async () => {
+  await connection()
+  return Response.json(await getActiveRecoverySummary())
+})
 
 /** POST /api/active-recovery { id, min, kind } → registra minutos de recuperação ativa hoje. */
 export const POST = handle(async (request: NextRequest) => {
