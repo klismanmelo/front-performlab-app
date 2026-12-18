@@ -14,6 +14,8 @@ struct MobileSummary: Codable {
     let vitals: Vitals
     let load: Load
     let water: Water
+    /// Recuperação ativa da semana (nil num servidor antigo).
+    let activeRecovery: ActiveRecovery?
     let game: Game?
     let recent: [Recent]
 
@@ -100,6 +102,44 @@ struct MobileSummary: Codable {
         let apparentC: Double?
         /// "18/12", para o adesivo de compartilhar.
         let shareDate: String?
+    }
+
+    /// Yoga, alongamento, mobilidade e caminhada leve da semana (lib/active-recovery.ts).
+    struct ActiveRecovery: Codable {
+        let doneMin: Double
+        let goalMin: Double
+        let missingMin: Double
+        let reached: Bool
+        /// "+40 min: 2 jogos", ou nil sem extras.
+        let reason: String?
+        let suggestion: Suggestion?
+        let todayItems: [Item]
+        let days: [Day]
+
+        struct Suggestion: Codable {
+            let key: String
+            let text: String
+            /// "good" | "info" | "warn"
+            let tone: String
+        }
+
+        struct Item: Codable, Hashable {
+            let label: String
+            let min: Double
+            /// "watch" | "app" | "manual"
+            let source: String
+            /// Só nos registros manuais (para apagar).
+            let entryId: String?
+        }
+
+        struct Day: Codable, Identifiable {
+            let date: String
+            let day: String
+            let min: Double
+            var id: String { date }
+        }
+
+        var progress: Double { goalMin > 0 ? min(doneMin / goalMin, 1) : 0 }
     }
 
     struct Game: Codable {

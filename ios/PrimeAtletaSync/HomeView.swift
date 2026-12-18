@@ -18,6 +18,9 @@ struct HomeView: View {
                             GameCard(game: game)
                         }
                         WaterCard()
+                        if let recovery = summary.activeRecovery, summary.date == AthleteDay.key() {
+                            RecoveryCard(recovery: recovery)
+                        }
                         LoadCard(load: summary.load)
                         SleepCard(sleep: summary.sleep, vitals: summary.vitals)
                         RecentCard(recent: summary.recent)

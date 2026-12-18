@@ -1,7 +1,7 @@
 # Prime Atleta no iPhone
 
 App do Prime Atleta para iPhone (na tela inicial aparece como **Prime Atleta**;
-o projeto no Xcode continua `PrimeAtletaSync`). Ele faz três coisas:
+o projeto no Xcode continua `PrimeAtletaSync`). Ele faz quatro coisas:
 
 1. **Tela Hoje, para consulta rápida:** prontidão do dia e veredito (treinar
    forte, leve ou descansar), veredito do jogo quando há jogo marcado, carga da
@@ -13,7 +13,11 @@ o projeto no Xcode continua `PrimeAtletaSync`). Ele faz três coisas:
 2. **Água:** botões de +250, +500 e +750 mL (e outros tamanhos em Detalhes),
    com desfazer. Funciona **sem internet**: o copo entra na conta na hora e
    vai para o servidor quando a internet voltar, sem duplicar.
-3. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
+3. **Recuperação ativa:** minutos de yoga, alongamento, mobilidade e
+   caminhada leve na semana contra a meta (que sobe com jogos, treino pesado,
+   sono em dívida e carga), a sugestão de hoje e botões de +10, +15 e +20 min.
+   O yoga do Watch entra sozinho. O registro precisa de internet.
+4. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
    água e os treinos do Apple Watch (com FC minuto a minuto) vão sozinhos para
    o Prime Atleta.
 
@@ -26,6 +30,7 @@ Apple Watch ──► app Saúde (iPhone) ──► app Prime Atleta ──► P
                                          │  ▲
                  água (fila offline) ────┘  └── GET /api/mobile/summary (tela Hoje)
                  POST/DELETE /api/mobile/water
+                 POST/DELETE /api/mobile/active-recovery
 ```
 
 Não precisa de app no relógio: o Watch já grava tudo no Saúde do iPhone.

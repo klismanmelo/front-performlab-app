@@ -10,6 +10,12 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api, errorMessage } from "@/lib/api-client"
 import { MOBILITY_KINDS, MOBILITY_PRESETS, type MobilityKind } from "@/lib/active-recovery"
 
+/** Avisa as outras partes da tela (Painel, barra lateral) que a recuperação mudou. */
+export const RECOVERY_CHANGED = "prime-atleta:recuperacao"
+function notifyChanged() {
+  window.dispatchEvent(new Event(RECOVERY_CHANGED))
+}
+
 /**
  * Registro rápido de recuperação ativa feita sem o Watch: escolhe o tipo e
  * toca nos minutos. Depois de salvar, recarrega o Painel.
@@ -23,6 +29,7 @@ export function MobilityLogger() {
     startTransition(async () => {
       try {
         await api("/active-recovery", { body: { id: crypto.randomUUID(), min, kind } })
+        notifyChanged()
         router.refresh()
       } catch (error) {
         toast.add({ title: "Não deu para salvar", description: errorMessage(error), type: "error" })
@@ -76,6 +83,7 @@ export function MobilityRemoveButton({ id, label }: { id: string; label: string 
         startTransition(async () => {
           try {
             await api(`/active-recovery?id=${encodeURIComponent(id)}`, { method: "DELETE" })
+            notifyChanged()
             router.refresh()
           } catch (error) {
             toast.add({ title: "Não deu para apagar", description: errorMessage(error), type: "error" })
