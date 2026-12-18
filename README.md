@@ -95,6 +95,7 @@ Todas as rotas respondem JSON; erros vêm como `{ error, issues? }`.
 | `/api/strava` | GET, POST, DELETE | Situação da conexão, ligar treinos dos últimos 3 dias, desconectar |
 | `/api/curadoria/:id` | PUT | Salva os campos de um exercício oficial (ADMIN e CURATOR) |
 | `/api/curadoria/:id/status` | POST | Aprova, arquiva ou devolve para revisão (`{ status }`) |
+| `/api/active-recovery` | POST, DELETE | Registro rápido de recuperação ativa hoje (`{ id, min, kind }`) e desfazer (`?id=`) |
 | `/api/auth/*` | | Rotas do Better Auth (entrar, cadastrar, sair) |
 
 ## Login
@@ -244,3 +245,12 @@ contra as médias pessoais, check-in, ACWR, monotonia e strain. A matemática, o
 limites e as referências estão no documento
 [Prime Atleta: cálculos da Prontidão](https://claude.ai/artifact/EzeQpmNgtTfuWYFqUSo7Ud).
 Mudou uma regra, atualize o documento. Testes: `npm test`.
+
+### Recuperação ativa
+
+Yoga, alongamento, mobilidade, respiração e caminhada leve têm uma meta semanal
+própria, como a água, em [lib/active-recovery.ts](lib/active-recovery.ts): 60 min
+por semana, mais 20 por jogo, 15 por treino bem mais pesado que o normal, 15 com
+dívida de sono e 15 com ACWR acima de 1,3 (teto de 150). Não entra na nota da
+Prontidão e fica fora da carga (ACWR, monotonia, strain). As evidências estão em
+[Yoga, alongamento e mobilidade na Prontidão](https://claude.ai/artifact/RZf3X5qWo4m3p4MvgNYzCY).

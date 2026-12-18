@@ -57,6 +57,10 @@ const workoutLabels: Record<string, string> = {
   Swim: "Natação",
   Yoga: "Yoga",
   Pilates: "Pilates",
+  Flexibility: "Flexibilidade",
+  Cooldown: "Desaquecimento",
+  MindAndBody: "Mente e corpo",
+  TaiChi: "Tai chi",
   Elliptical: "Elíptico",
   Rowing: "Remo",
 }
@@ -68,6 +72,11 @@ export const workoutKind: Record<string, string> = {
   TrailRun: "CARDIO",
   Walk: "RECOVERY",
   Yoga: "RECOVERY",
+  Pilates: "RECOVERY",
+  Flexibility: "RECOVERY",
+  Cooldown: "RECOVERY",
+  MindAndBody: "RECOVERY",
+  TaiChi: "RECOVERY",
 }
 
 export function workoutLabel(w: WeekWorkout) {

@@ -33,11 +33,13 @@ import {
   sessionsBetween,
 } from "./analytics"
 import { getAthleteById, getCurrentAthlete } from "./athlete"
-import { BASELINE_DAYS, DAY_LEVELS, decideDay, loadSignals } from "@/lib/readiness"
+import { BASELINE_DAYS, DAY_LEVELS, decideDay, loadSignals, SLEEP_DEBT_ALERT_MIN } from "@/lib/readiness"
 import { computeRecovery, healthBetween } from "./recovery"
 import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
 import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, type ActivityStats } from "./strava-data"
 import { getWaterToday } from "./water"
+import { activeRecoveryWeek } from "./active-recovery"
+import { isRecoveryWorkout } from "@/lib/active-recovery"
 import { watchKind, watchTitle } from "./history"
 import type { HistoryOrigin } from "@/lib/history-origin"
 import { getGameDay } from "./game-day"
@@ -93,9 +95,12 @@ export async function getDashboard(userId?: string) {
   /*
    * Treinos do Apple Watch (Saúde) que não são uma sessão registrada no app.
    * Entram na carga como "sessões" com carga estimada pela FC (sem RPE).
+   * Recuperação ativa (yoga, alongamento, caminhada leve...) fica fora da
+   * carga: conta na meta de recuperação (lib/active-recovery.ts).
    */
   const maxHr = athleteMaxHr(athlete)
   const importedLoads = weekWorkouts
+    .filter((w) => !isRecoveryWorkout(w, maxHr))
     .filter((w) => !isLogged(w, completed.filter((s) => keyOf(s.date) === keyOf(w.start))))
     .map((w) => ({
       date: w.start,
@@ -103,7 +108,7 @@ export async function getDashboard(userId?: string) {
       durationMin: Math.round(w.durationSec / 60),
       rpe: estimateRpe(w.avgHr, maxHr),
     }))
-  const loadItems = [...completed, ...importedLoads]
+  const loadItems = [...completed.filter((s) => s.kind !== "RECOVERY"), ...importedLoads]
   const inRange = (s: { date: Date }, fromKey: string, toKey: string) => {
     const k = keyOf(s.date)
     return k >= fromKey && k < toKey
@@ -196,6 +201,25 @@ export async function getDashboard(userId?: string) {
     footballEnds,
     weightKg: weights[0]?.weightKg ?? null,
     maxApparentC: water.weatherToday?.maxApparentC ?? null,
+  })
+
+  /* Recuperação ativa: meta semanal que sobe com o desgaste (lib/active-recovery.ts) */
+  const activeRecovery = activeRecoveryWeek({
+    today,
+    health,
+    sessions,
+    workouts: weekWorkouts,
+    maxHr,
+    loadByDay,
+    trainingDayMean: load.trainingDayMean,
+    heavyYesterday: load.heavyYesterday,
+    sleepDebt: recovery.sleep.debt7 >= SLEEP_DEBT_ALERT_MIN,
+    poorNightsStreak: recovery.poorNightsStreak,
+    acwr: ratio,
+    acwrCalibrating: calibrating,
+    hoursSinceFootball: lastFootball ? (Date.now() - lastFootball.getTime()) / 3_600_000 : null,
+    dayLevel: day.level,
+    gameToday: !!game && game.isToday && !game.registered && !game.finished,
   })
 
   /* Esta semana: o que foi feito em cada dia, planejado ou não */
@@ -348,6 +372,7 @@ export async function getDashboard(userId?: string) {
     weeklyLoad,
     recentSessions,
     water,
+    activeRecovery,
     game,
   }
 }
