@@ -8,6 +8,14 @@ do app em `app/icon.svg`, `app/apple-icon.png` e `public/icons/`. O banco local
 continua com o nome `performlab` (`npm run db:start`) para não perder os dados
 de quem já usa, e o endereço da Vercel só muda se o projeto for renomeado lá.
 
+## Apresentação (landing page)
+
+A apresentação do app fica em `/conheca` (`app/conheca/page.tsx` e
+`components/landing/`) e abre sem login. Quem acessa a raiz `/` sem estar
+logado vai para ela; quem está logado continua indo para o Painel. As fotos
+de esportes são do [Unsplash](https://unsplash.com/license) (licença gratuita)
+e os prints do app ficam em `public/landing/`.
+
 ## Rodando localmente
 
 ```bash
