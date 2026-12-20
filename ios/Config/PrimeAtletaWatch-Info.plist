@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+		App do Apple Watch. O resto das chaves (nome, app do iPhone que acompanha,
+		textos do pedido de acesso ao Saúde) está nas Build Settings do alvo
+		PrimeAtletaWatch (INFOPLIST_KEY_...).
+	-->
+	<!-- Treino gravando (HKWorkoutSession): o app continua rodando e vibrando com o pulso abaixado. -->
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
+</dict>
+</plist>

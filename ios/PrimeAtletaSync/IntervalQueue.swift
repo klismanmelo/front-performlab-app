@@ -1,24 +1,5 @@
 import Foundation
 
-/// Um treino intervalado feito no timer do iPhone.
-struct IntervalRecord: Codable, Identifiable, Hashable {
-    /// Id gerado no iPhone. O servidor usa ele para não duplicar.
-    let id: String
-    let protocolSlug: String
-    let title: String
-    let startedAt: Date
-    let endedAt: Date
-    let work: [IntervalWork]
-    let rounds: Int
-    let roundsPlanned: Int
-    let rpe: Int?
-    let notes: String?
-    /// Quando o servidor confirmou (nil: esperando internet).
-    var sentAt: Date?
-
-    var durationMin: Int { max(1, Int((endedAt.timeIntervalSince(startedAt) / 60).rounded())) }
-}
-
 /// Fila dos treinos intervalados, igual à da água: funciona sem internet.
 ///
 /// Ao salvar, o treino é gravado num arquivo do iPhone antes de qualquer envio.
@@ -51,6 +32,8 @@ actor IntervalQueue {
     /// Guarda um treino novo. Volta a lista inteira para a tela.
     @discardableResult
     func add(_ record: IntervalRecord) -> [IntervalRecord] {
+        // O mesmo treino pode chegar duas vezes do Watch: guarda uma só.
+        guard !records.contains(where: { $0.id == record.id }) else { return records }
         records.insert(record, at: 0)
         save()
         return records

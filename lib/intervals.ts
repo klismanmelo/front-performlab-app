@@ -2,9 +2,9 @@
  * Treinos intervalados com timer (ex.: resistência vai e volta 10 m).
  *
  * O protocolo fica no código, não no banco: vale para todas as contas na hora,
- * sem migração, e o app do iPhone tem uma cópia igual para funcionar sem
- * internet (ios/PrimeAtletaSync/IntervalProtocol.swift). Mudou um protocolo
- * aqui? Mude lá também.
+ * sem migração, e os apps do iPhone e do Apple Watch têm uma cópia igual para
+ * funcionar sem internet (ios/Shared/IntervalProtocol.swift). Mudou um
+ * protocolo aqui? Mude lá também.
  *
  * Um round é a sequência de blocos (corre X s, descansa Y s). O descanso do
  * último bloco do último round não existe: o treino acaba no último tiro.
