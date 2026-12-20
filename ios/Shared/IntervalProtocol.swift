@@ -3,7 +3,8 @@ import Foundation
 /// Treino intervalado com timer (ex.: resistência vai e volta 10 m).
 ///
 /// Cópia de `lib/intervals.ts` do site: fica no app para o timer funcionar
-/// sem internet. Mudou um protocolo lá? Mude aqui também (o `slug` é o que o
+/// sem internet. O mesmo arquivo é usado pelo iPhone e pelo Apple Watch
+/// (pasta `Shared/`): um protocolo novo aqui aparece nos dois. Mudou um protocolo lá? Mude aqui também (o `slug` é o que o
 /// servidor usa para saber qual treino foi).
 ///
 /// Um round é a sequência de blocos (corre X s, descansa Y s). O descanso do

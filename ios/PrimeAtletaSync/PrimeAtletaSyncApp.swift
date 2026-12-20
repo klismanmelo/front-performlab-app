@@ -52,6 +52,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         BackgroundRefresh.register()
         HealthObservers.shared.start()
         NetworkWatcher.shared.start()
+        // Treinos feitos no app do Apple Watch chegam por aqui.
+        WatchBridge.shared.start()
         return true
     }
 }

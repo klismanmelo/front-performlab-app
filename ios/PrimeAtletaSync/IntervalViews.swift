@@ -15,7 +15,7 @@ struct TrainView: View {
                     if !store.records.isEmpty {
                         RecordsCard(records: store.records)
                     }
-                    Text("Sem internet no campo? Sem problema: o treino fica salvo no iPhone e vai para o Prime Atleta junto com os dados do Apple Watch. Se você gravou o treino no Watch também, os dois viram um só (FC e calorias do Watch, RPE e tiros do timer).")
+                    Text("Sem internet no campo? Sem problema: o treino fica salvo no iPhone e vai para o Prime Atleta junto com os dados do Apple Watch. Se você gravou o treino no Watch também, os dois viram um só (FC e calorias do Watch, RPE e tiros do timer). Também dá para fazer o treino inteiro pelo app do Prime Atleta no Apple Watch: ele aparece aqui quando chega no iPhone.")
                         .font(.caption)
                         .foregroundStyle(Color.inkMuted)
                         .padding(.horizontal, 4)

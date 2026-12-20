@@ -1,7 +1,9 @@
-# Prime Atleta no iPhone
+# Prime Atleta no iPhone e no Apple Watch
 
 App do Prime Atleta para iPhone (na tela inicial aparece como **Prime Atleta**;
-o projeto no Xcode continua `PrimeAtletaSync`). Ele faz cinco coisas:
+o projeto no Xcode continua `PrimeAtletaSync`), com o app do Apple Watch no
+mesmo projeto (veja [App do Apple Watch](#app-do-apple-watch)). O do iPhone faz
+cinco coisas:
 
 1. **Tela Hoje, para consulta rápida:** prontidão do dia e veredito (treinar
    forte, leve ou descansar), veredito do jogo quando há jogo marcado, carga da
@@ -41,7 +43,22 @@ Apple Watch ──► app Saúde (iPhone) ──► app Prime Atleta ──► P
                  POST/DELETE /api/mobile/active-recovery
 ```
 
-Não precisa de app no relógio: o Watch já grava tudo no Saúde do iPhone.
+O app do Watch é opcional: sem ele, o Watch já grava sono e treinos no Saúde
+do iPhone. Com ele, você vê a noite no pulso e faz o intervalado pelo relógio
+(o treino vai para o iPhone e entra na mesma fila do timer).
+
+## Pastas do projeto
+
+| Pasta | O que é | Alvo no Xcode |
+| --- | --- | --- |
+| `PrimeAtletaSync/` | App do iPhone | PrimeAtletaSync |
+| `PrimeAtletaWatch/` | App do Apple Watch | PrimeAtletaWatch |
+| `PrimeAtletaComplicacao/` | Mostrador do sono no rosto do relógio | PrimeAtletaComplicacao |
+| `Shared/` | Código dos dois: protocolos do intervalado, registro do treino, leitura do sono | os três |
+| `Config/` | Info.plist e permissões de cada alvo | — |
+
+Treino intervalado novo? Ponha em `Shared/IntervalProtocol.swift` (e em
+`lib/intervals.ts` no site): ele aparece no iPhone e no Watch.
 
 ## Atualizar o app que já está no seu iPhone
 
@@ -58,6 +75,9 @@ endereço e o código continuam guardados.
      `git pull` de novo e refaça o passo 3 de "Instalar" abaixo (Team e Bundle
      Identifier). Use **o mesmo Bundle Identifier de antes**: assim o iPhone
      atualiza o app em vez de instalar outro, e a conexão continua.
+   - Desde a versão com o app do Watch, o Bundle Identifier fica num lugar só
+     (`PA_BUNDLE_ID_BASE`, passo 3 de "Instalar"), e o Watch e o mostrador
+     usam ele com um final próprio.
 3. Abra `ios/PrimeAtletaSync.xcodeproj`, ligue o iPhone no cabo, escolha ele no
    topo do Xcode e aperte ▶︎ (Run).
 4. Se o Xcode mostrar erro de arquivo não encontrado, feche e abra o projeto de
@@ -74,12 +94,16 @@ e o cabo.
 
 1. Abra `ios/PrimeAtletaSync.xcodeproj` no Xcode.
 2. Em **Xcode › Settings › Accounts**, entre com o seu Apple ID (o normal, gratuito).
-3. Clique no projeto **PrimeAtletaSync** (barra da esquerda) › alvo
-   **PrimeAtletaSync** › aba **Signing & Capabilities**:
-   - **Team:** escolha "Seu Nome (Personal Team)".
-   - **Bundle Identifier:** troque `com.primeatleta.sync` por algo só seu,
-     por exemplo `com.seunome.primeatleta.sync` (a conta gratuita exige um
-     identificador que ninguém usou).
+3. Clique no projeto **PrimeAtletaSync** (barra da esquerda):
+   - **Bundle Identifier:** em **PROJECT › PrimeAtletaSync › Build Settings**,
+     procure `PA_BUNDLE_ID_BASE` e troque `com.primeatleta.sync` por algo só
+     seu, por exemplo `com.seunome.primeatleta.sync` (a conta gratuita exige
+     um identificador que ninguém usou). O iPhone usa ele como está, o Watch
+     com `.watchkitapp` no fim e o mostrador com `.watchkitapp.complicacao`.
+     Não mexa no campo Bundle Identifier dos alvos: ele já aponta para cá.
+   - Alvo **PrimeAtletaSync** › aba **Signing & Capabilities** › **Team:**
+     escolha "Seu Nome (Personal Team)". Repita nos alvos
+     **PrimeAtletaWatch** e **PrimeAtletaComplicacao**.
    - Confira se aparece a capacidade **HealthKit** com **Background Delivery**
      marcado. Se não aparecer, clique em **+ Capability** e adicione HealthKit
      e Background Modes (marque "Background fetch").
@@ -93,6 +117,70 @@ e o cabo.
 **Validade de 7 dias.** Com a conta gratuita, o app para de abrir 7 dias depois
 de instalado. Para renovar, ligue o iPhone no Mac e aperte ▶︎ de novo. A conexão
 e os dados ficam guardados.
+
+## App do Apple Watch
+
+O app do relógio fica no mesmo projeto e vai junto com o do iPhone. Ele faz:
+
+1. **Sono:** a última noite (total, horário, estágios, VFC e FC mais baixa),
+   lida do Saúde do próprio relógio. Funciona sem o iPhone por perto.
+2. **Mostrador:** o total da noite no rosto do relógio (anel até 8 h, ou o
+   texto com horários). Toque nele para abrir o app.
+3. **Treino intervalado no pulso:** o mesmo vai e volta 10 m do iPhone, com
+   vibração para "corre" (toque forte), "descansa" (toque de parar) e 3-2-1
+   antes de cada troca. Grava como treino de verdade no Watch (HIIT), com FC e
+   calorias ao vivo, e continua rodando com o pulso abaixado. Arraste a tela
+   para o lado para pausar, pular o descanso ou encerrar. No fim, gire a coroa
+   para o RPE e salve.
+
+Precisa de: Apple Watch com watchOS 10 ou mais novo, pareado ao iPhone.
+
+### Instalar no Watch
+
+1. Faça antes os passos de "Instalar no seu iPhone" (com o Team nos três alvos).
+2. No Watch: **Ajustes › Privacidade e Segurança › Modo de Desenvolvedor** e
+   ative (o Watch reinicia). A opção aparece depois que o Xcode enxerga o
+   Watch: deixe o iPhone no cabo, o Watch no pulso, desbloqueado e no mesmo
+   Wi-Fi do Mac, e abra **Window › Devices and Simulators** no Xcode.
+3. No topo do Xcode, troque o esquema para **PrimeAtletaWatch** e o destino
+   para o seu Watch ("Apple Watch de … via iPhone"). Aperte ▶︎. A primeira vez
+   demora (o Xcode prepara o Watch); depois fica rápido.
+4. Ao abrir o app no Watch, libere o acesso ao Saúde (sono, frequência
+   cardíaca e gravar treinos). Se o pedido aparecer no iPhone, libere lá.
+5. Mostrador: no Watch, toque e segure o rosto do relógio › **Editar** ›
+   **Complicações** › escolha um espaço › **Prime Atleta** › Sono.
+
+Rodar o esquema **PrimeAtletaSync** no iPhone também leva o app do Watch
+junto. Se ele não aparecer no relógio, abra o app **Watch** no iPhone ›
+Prime Atleta › **Mostrar no Apple Watch**.
+
+**Validade de 7 dias** vale para o Watch também: renove com ▶︎ como no iPhone.
+Os treinos que estiverem esperando o iPhone não se perdem.
+
+### Como o treino do Watch chega ao Prime Atleta
+
+```
+Watch: timer + HKWorkoutSession ─┬─► Saúde (FC, calorias) ──► iPhone ──► /api/health/import
+                                 └─► registro do treino (id do Watch, tiros, RPE)
+                                       │ WatchConnectivity (transferUserInfo)
+                                       ▼
+                                     iPhone: fila do intervalado ──► POST /api/mobile/intervals
+```
+
+- **Sem internet e sem o iPhone:** o treino fica numa fila do próprio watchOS
+  e vai quando o iPhone estiver perto, mesmo com o app do iPhone fechado (o
+  iOS acorda o app para receber). A lista "Feitos no Watch" mostra o que já
+  chegou no iPhone e o que está esperando.
+- **Sem duplicar:** o registro tem um id gerado no Watch. O iPhone ignora o
+  mesmo id na fila dele e o servidor ignora o mesmo id reenviado.
+- **Um treino só no Prime Atleta:** o treino que o Watch grava no Saúde (HIIT,
+  com FC e calorias) chega pelo envio do Apple Health e se liga sozinho à
+  sessão do intervalado pelo horário (`lib/watch-match.ts`), como já acontece
+  quando você usa o timer do iPhone e grava no Watch ao mesmo tempo. A sessão
+  fica com o RPE e os tiros; do Watch vêm FC e calorias.
+- **Descartar** no fim tira o treino do Saúde e não manda nada ao iPhone.
+- O app do Watch fechou no meio do treino? O watchOS abre de novo e devolve o
+  treino em andamento; o timer volta no ponto certo.
 
 ## Conectar ao Prime Atleta
 
@@ -150,7 +238,7 @@ Atleta: o código deixa de valer na hora.
 ### Treino intervalado sem internet
 
 - O protocolo (rounds, tiros e descansos) está no próprio app
-  (`IntervalProtocol.swift`, cópia de `lib/intervals.ts`), então o timer abre
+  (`Shared/IntervalProtocol.swift`, cópia de `lib/intervals.ts`), então o timer abre
   e roda sem internet.
 - **O tempo sai do relógio**, não de uma contagem: travar a tela ou trocar de
   app não atrasa o timer. A tela fica acesa durante o treino. Se o app for para
