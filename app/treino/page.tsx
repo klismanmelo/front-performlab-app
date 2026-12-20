@@ -1,11 +1,12 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ChevronRightIcon } from "lucide-react"
+import { ChevronRightIcon, TimerIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app/page-header"
 import { ResumeWorkoutBanner } from "@/components/treino/resume-workout-banner"
 import { FootballLogger } from "@/components/treino/football-logger"
+import { IntervalLogger } from "@/components/treino/interval-logger"
 import { WorkoutLogger } from "@/components/treino/workout-logger"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,6 +18,7 @@ import {
   listExercises,
   listTemplates,
 } from "@/lib/services/workouts"
+import { getIntervalForLogger, listIntervalProtocols } from "@/lib/services/intervals"
 import { requirePageSession } from "@/lib/services/session"
 
 export const metadata: Metadata = { title: "Registrar treino" }
@@ -37,15 +39,20 @@ async function Treino({ searchParams }: Pick<PageProps<"/treino">, "searchParams
   const free = params.livre === "1"
 
   if (params.jogo === "1") return <FootballLogger data={await getFootballForLogger()} />
+  if (typeof params.intervalado === "string") {
+    const interval = await getIntervalForLogger(params.intervalado)
+    if (interval) return <IntervalLogger data={interval} />
+  }
 
-  const [workout, templates, catalog, footballToday] = await Promise.all([
+  const [workout, templates, catalog, footballToday, intervals] = await Promise.all([
     free ? getFreeWorkout() : choosing ? null : getWorkoutForLogger(templateId),
     listTemplates(),
     listExercises(),
     hasFootballPlannedToday(),
+    listIntervalProtocols(),
   ])
 
-  if (!workout) return <TemplatePicker templates={templates} footballToday={footballToday} />
+  if (!workout) return <TemplatePicker templates={templates} footballToday={footballToday} intervals={intervals} />
 
   return (
     <WorkoutLogger
@@ -59,9 +66,11 @@ async function Treino({ searchParams }: Pick<PageProps<"/treino">, "searchParams
 function TemplatePicker({
   templates,
   footballToday,
+  intervals,
 }: {
   templates: Awaited<ReturnType<typeof listTemplates>>
   footballToday: boolean
+  intervals: Awaited<ReturnType<typeof listIntervalProtocols>>
 }) {
   return (
     <>
@@ -80,6 +89,22 @@ function TemplatePicker({
           </CardContent>
         </Card>
       </Link>
+      {intervals.map((p) => (
+        <Link key={p.slug} href={`/treino?intervalado=${p.slug}`} className="group mb-3 block">
+          <Card className={p.plannedToday ? "border-primary transition-colors group-hover:bg-muted/40" : "transition-colors group-hover:bg-muted/40"}>
+            <CardContent className="flex items-center gap-3">
+              <TimerIcon className="size-5 text-primary" />
+              <div className="min-w-0 flex-1">
+                <p className="font-heading text-lg font-bold">{p.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {p.plannedToday ? "Planejado para hoje · " : ""}Intervalado com timer: {p.summary}
+                </p>
+              </div>
+              <ChevronRightIcon className="size-5 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        </Link>
+      ))}
       <Link href="/treino?livre=1" className="group mb-3 block">
         <Card className="border-dashed transition-colors group-hover:bg-muted/40">
           <CardContent className="flex items-center gap-3">

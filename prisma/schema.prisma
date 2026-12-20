@@ -683,6 +683,10 @@ model TrainingSession {
   /// resposta sobre dor, lesão ou febre. Formato em lib/game-day.ts.
   pregame Json?
 
+  /// Id gerado no iPhone para o treino registrado sem internet (timer
+  /// intervalado). Reenviar o mesmo treino não duplica.
+  clientId String? @unique
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

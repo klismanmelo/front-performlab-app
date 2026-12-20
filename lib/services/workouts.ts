@@ -446,8 +446,12 @@ export const sessionLogSchema = z.object({
 export type SessionLogInput = z.infer<typeof sessionLogSchema>
 
 /** Salva um treino feito. Se veio de um planejado, marca o planejado como concluído. */
-export async function logSession(input: SessionLogInput) {
-  const userId = await getCurrentAthleteId()
+export async function logSession(
+  input: SessionLogInput,
+  opts: { userId?: string; clientId?: string | null } = {}
+) {
+  // O app do iPhone entra com o token do aparelho e manda o atleta dele.
+  const userId = opts.userId ?? (await getCurrentAthleteId())
 
   const exercises: Prisma.SessionExerciseCreateWithoutSessionInput[] = input.exercises
     .filter((e) => e.sets.length)
@@ -480,6 +484,7 @@ export async function logSession(input: SessionLogInput) {
     stravaActivityId: input.stravaActivityId ?? null,
     stravaLinkMethod: input.stravaActivityId ? ("MANUAL" as const) : null,
     stravaLinkedAt: input.stravaActivityId ? new Date() : null,
+    clientId: opts.clientId ?? undefined,
   }
 
   if (input.plannedSessionId) {

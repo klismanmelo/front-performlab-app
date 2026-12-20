@@ -55,9 +55,15 @@ export const defaultTemplates: { name: string; exercises: Target[] }[] = [
 ]
 
 /** Semana-modelo (segunda = 0). */
-export const defaultWeekPlan: { day: number; template?: string; title: string; kind: "GYM" | "FOOTBALL" | "RECOVERY" }[] = [
+export const defaultWeekPlan: {
+  day: number
+  template?: string
+  title: string
+  kind: "GYM" | "FOOTBALL" | "CARDIO" | "RECOVERY"
+}[] = [
   { day: 0, template: "Treino A · inferiores + core", title: "Treino A · inferiores + core", kind: "GYM" },
-  { day: 1, title: "Campo · técnica + intervalado", kind: "FOOTBALL" },
+  // Intervalado com timer (lib/intervals.ts): o registro pelo timer marca este dia como feito.
+  { day: 1, title: "Resistência · vai e volta 10 m", kind: "CARDIO" },
   { day: 2, template: "Treino B · superiores", title: "Treino B · superiores", kind: "GYM" },
   { day: 3, title: "Jogo", kind: "FOOTBALL" },
   { day: 4, template: "Treino C · potência + superiores", title: "Treino C · potência + superiores", kind: "GYM" },

@@ -126,6 +126,15 @@ export const defaultExercises: DefaultExercise[] = [
     primary: ["obliquos"], secondary: ["abdomen", "abdutores"],
     equipment: ["peso-corporal"], tags: ["estabilidade", "prevencao", "futebol", "academia", "md-minus-1"],
   },
+  {
+    // Tiros do treino intervalado (lib/intervals.ts): cada tiro é uma série em segundos.
+    slug: "vai-e-volta-10m", name: "Vai e volta 10 m", nameEn: "10 m Shuttle Run",
+    category: "CONDITIONING", tracking: "TIME", countsVolume: false, level: "INTERMEDIATE",
+    movementPattern: "CHANGE_OF_DIRECTION", mechanic: "COMPOUND", laterality: "BILATERAL", fatigueCost: 4,
+    impact: "HIGH",
+    primary: ["quadriceps", "isquiotibiais", "gluteos"], secondary: ["panturrilha", "adutores", "flexores-do-quadril"],
+    equipment: ["cones"], tags: ["resistencia", "agilidade", "futebol"],
+  },
 ]
 
 /**

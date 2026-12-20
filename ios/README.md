@@ -1,7 +1,7 @@
 # Prime Atleta no iPhone
 
 App do Prime Atleta para iPhone (na tela inicial aparece como **Prime Atleta**;
-o projeto no Xcode continua `PrimeAtletaSync`). Ele faz quatro coisas:
+o projeto no Xcode continua `PrimeAtletaSync`). Ele faz cinco coisas:
 
 1. **Tela Hoje, para consulta rápida:** prontidão do dia e veredito (treinar
    forte, leve ou descansar), veredito do jogo quando há jogo marcado, carga da
@@ -17,7 +17,13 @@ o projeto no Xcode continua `PrimeAtletaSync`). Ele faz quatro coisas:
    caminhada leve na semana contra a meta (que sobe com jogos, treino pesado,
    sono em dívida e carga), a sugestão de hoje e botões de +10, +15 e +20 min.
    O yoga do Watch entra sozinho. O registro precisa de internet.
-4. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
+4. **Treino (intervalado com timer):** a aba Treino tem o treino de
+   resistência vai e volta 10 m (6 rounds de 10/10, 20/20 e 30/120 s). O timer
+   conta tiros e descansos em tela cheia, com bipe, vibração e voz ("Corre!",
+   "Descansa") por cima da música e no silencioso. No fim, escolha o RPE e
+   salve. Funciona **sem internet**: o treino fica no iPhone e vai para o Prime
+   Atleta junto com o Apple Health.
+5. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
    água e os treinos do Apple Watch (com FC minuto a minuto) vão sozinhos para
    o Prime Atleta.
 
@@ -28,8 +34,10 @@ completo" no fim da tela Hoje.
 ```
 Apple Watch ──► app Saúde (iPhone) ──► app Prime Atleta ──► POST /api/health/import ──► Painel
                                          │  ▲
-                 água (fila offline) ────┘  └── GET /api/mobile/summary (tela Hoje)
+                 água (fila offline) ────┤  └── GET /api/mobile/summary (tela Hoje)
+     treino intervalado (fila offline) ──┘
                  POST/DELETE /api/mobile/water
+                 POST /api/mobile/intervals
                  POST/DELETE /api/mobile/active-recovery
 ```
 
@@ -119,7 +127,8 @@ Atleta: o código deixa de valer na hora.
   prontidão, veredito, ACWR, água e jogo saem do mesmo cálculo do site.
 - O último resumo fica guardado no iPhone. Sem internet, o app abre com ele e
   avisa de quando são os dados.
-- O app só lê: não muda nada no servidor além da água.
+- O app só lê: não muda nada no servidor além da água, da recuperação ativa e
+  do treino intervalado.
 
 ### Água sem internet
 
@@ -137,6 +146,30 @@ Atleta: o código deixa de valer na hora.
   regra do site: o maior entre os registros do app e a água do Saúde, nunca a
   soma.
 - Desconectar o iPhone apaga a fila: o app avisa antes se há copos não enviados.
+
+### Treino intervalado sem internet
+
+- O protocolo (rounds, tiros e descansos) está no próprio app
+  (`IntervalProtocol.swift`, cópia de `lib/intervals.ts`), então o timer abre
+  e roda sem internet.
+- **O tempo sai do relógio**, não de uma contagem: travar a tela ou trocar de
+  app não atrasa o timer. A tela fica acesa durante o treino. Se o app for para
+  segundo plano, as próximas trocas viram notificações (o app pede permissão no
+  primeiro treino). Até fechar o app no meio do treino não perde nada: ao abrir
+  de novo, o timer volta no ponto certo.
+- **Pausar**, **Pular descanso** (tiro não se pula) e **Encerrar** (vale o que
+  foi feito: os tiros completos e o que deu do tiro interrompido).
+- Ao salvar, o treino vira um registro com **id gerado no iPhone**, gravado
+  numa fila no aparelho antes de qualquer envio. A fila vai para
+  `POST /api/mobile/intervals` **junto com cada envio do Apple Health**, ao
+  abrir o app, quando a internet volta e na atualização em segundo plano. O
+  servidor ignora o mesmo id reenviado. A aba Treino mostra o que já foi e o
+  que está esperando internet.
+- No Prime Atleta vira uma sessão de cardio com cada tiro como série (em
+  segundos), carga = duração × RPE, e cumpre o planejado do dia que fala em
+  intervalado. Como a sessão tem o horário real do timer, se você também gravou
+  no Apple Watch, o treino do Watch se liga a ela sozinho (FC e calorias do
+  Watch, RPE e tiros do timer) e não conta duas vezes.
 
 ### Apple Health
 
