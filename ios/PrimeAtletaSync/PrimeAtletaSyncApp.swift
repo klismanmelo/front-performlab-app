@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 /// Prime Atleta no iPhone: mostra o resumo do dia (prontidão, carga, água,
-/// jogo e últimos treinos), registra água mesmo sem internet e envia o Apple
+/// jogo e últimos treinos), registra água e o treino intervalado (timer)
+/// mesmo sem internet e envia o Apple
 /// Health (sono, VFC, FC de repouso, VO2máx, peso, água e treinos do Apple
 /// Watch) sozinho para o Prime Atleta. O site continua sendo o app completo.
 @main
@@ -16,6 +17,8 @@ struct PrimeAtletaSyncApp: App {
             ContentView()
                 .environment(AppState.shared)
                 .environment(HomeStore.shared)
+                .environment(IntervalStore.shared)
+                .environment(IntervalTimer.shared)
                 .onOpenURL { url in
                     Task { await AppState.shared.handlePairingURL(url) }
                 }
@@ -23,11 +26,14 @@ struct PrimeAtletaSyncApp: App {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                // Ao abrir o app: manda a água da fila, atualiza o resumo e
-                // envia o que chegou no Saúde desde a última vez.
+                // Ao abrir o app: manda a água e os treinos da fila, atualiza o
+                // resumo e envia o que chegou no Saúde desde a última vez.
+                IntervalTimer.shared.didBecomeActive()
                 Task { await HomeStore.shared.refresh() }
                 Task { await SyncEngine.shared.sync(.automatic) }
             case .background:
+                // Timer rodando: as trocas de fase viram notificações.
+                IntervalTimer.shared.didEnterBackground()
                 BackgroundRefresh.schedule()
             default:
                 break
@@ -60,8 +66,9 @@ enum BackgroundRefresh {
             guard let task = task as? BGAppRefreshTask else { return }
             schedule() // já deixa a próxima marcada
             let work = Task {
-                // Água registrada sem internet: aproveita para enviar.
+                // Água e treinos registrados sem internet: aproveita para enviar.
                 await WaterQueue.shared.flush()
+                await IntervalQueue.shared.flush()
                 let outcome = await SyncEngine.shared.sync(.automatic)
                 task.setTaskCompleted(success: outcome.succeeded)
             }

@@ -76,6 +76,7 @@ final class HomeStore {
         repeat {
             refreshAgain = false
             let flush = await WaterQueue.shared.flush()
+            await IntervalQueue.shared.flush()
             if case .unauthorized = flush {
                 loadError = APIClient.APIError.unauthorized.localizedDescription
                 return

@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Conectado: abas Hoje (resumo + água) e Sincronização (Apple Health).
-/// Sem conexão: a tela de conectar.
+/// Conectado: abas Hoje (resumo + água), Treino (intervalado com timer, sem
+/// internet) e Sincronização (Apple Health). Sem conexão: a tela de conectar.
 struct ContentView: View {
     @Environment(AppState.self) private var state
+    @Environment(IntervalTimer.self) private var timer
 
     var body: some View {
         Group {
@@ -11,11 +12,20 @@ struct ContentView: View {
                 TabView {
                     HomeView()
                         .tabItem { Label("Hoje", systemImage: "bolt.heart.fill") }
+                    TrainView()
+                        .tabItem { Label("Treino", systemImage: "timer") }
                     NavigationStack {
                         SyncView()
                             .navigationTitle("Sincronização")
                     }
                     .tabItem { Label("Sincronização", systemImage: "arrow.triangle.2.circlepath") }
+                }
+                // O timer em tela cheia, por cima de qualquer aba (e de volta
+                // sozinho se o app foi fechado no meio do treino).
+                .fullScreenCover(isPresented: Binding(get: { timer.isActive }, set: { _ in })) {
+                    IntervalTimerView()
+                        .environment(timer)
+                        .environment(IntervalStore.shared)
                 }
             } else {
                 NavigationStack {
@@ -114,6 +124,8 @@ private struct SyncView: View {
             Button("Desconectar", role: .destructive) {
                 Task {
                     await home.clear()
+                    await IntervalStore.shared.clear()
+                    IntervalTimer.shared.reset()
                     state.disconnect()
                 }
             }
@@ -125,8 +137,16 @@ private struct SyncView: View {
     private var disconnectMessage: String {
         let base = "O app para de enviar dados. Os dados que já estão no Prime Atleta continuam lá."
         let pending = home.pending.filter { $0.kind == .add }.count
-        guard pending > 0 else { return base }
-        return base + " Atenção: \(pending == 1 ? "1 registro de água ainda não foi enviado e será perdido" : "\(pending) registros de água ainda não foram enviados e serão perdidos")."
+        let intervals = IntervalStore.shared.pendingCount
+        var warnings: [String] = []
+        if pending > 0 {
+            warnings.append(pending == 1 ? "1 registro de água ainda não foi enviado" : "\(pending) registros de água ainda não foram enviados")
+        }
+        if intervals > 0 {
+            warnings.append(intervals == 1 ? "1 treino intervalado ainda não foi enviado" : "\(intervals) treinos intervalados ainda não foram enviados")
+        }
+        guard !warnings.isEmpty else { return base }
+        return base + " Atenção: \(warnings.joined(separator: " e ")) e serão perdidos."
     }
 }
 

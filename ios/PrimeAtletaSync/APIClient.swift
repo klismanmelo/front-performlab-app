@@ -4,7 +4,8 @@ import Foundation
 /// - /api/health/import: confere o token e envia o Apple Health;
 /// - /api/mobile/summary: o resumo da tela Hoje (só leitura);
 /// - /api/mobile/water: registra e desfaz copos de água;
-/// - /api/mobile/active-recovery: registra e desfaz minutos de recuperação ativa.
+/// - /api/mobile/active-recovery: registra e desfaz minutos de recuperação ativa;
+/// - /api/mobile/intervals: envia os treinos intervalados feitos no timer.
 enum APIClient {
     struct VerifyResponse: Decodable {
         let athlete: String
@@ -112,6 +113,36 @@ enum APIClient {
         var request = try authorized("api/mobile/active-recovery", query: [URLQueryItem(name: "id", value: id)])
         request.httpMethod = "DELETE"
         request.timeoutInterval = 15
+        let _: Ignored = try await send(request)
+    }
+
+    private struct IntervalBody: Encodable {
+        let id: String
+        let `protocol`: String
+        let startedAt: String
+        let endedAt: String
+        let work: [IntervalWork]
+        let rounds: Int
+        let rpe: Int?
+        let notes: String?
+    }
+
+    /// Registra um treino intervalado do timer. Reenviar o mesmo `id` não duplica.
+    static func addInterval(_ r: IntervalRecord) async throws {
+        var request = try authorized("api/mobile/intervals")
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(IntervalBody(
+            id: r.id,
+            protocol: r.protocolSlug,
+            startedAt: ISODate.format(r.startedAt),
+            endedAt: ISODate.format(r.endedAt),
+            work: r.work,
+            rounds: r.rounds,
+            rpe: r.rpe,
+            notes: r.notes
+        ))
+        request.timeoutInterval = 20
         let _: Ignored = try await send(request)
     }
 

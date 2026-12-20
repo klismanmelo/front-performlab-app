@@ -59,6 +59,10 @@ actor SyncEngine {
         }
         Settings.lastAttempt = end
 
+        // Treinos intervalados feitos sem internet vão junto com o Apple Health
+        // (inclusive quando o Saúde falha, por exemplo com o iPhone bloqueado).
+        defer { Task { await IntervalQueue.shared.flush() } }
+
         do {
             let payload = try await HealthReader.shared.payload(from: start, to: end)
             let result = try await APIClient.upload(payload)
