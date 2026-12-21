@@ -1,7 +1,7 @@
 # Prime Atleta no iPhone
 
 App do Prime Atleta para iPhone (na tela inicial aparece como **Prime Atleta**;
-o projeto no Xcode continua `PrimeAtletaSync`). Ele faz seis coisas:
+o projeto no Xcode continua `PrimeAtletaSync`). Ele faz cinco coisas:
 
 1. **Tela Hoje, para consulta rápida:** prontidão do dia e veredito (treinar
    forte, leve ou descansar), veredito do jogo quando há jogo marcado, carga da
@@ -17,17 +17,17 @@ o projeto no Xcode continua `PrimeAtletaSync`). Ele faz seis coisas:
    caminhada leve na semana contra a meta (que sobe com jogos, treino pesado,
    sono em dívida e carga), a sugestão de hoje e botões de +10, +15 e +20 min.
    O yoga do Watch entra sozinho. O registro precisa de internet.
-4. **Treino personalizado:** na aba Treino, monte e registre o seu treino como
+4. **Treino (personalizado e intervalado):** na aba Treino, monte e registre o seu treino como
    no site: nome, cronômetro, exercícios da biblioteca (ou criados na hora),
    séries com reps e carga ou tempo, RPE, duração, energia, dor, equipamento e
    notas. Dá para salvar como modelo ("meu treino"). Funciona **sem internet**.
-5. **Treino intervalado com timer:** a aba Treino tem o treino de
+   A mesma aba tem o intervalado com timer: o treino de
    resistência vai e volta 10 m (6 rounds de 10/10, 20/20 e 30/120 s). O timer
    conta tiros e descansos em tela cheia, com bipe, vibração e voz ("Corre!",
    "Descansa") por cima da música e no silencioso. No fim, escolha o RPE e
    salve. Funciona **sem internet**: o treino fica no iPhone e vai para o Prime
    Atleta junto com o Apple Health.
-6. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
+5. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
    água e os treinos do Apple Watch (com FC minuto a minuto) vão sozinhos para
    o Prime Atleta.
 
