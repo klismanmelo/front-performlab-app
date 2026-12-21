@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 
 /// Prime Atleta no iPhone: mostra o resumo do dia (prontidão, carga, água,
-/// jogo e últimos treinos), registra água e o treino intervalado (timer)
-/// mesmo sem internet e envia o Apple
+/// jogo e últimos treinos), registra água, o treino personalizado e o
+/// intervalado (timer) mesmo sem internet e envia o Apple
 /// Health (sono, VFC, FC de repouso, VO2máx, peso, água e treinos do Apple
 /// Watch) sozinho para o Prime Atleta. O site continua sendo o app completo.
 @main
@@ -18,6 +18,7 @@ struct PrimeAtletaSyncApp: App {
                 .environment(AppState.shared)
                 .environment(HomeStore.shared)
                 .environment(IntervalStore.shared)
+                .environment(CustomWorkoutStore.shared)
                 .environment(IntervalTimer.shared)
                 .onOpenURL { url in
                     Task { await AppState.shared.handlePairingURL(url) }
@@ -69,6 +70,7 @@ enum BackgroundRefresh {
                 // Água e treinos registrados sem internet: aproveita para enviar.
                 await WaterQueue.shared.flush()
                 await IntervalQueue.shared.flush()
+                await CustomWorkoutQueue.shared.flush()
                 let outcome = await SyncEngine.shared.sync(.automatic)
                 task.setTaskCompleted(success: outcome.succeeded)
             }

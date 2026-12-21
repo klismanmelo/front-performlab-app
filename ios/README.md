@@ -1,7 +1,7 @@
 # Prime Atleta no iPhone
 
 App do Prime Atleta para iPhone (na tela inicial aparece como **Prime Atleta**;
-o projeto no Xcode continua `PrimeAtletaSync`). Ele faz cinco coisas:
+o projeto no Xcode continua `PrimeAtletaSync`). Ele faz seis coisas:
 
 1. **Tela Hoje, para consulta rápida:** prontidão do dia e veredito (treinar
    forte, leve ou descansar), veredito do jogo quando há jogo marcado, carga da
@@ -17,27 +17,33 @@ o projeto no Xcode continua `PrimeAtletaSync`). Ele faz cinco coisas:
    caminhada leve na semana contra a meta (que sobe com jogos, treino pesado,
    sono em dívida e carga), a sugestão de hoje e botões de +10, +15 e +20 min.
    O yoga do Watch entra sozinho. O registro precisa de internet.
-4. **Treino (intervalado com timer):** a aba Treino tem o treino de
+4. **Treino personalizado:** na aba Treino, monte e registre o seu treino como
+   no site: nome, cronômetro, exercícios da biblioteca (ou criados na hora),
+   séries com reps e carga ou tempo, RPE, duração, energia, dor, equipamento e
+   notas. Dá para salvar como modelo ("meu treino"). Funciona **sem internet**.
+5. **Treino intervalado com timer:** a aba Treino tem o treino de
    resistência vai e volta 10 m (6 rounds de 10/10, 20/20 e 30/120 s). O timer
    conta tiros e descansos em tela cheia, com bipe, vibração e voz ("Corre!",
    "Descansa") por cima da música e no silencioso. No fim, escolha o RPE e
    salve. Funciona **sem internet**: o treino fica no iPhone e vai para o Prime
    Atleta junto com o Apple Health.
-5. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
+6. **Sincronização do Apple Health:** sono, VFC, FC de repouso, VO2máx, peso,
    água e os treinos do Apple Watch (com FC minuto a minuto) vão sozinhos para
    o Prime Atleta.
 
-O app completo continua sendo o site: check-in, registrar treino, marcar jogo,
-histórico e evolução ficam lá. O app tem um atalho "Abrir o Prime Atleta
+O app completo continua sendo o site: check-in, os treinos do plano, marcar
+jogo, histórico e evolução ficam lá. O app tem um atalho "Abrir o Prime Atleta
 completo" no fim da tela Hoje.
 
 ```
 Apple Watch ──► app Saúde (iPhone) ──► app Prime Atleta ──► POST /api/health/import ──► Painel
                                          │  ▲
                  água (fila offline) ────┤  └── GET /api/mobile/summary (tela Hoje)
-     treino intervalado (fila offline) ──┘
+             treinos (fila offline) ─────┘
                  POST/DELETE /api/mobile/water
                  POST /api/mobile/intervals
+                 GET /api/mobile/exercises
+                 POST /api/mobile/workouts
                  POST/DELETE /api/mobile/active-recovery
 ```
 
@@ -128,7 +134,7 @@ Atleta: o código deixa de valer na hora.
 - O último resumo fica guardado no iPhone. Sem internet, o app abre com ele e
   avisa de quando são os dados.
 - O app só lê: não muda nada no servidor além da água, da recuperação ativa e
-  do treino intervalado.
+  dos treinos.
 
 ### Água sem internet
 
@@ -170,6 +176,22 @@ Atleta: o código deixa de valer na hora.
   intervalado. Como a sessão tem o horário real do timer, se você também gravou
   no Apple Watch, o treino do Watch se liga a ela sozinho (FC e calorias do
   Watch, RPE e tiros do timer) e não conta duas vezes.
+
+### Treino personalizado sem internet
+
+- É o mesmo treino personalizado do site (`/treino?livre=1`): a série com reps,
+  tempo ou distância preenchidos conta como feita. Os números da última vez
+  aparecem apagados; toque na seta ao lado da série para repetir.
+- A biblioteca de exercícios vem de `GET /api/mobile/exercises` e fica guardada
+  no iPhone. Exercício criado sem internet vai só com o nome: o servidor cria
+  ou usa o que já existe com esse nome.
+- O treino em andamento é gravado a cada mudança. Fechar a tela ou o app não
+  perde nada: a aba Treino mostra **Continuar treino**. Depois de 15 min sem
+  anotações o cronômetro pausa sozinho, como no site.
+- Ao salvar, o treino entra numa fila com um **id gerado no iPhone** e vai para
+  `POST /api/mobile/workouts` nos mesmos momentos do intervalado. O servidor
+  ignora o mesmo id reenviado. Se ele recusar um treino, o treino continua na
+  lista com o motivo, até você apagar.
 
 ### Apple Health
 

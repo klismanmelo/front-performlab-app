@@ -77,6 +77,7 @@ final class HomeStore {
             refreshAgain = false
             let flush = await WaterQueue.shared.flush()
             await IntervalQueue.shared.flush()
+            await CustomWorkoutQueue.shared.flush()
             if case .unauthorized = flush {
                 loadError = APIClient.APIError.unauthorized.localizedDescription
                 return
@@ -91,6 +92,8 @@ final class HomeStore {
                 loadError = Self.message(for: error)
             }
         } while refreshAgain
+        // Biblioteca de exercícios em dia, para montar o treino sem internet.
+        await CustomWorkoutStore.shared.refreshLibrary()
     }
 
     // MARK: - Água

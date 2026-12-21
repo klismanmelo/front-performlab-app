@@ -118,7 +118,7 @@ export async function listExercises() {
 }
 
 /** Séries da última sessão concluída em que o exercício apareceu. */
-async function lastSetsFor(userId: string, exerciseIds: string[]) {
+export async function lastSetsFor(userId: string, exerciseIds: string[]) {
   const result = new Map<string, SetValues[]>()
   if (!exerciseIds.length) return result
   const items = await prisma.sessionExercise.findMany({
@@ -161,7 +161,7 @@ export type WorkoutForLogger = {
   exercises: LoggerExercise[]
 }
 
-function exerciseForLogger(
+export function exerciseForLogger(
   exercise: { id: string; name: string; tracking: ExerciseTracking; countsVolume: boolean },
   target: TemplateTarget | null,
   last: SetValues[] | undefined
@@ -337,8 +337,8 @@ export const newExerciseSchema = z.object({
 })
 
 /** Cria um exercício do atleta (ou devolve o que já existe com o mesmo nome). */
-export async function createExercise(input: z.infer<typeof newExerciseSchema>) {
-  const userId = await getCurrentAthleteId()
+export async function createExercise(input: z.infer<typeof newExerciseSchema>, athleteId?: string) {
+  const userId = athleteId ?? (await getCurrentAthleteId())
   const existing = await prisma.exercise.findFirst({
     where: { AND: [visibleExercisesWhere(userId), { name: { equals: input.name, mode: "insensitive" } }] },
     select: { id: true, name: true },
@@ -377,8 +377,8 @@ export const newTemplateSchema = z.object({
  * Salva um treino montado pelo atleta como modelo, para escolher de novo em
  * "Qual treino hoje?". Mesmo nome = atualiza o modelo existente.
  */
-export async function saveTemplate(input: z.infer<typeof newTemplateSchema>) {
-  const userId = await getCurrentAthleteId()
+export async function saveTemplate(input: z.infer<typeof newTemplateSchema>, athleteId?: string) {
+  const userId = athleteId ?? (await getCurrentAthleteId())
   const exercises = input.exercises.map((e, order) => ({
     order,
     exerciseId: e.exerciseId,
@@ -408,7 +408,7 @@ export async function getExerciseForLogger(exerciseId: string) {
 
 /* ------------------------------ Registrar treino --------------------------- */
 
-const setSchema = z.object({
+export const setSchema = z.object({
   reps: z.number().int().min(0).max(500).nullable().optional(),
   loadKg: z.number().min(0).max(1000).nullable().optional(),
   heightCm: z.number().min(0).max(300).nullable().optional(),
