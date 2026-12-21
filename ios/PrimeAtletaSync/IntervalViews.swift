@@ -1,14 +1,20 @@
 import SwiftUI
 
-/// Aba Treino: o treino intervalado com timer e os treinos feitos no iPhone.
+/// Aba Treino: o treino personalizado, o intervalado com timer e os treinos
+/// feitos no iPhone.
 /// Tudo funciona sem internet; o envio acontece junto com o Apple Health.
 struct TrainView: View {
     @Environment(IntervalStore.self) private var store
+    @Environment(CustomWorkoutStore.self) private var custom
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    CustomWorkoutCard()
+                    if !custom.records.isEmpty {
+                        CustomRecordsCard()
+                    }
                     ForEach(IntervalProtocol.all) { p in
                         ProtocolCard(proto: p)
                     }
@@ -25,7 +31,11 @@ struct TrainView: View {
             }
             .background(Color.canvas.ignoresSafeArea())
             .navigationTitle("Treino")
-            .refreshable { await IntervalQueue.shared.flush() }
+            .refreshable {
+                await IntervalQueue.shared.flush()
+                await CustomWorkoutQueue.shared.flush()
+                await custom.refreshLibrary(force: true)
+            }
         }
     }
 }

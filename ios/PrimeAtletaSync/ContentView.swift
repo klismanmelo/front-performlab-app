@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Conectado: abas Hoje (resumo + água), Treino (intervalado com timer, sem
-/// internet) e Sincronização (Apple Health). Sem conexão: a tela de conectar.
+/// Conectado: abas Hoje (resumo + água), Treino (personalizado e intervalado
+/// com timer, sem internet) e Sincronização (Apple Health). Sem conexão: a tela de conectar.
 struct ContentView: View {
     @Environment(AppState.self) private var state
     @Environment(IntervalTimer.self) private var timer
@@ -125,6 +125,7 @@ private struct SyncView: View {
                 Task {
                     await home.clear()
                     await IntervalStore.shared.clear()
+                    await CustomWorkoutStore.shared.clear()
                     IntervalTimer.shared.reset()
                     state.disconnect()
                 }
@@ -145,8 +146,15 @@ private struct SyncView: View {
         if intervals > 0 {
             warnings.append(intervals == 1 ? "1 treino intervalado ainda não foi enviado" : "\(intervals) treinos intervalados ainda não foram enviados")
         }
+        let custom = CustomWorkoutStore.shared.pendingCount
+        if custom > 0 {
+            warnings.append(custom == 1 ? "1 treino personalizado ainda não foi enviado" : "\(custom) treinos personalizados ainda não foram enviados")
+        }
+        if CustomWorkoutStore.shared.draft != nil {
+            warnings.append("o treino personalizado em andamento não foi salvo")
+        }
         guard !warnings.isEmpty else { return base }
-        return base + " Atenção: \(warnings.joined(separator: " e ")) e serão perdidos."
+        return base + " Atenção: \(warnings.joined(separator: "; ")). Isso será perdido."
     }
 }
 

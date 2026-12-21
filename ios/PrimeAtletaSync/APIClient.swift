@@ -5,7 +5,9 @@ import Foundation
 /// - /api/mobile/summary: o resumo da tela Hoje (só leitura);
 /// - /api/mobile/water: registra e desfaz copos de água;
 /// - /api/mobile/active-recovery: registra e desfaz minutos de recuperação ativa;
-/// - /api/mobile/intervals: envia os treinos intervalados feitos no timer.
+/// - /api/mobile/intervals: envia os treinos intervalados feitos no timer;
+/// - /api/mobile/exercises: a biblioteca de exercícios, guardada no iPhone;
+/// - /api/mobile/workouts: envia os treinos personalizados.
 enum APIClient {
     struct VerifyResponse: Decodable {
         let athlete: String
@@ -142,6 +144,31 @@ enum APIClient {
             rpe: r.rpe,
             notes: r.notes
         ))
+        request.timeoutInterval = 20
+        let _: Ignored = try await send(request)
+    }
+
+    private struct ExercisesResponse: Decodable { let exercises: [LibraryExercise] }
+
+    /// Biblioteca de exercícios com os valores da última vez.
+    static func exercises() async throws -> [LibraryExercise] {
+        var request = try authorized("api/mobile/exercises")
+        request.timeoutInterval = 20
+        let response: ExercisesResponse = try await send(request)
+        return response.exercises
+    }
+
+    /// Registra um treino personalizado. Reenviar o mesmo `id` não duplica.
+    static func addWorkout(_ record: CustomWorkoutRecord) async throws {
+        var request = try authorized("api/mobile/workouts")
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .custom { date, target in
+            var container = target.singleValueContainer()
+            try container.encode(ISODate.format(date))
+        }
+        request.httpBody = try encoder.encode(record)
         request.timeoutInterval = 20
         let _: Ignored = try await send(request)
     }
