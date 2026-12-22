@@ -39,13 +39,12 @@ import { healthActivitiesBetween, mergeActivities } from "./health-workouts"
 import { FOOTBALL_TYPES, getActivitiesBetween, getActivityStats, withStrava, type ActivityStats } from "./strava-data"
 import { getWaterToday } from "./water"
 import { activeRecoveryWeek } from "./active-recovery"
-import { isRecoveryWorkout } from "@/lib/active-recovery"
 import { watchKind, watchTitle } from "./history"
 import type { HistoryOrigin } from "@/lib/history-origin"
 import { getGameDay } from "./game-day"
 import { weightHistory } from "./weight"
 import { matchWatchWorkouts } from "@/lib/watch-match"
-import { athleteMaxHr, estimateRpe, isLogged, weekDay, workoutLoadKind } from "./week-days"
+import { athleteMaxHr, estimateRpe, importedLoads, weekDay, workoutLoadKind } from "./week-days"
 
 const WEEKS_OF_LOAD = 8
 
@@ -99,16 +98,8 @@ export async function getDashboard(userId?: string) {
    * carga: conta na meta de recuperação (lib/active-recovery.ts).
    */
   const maxHr = athleteMaxHr(athlete)
-  const importedLoads = weekWorkouts
-    .filter((w) => !isRecoveryWorkout(w, maxHr))
-    .filter((w) => !isLogged(w, completed.filter((s) => keyOf(s.date) === keyOf(w.start))))
-    .map((w) => ({
-      date: w.start,
-      kind: workoutLoadKind(w),
-      durationMin: Math.round(w.durationSec / 60),
-      rpe: estimateRpe(w.avgHr, maxHr),
-    }))
-  const loadItems = [...completed.filter((s) => s.kind !== "RECOVERY"), ...importedLoads]
+  const watchLoads = importedLoads(weekWorkouts, completed, maxHr)
+  const loadItems = [...completed.filter((s) => s.kind !== "RECOVERY"), ...watchLoads]
   const inRange = (s: { date: Date }, fromKey: string, toKey: string) => {
     const k = keyOf(s.date)
     return k >= fromKey && k < toKey
@@ -245,7 +236,7 @@ export async function getDashboard(userId?: string) {
   // Jogos: registrados no app + futebol gravado no Watch que não é um deles.
   const games = [
     ...last7.filter((s) => s.kind === "FOOTBALL"),
-    ...importedLoads.filter((s) => s.kind === "FOOTBALL" && inRange(s, addDays(today, -6), tomorrow)),
+    ...watchLoads.filter((s) => s.kind === "FOOTBALL" && inRange(s, addDays(today, -6), tomorrow)),
   ]
 
   // Peso: o mais recente entre o check-in e o Apple Health.

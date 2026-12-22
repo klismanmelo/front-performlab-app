@@ -262,3 +262,18 @@ por semana, mais 20 por jogo, 15 por treino bem mais pesado que o normal, 15 com
 dívida de sono e 15 com ACWR acima de 1,3 (teto de 150). Não entra na nota da
 Prontidão e fica fora da carga (ACWR, monotonia, strain). As evidências estão em
 [Yoga, alongamento e mobilidade na Prontidão](https://claude.ai/artifact/RZf3X5qWo4m3p4MvgNYzCY).
+
+## Resumos semanais
+
+Em **Atleta → Resumos semanais**, cada semana fechada (segunda a domingo) vira uma
+apresentação em tela cheia: placar, dia a dia, ganhos, evolução, corpo, perdas,
+aprendizados, nota, palavra do treinador e as missões da próxima semana. No fim,
+o atleta gera a imagem para o Stories no próprio aparelho.
+
+A análise é calculada na hora, sem IA, com os dados do atleta logado:
+[lib/services/weekly-summary.ts](lib/services/weekly-summary.ts) busca no banco e
+[lib/weekly-summary.ts](lib/weekly-summary.ts) aplica as regras. A nota soma
+Treino (30), Carga (25), Recuperação (25) e Hábitos (20); pilar sem dados fica
+fora da conta, e com menos de dois pilares medidos não há nota. Dados vindos do
+Strava não entram, porque só podem ficar guardados por 7 dias. A imagem para
+compartilhar não mostra perdas nem dados do corpo. Testes: `npm test`.

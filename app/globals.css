@@ -192,3 +192,86 @@ html:has(.landing) {
     animation: none;
   }
 }
+
+/* ---------------- Resumo semanal (/atleta/semanas/resumo) ---------------- */
+html:has(.week-show) {
+  overflow: hidden;
+}
+/* Refletores: dois fachos que acendem na abertura. */
+.week-beam {
+  background: linear-gradient(to bottom, oklch(0.97 0.05 122 / 34%), transparent 78%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  filter: blur(14px);
+  animation: week-lights 1.5s linear both;
+}
+.week-lights {
+  animation: week-lights 1.5s linear both;
+}
+/* Troca de capítulo: a lâmina verde na mesma inclinação do "P" do logo. */
+.week-wipe {
+  animation: week-wipe 720ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+.week-in {
+  animation: week-in 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(260ms + var(--i, 0) * 90ms);
+}
+.week-grow {
+  transform-origin: bottom;
+  animation: week-grow 760ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(360ms + var(--i, 0) * 80ms);
+}
+.week-fill {
+  transform-origin: left;
+  animation: week-fill 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(700ms + var(--i, 0) * 140ms);
+}
+.week-word {
+  display: inline-block;
+  animation: week-word 380ms ease-out both;
+  animation-delay: calc(420ms + var(--i, 0) * 32ms);
+}
+.week-spark {
+  animation: week-spark 2.6s cubic-bezier(0.15, 0.6, 0.4, 1) both;
+  animation-delay: calc(1100ms + var(--d, 0) * 1ms);
+}
+@keyframes week-lights {
+  0%, 12% { opacity: 0; }
+  14% { opacity: 0.7; }
+  18%, 34% { opacity: 0.08; }
+  37% { opacity: 0.85; }
+  42%, 52% { opacity: 0.25; }
+  70%, 100% { opacity: 1; }
+}
+@keyframes week-wipe {
+  from { transform: skewX(-9deg) translateX(-130%); }
+  to { transform: skewX(-9deg) translateX(130%); }
+}
+@keyframes week-in {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes week-grow {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+@keyframes week-fill {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+@keyframes week-word {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes week-spark {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.4); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .week-beam, .week-lights, .week-in, .week-grow, .week-fill, .week-word {
+    animation: none;
+  }
+  .week-wipe, .week-spark {
+    display: none;
+  }
+}
