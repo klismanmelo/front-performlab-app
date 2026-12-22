@@ -68,7 +68,24 @@ export type WorkoutSticker = {
   kcal: number | null
 }
 
-export type Sticker = WaterSticker | RecoverySticker | SleepSticker | WorkoutSticker
+/** Resumo da semana fechada (/atleta/semanas/resumo). */
+export type WeekSticker = {
+  kind: "week"
+  /** Manchete em duas linhas; a segunda sai em verde. */
+  headline: [string, string]
+  /** Nota da semana (null quando faltam dados para ela). */
+  score: number | null
+  verdict: string
+  /** Carga de cada dia, de segunda a domingo. */
+  days: { day: string; gym: number; football: number; other: number }[]
+  /** Até 4 números. */
+  stats: { label: string; value: string; unit?: string }[]
+  /** Melhor momento: "Supino reto · 80 kg × 6". */
+  highlight: string | null
+  dateLabel: string
+}
+
+export type Sticker = WaterSticker | RecoverySticker | SleepSticker | WorkoutSticker | WeekSticker
 
 export type StickerStyle = {
   /** Cartão escuro atrás do texto: lê melhor em fotos claras. */
@@ -152,7 +169,7 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
 }
 
 /** Assinatura: símbolo + "PRIME ATLETA" + data. */
-function drawSignature(ctx: CanvasRenderingContext2D, f: Fonts, x: number, y: number, dateLabel: string) {
+function drawSignature(ctx: CanvasRenderingContext2D, f: Fonts, x: number, y: number, dateLabel?: string) {
   drawMark(ctx, x - 6, y - 34, 50)
   ctx.textBaseline = "middle"
   ctx.font = `700 30px ${f.display}`
@@ -163,10 +180,12 @@ function drawSignature(ctx: CanvasRenderingContext2D, f: Fonts, x: number, y: nu
   ctx.fillStyle = LIME
   ctx.fillText("ATLETA", x + 46 + w, y - 8)
   const brandEnd = x + 46 + w + ctx.measureText("ATLETA").width
-  ctx.font = `500 24px ${f.sans}`
-  setSpacing(ctx, 1)
-  ctx.fillStyle = MUTED
-  ctx.fillText(`· ${dateLabel}`, brandEnd + 14, y - 7)
+  if (dateLabel) {
+    ctx.font = `500 24px ${f.sans}`
+    setSpacing(ctx, 1)
+    ctx.fillStyle = MUTED
+    ctx.fillText(`· ${dateLabel}`, brandEnd + 14, y - 7)
+  }
   ctx.textBaseline = "alphabetic"
   setSpacing(ctx, 0)
 }
@@ -584,6 +603,125 @@ function drawWorkout(ctx: CanvasRenderingContext2D, f: Fonts, s: WorkoutSticker)
   drawSignature(ctx, f, W_PAD, y + 66, s.dateLabel)
 }
 
+/* ----------------------------- Semana ----------------------------- */
+
+const WEEK_COLORS = { gym: LIME, football: "#4A91F8", other: PAPER } as const
+const WEEK_LABELS = { gym: "Academia", football: "Futebol", other: "Outros" } as const
+
+const weekHeight = (s: WeekSticker) => 1060 + (s.highlight ? 108 : 0)
+
+function drawWeek(ctx: CanvasRenderingContext2D, f: Fonts, s: WeekSticker) {
+  const right = STICKER_WIDTH - W_PAD
+  const headW = s.score === null ? right - W_PAD : 640
+  ctx.textAlign = "left"
+
+  // Manchete em duas linhas, do maior tamanho que couber ao lado do anel.
+  setSpacing(ctx, -3)
+  const size = Math.min(...s.headline.map((l) => fitFont(ctx, l, 700, f.display, 112, headW, 56)))
+  ctx.font = `700 ${size}px ${f.display}`
+  ctx.fillStyle = PAPER
+  ctx.fillText(s.headline[0], W_PAD - 4, 150)
+  ctx.fillStyle = LIME
+  ctx.fillText(s.headline[1], W_PAD - 4, 150 + size * 1.04)
+  setSpacing(ctx, 0)
+  ctx.fillStyle = MUTED
+  ctx.font = `500 34px ${f.sans}`
+  ctx.fillText(s.score === null ? s.dateLabel : `${s.verdict} · ${s.dateLabel}`, W_PAD, 150 + size * 1.04 + 64)
+
+  if (s.score !== null) {
+    drawRing(ctx, right - 116, 176, 104, 22, s.score / 100, readinessColor(s.score))
+    ctx.fillStyle = PAPER
+    ctx.textAlign = "center"
+    ctx.textBaseline = "middle"
+    setSpacing(ctx, -2)
+    ctx.font = `700 88px ${f.display}`
+    ctx.fillText(String(s.score), right - 117, 182)
+    setSpacing(ctx, 0)
+    ctx.textAlign = "left"
+    ctx.textBaseline = "alphabetic"
+  }
+
+  // Barras da carga, de segunda a domingo, empilhadas por tipo.
+  const base = 690
+  const chartH = 260
+  const max = Math.max(1, ...s.days.map((d) => d.gym + d.football + d.other))
+  const slot = (right - W_PAD) / 7
+  const barW = 76
+  s.days.forEach((d, i) => {
+    const x = W_PAD + slot * i + (slot - barW) / 2
+    let y = base
+    const parts = (["gym", "football", "other"] as const).filter((k) => d[k] > 0)
+    parts.forEach((k, j) => {
+      const h = Math.max(8, (d[k] / max) * chartH)
+      ctx.fillStyle = WEEK_COLORS[k]
+      ctx.beginPath()
+      ctx.roundRect(x, y - h, barW, h - (j ? 4 : 0), j === parts.length - 1 ? [10, 10, 0, 0] : 0)
+      ctx.fill()
+      y -= h
+    })
+    if (!parts.length) {
+      ctx.fillStyle = TRACK
+      ctx.fillRect(x, base - 6, barW, 6)
+    }
+    ctx.fillStyle = MUTED
+    ctx.font = `500 28px ${f.sans}`
+    ctx.textAlign = "center"
+    ctx.fillText(d.day, x + barW / 2, base + 42)
+    ctx.textAlign = "left"
+  })
+
+  const used = (["gym", "football", "other"] as const).filter((k) => s.days.some((d) => d[k] > 0))
+  let lx = W_PAD + 12
+  ctx.font = `500 28px ${f.sans}`
+  for (const k of used) {
+    ctx.fillStyle = WEEK_COLORS[k]
+    ctx.beginPath()
+    ctx.roundRect(lx, base + 72, 22, 22, 5)
+    ctx.fill()
+    ctx.fillStyle = PAPER
+    ctx.fillText(WEEK_LABELS[k], lx + 34, base + 93)
+    lx += 34 + ctx.measureText(WEEK_LABELS[k]).width + 36
+  }
+
+  const colW = (right - W_PAD) / 4
+  s.stats.slice(0, 4).forEach((st, i) => {
+    const x = W_PAD + 12 + i * colW
+    ctx.fillStyle = MUTED
+    ctx.font = `500 28px ${f.sans}`
+    ctx.fillText(st.label, x, 860)
+    setSpacing(ctx, -1)
+    ctx.fillStyle = PAPER
+    ctx.font = `700 58px ${f.display}`
+    ctx.fillText(st.value, x, 922)
+    const w = ctx.measureText(st.value).width
+    setSpacing(ctx, 0)
+    if (st.unit) {
+      ctx.fillStyle = MUTED
+      ctx.font = `500 28px ${f.display}`
+      ctx.fillText(st.unit, x + w + 6, 922)
+    }
+  })
+
+  let y = 1012
+  if (s.highlight) {
+    const text = s.highlight
+    ctx.save()
+    ctx.shadowColor = "transparent"
+    ctx.fillStyle = LIME
+    ctx.beginPath()
+    ctx.roundRect(W_PAD, 966, right - W_PAD, 72, 14)
+    ctx.fill()
+    ctx.fillStyle = INK
+    ctx.textAlign = "center"
+    fitFont(ctx, text, 700, f.display, 36, right - W_PAD - 48, 22)
+    ctx.fillText(text, STICKER_WIDTH / 2, 1015)
+    ctx.restore()
+    y += 108
+  }
+  // A data já está na manchete.
+  drawSignature(ctx, f, W_PAD, y)
+}
+
 function sleep(minutes: number) {
   const h = Math.floor(minutes / 60)
   const m = Math.round(minutes % 60)
@@ -595,7 +733,7 @@ export async function renderSticker(sticker: Sticker, style: StickerStyle): Prom
   const f = await loadFonts()
   const canvas = document.createElement("canvas")
   canvas.width = STICKER_WIDTH
-  canvas.height = sticker.kind === "workout" ? workoutHeight(sticker) : STICKER_HEIGHT
+  canvas.height = sticker.kind === "workout" ? workoutHeight(sticker) : sticker.kind === "week" ? weekHeight(sticker) : STICKER_HEIGHT
   const ctx = canvas.getContext("2d")!
 
   if (style.backdrop) {
@@ -612,6 +750,7 @@ export async function renderSticker(sticker: Sticker, style: StickerStyle): Prom
   if (sticker.kind === "water") drawWater(ctx, f, sticker)
   else if (sticker.kind === "sleep") drawSleep(ctx, f, sticker)
   else if (sticker.kind === "workout") drawWorkout(ctx, f, sticker)
+  else if (sticker.kind === "week") drawWeek(ctx, f, sticker)
   else drawRecovery(ctx, f, sticker)
   return canvas
 }
@@ -635,6 +774,47 @@ export function composeStory(photo: CanvasImageSource & { width: number; height:
   const sh = (sticker.height / sticker.width) * sw
   const y = position === "top" ? 250 : position === "middle" ? (STORY_HEIGHT - sh) / 2 : STORY_HEIGHT - sh - 300
   ctx.drawImage(sticker, (STORY_WIDTH - sw) / 2, y, sw, sh)
+  return canvas
+}
+
+/** Fundo da marca para o story sem foto: luz verde no alto, grade e o raio gigante. */
+export function brandBackdrop() {
+  const canvas = document.createElement("canvas")
+  canvas.width = STORY_WIDTH
+  canvas.height = STORY_HEIGHT
+  const ctx = canvas.getContext("2d")!
+  ctx.fillStyle = INK
+  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
+
+  ctx.strokeStyle = "rgba(244, 246, 248, 0.045)"
+  ctx.lineWidth = 2
+  for (let x = 0; x <= STORY_WIDTH; x += 90) {
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, STORY_HEIGHT)
+    ctx.stroke()
+  }
+  for (let y = 0; y <= STORY_HEIGHT; y += 90) {
+    ctx.beginPath()
+    ctx.moveTo(0, y)
+    ctx.lineTo(STORY_WIDTH, y)
+    ctx.stroke()
+  }
+
+  const glow = ctx.createRadialGradient(STORY_WIDTH / 2, -100, 0, STORY_WIDTH / 2, -100, 1300)
+  glow.addColorStop(0, "rgba(198, 241, 53, 0.34)")
+  glow.addColorStop(1, "rgba(198, 241, 53, 0)")
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
+
+  // O raio do logo, enorme e quase apagado, sangrando no rodapé.
+  ctx.save()
+  ctx.translate(-560, -420)
+  ctx.scale(25, 25)
+  ctx.transform(1, 0, Math.tan((-9 * Math.PI) / 180), 1, 0, 0)
+  ctx.fillStyle = "rgba(198, 241, 53, 0.07)"
+  ctx.fill(new Path2D("M66 50 L47 78 H59 L51 98 L78 66 H65 L72 50 Z"))
+  ctx.restore()
   return canvas
 }
 

@@ -77,6 +77,14 @@ export function shortDateLabel(key: string) {
   return `${weekdayShortOf(key)}, ${d}/${m}`
 }
 
+/** Semana que começa em `start`: "14 a 20 de dezembro" ou "30 de novembro a 6 de dezembro". */
+export function weekRangeLabel(start: string) {
+  const a = dateFromKey(start)
+  const b = dateFromKey(addDays(start, 6))
+  const from = a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}` : `${a.getUTCDate()} de ${months[a.getUTCMonth()]}`
+  return `${from} a ${b.getUTCDate()} de ${months[b.getUTCMonth()]}`
+}
+
 /** "11/12" */
 export function dayMonthLabel(key: string) {
   const [, m, d] = key.split("-")

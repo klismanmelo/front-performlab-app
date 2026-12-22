@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { connection } from "next/server"
+import { ArrowRightIcon } from "lucide-react"
 
 import { AppleHealthCard } from "@/components/atleta/apple-health-card"
 import { IphoneSyncCard } from "@/components/atleta/iphone-sync-card"
@@ -9,11 +10,14 @@ import { CheckInForm } from "@/components/atleta/check-in-form"
 import { MeasurementsForm } from "@/components/atleta/measurements-form"
 import { ProfileDialog } from "@/components/atleta/profile-dialog"
 import { StravaCard } from "@/components/atleta/strava-card"
+import { WeekPremiere } from "@/components/resumo/week-premiere"
+import { weekTeaser } from "@/components/resumo/week-teaser"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { weekRangeLabel } from "@/lib/dates"
 import { formatNumber } from "@/lib/format"
 import { getHealthImportStatus } from "@/lib/services/apple-health"
 import { getAthleteProfile } from "@/lib/services/athlete"
@@ -23,6 +27,7 @@ import { listMeasurements, nextMeasurementLabel } from "@/lib/services/measureme
 import { requirePageSession } from "@/lib/services/session"
 import { getStravaStatus, recentSessionLinks } from "@/lib/services/strava"
 import { listSyncDevices } from "@/lib/services/sync-devices"
+import { getWeekSummary, lastClosedWeek } from "@/lib/services/weekly-summary"
 
 export const metadata: Metadata = { title: "Atleta" }
 
@@ -41,6 +46,36 @@ export default function AtletaPage({ searchParams }: PageProps<"/atleta">) {
     >
       <Atleta searchParams={searchParams} />
     </Suspense>
+  )
+}
+
+/** Resumos semanais: o cartaz da última semana fechada. */
+async function UltimaSemana() {
+  const start = lastClosedWeek()
+  const summary = await getWeekSummary(start)
+  if (!summary) {
+    return (
+      <Link
+        href="/atleta/semanas"
+        className="mb-4 flex items-center justify-between gap-4 rounded-xl border bg-card p-5 transition-colors hover:border-primary/50"
+      >
+        <span>
+          <span className="block font-heading text-lg font-bold">Resumos semanais</span>
+          <span className="text-sm text-muted-foreground">Toda segunda-feira, a sua semana vira uma apresentação.</span>
+        </span>
+        <ArrowRightIcon className="size-5 shrink-0 text-primary" />
+      </Link>
+    )
+  }
+  return (
+    <WeekPremiere
+      className="mb-4"
+      showAll
+      start={start}
+      rangeLabel={weekRangeLabel(start)}
+      headline={summary.report.headline}
+      teaser={weekTeaser(summary.facts)}
+    />
   )
 }
 
@@ -70,6 +105,10 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
 
   return (
     <>
+      <Suspense fallback={<Skeleton className="mb-4 h-64" />}>
+        <UltimaSemana />
+      </Suspense>
+
       <Card>
         <CardContent className="flex flex-col gap-5 md:flex-row md:items-center">
           <div className="flex items-center gap-4">

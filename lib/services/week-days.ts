@@ -1,3 +1,4 @@
+import { isRecoveryWorkout } from "@/lib/active-recovery"
 import { dayKey, weekdayShortOf } from "@/lib/dates"
 import { formatNumber } from "@/lib/format"
 
@@ -152,4 +153,26 @@ export function workoutLoadKind(w: { name: string; sportType: string }): "FOOTBA
   if (w.sportType === "Soccer") return "FOOTBALL"
   if (w.sportType === "WeightTraining" || /funcional|functional/i.test(w.name)) return "GYM"
   return "OTHER"
+}
+
+/**
+ * Treinos do Apple Watch que não são uma sessão registrada no app, como itens
+ * de carga (RPE estimado pela FC). Recuperação ativa fica fora da carga: conta
+ * na meta de recuperação (lib/active-recovery.ts). Usado pelo Painel e pelos
+ * Resumos semanais, para as duas telas somarem a mesma carga.
+ */
+export function importedLoads<W extends WeekWorkout & { durationSec: number; avgHr: number | null }>(
+  workouts: W[],
+  completed: WeekSession[],
+  maxHr: number
+) {
+  return workouts
+    .filter((w) => !isRecoveryWorkout(w, maxHr))
+    .filter((w) => !isLogged(w, completed.filter((s) => dayKey(s.date) === dayKey(w.start))))
+    .map((w) => ({
+      date: w.start,
+      kind: workoutLoadKind(w),
+      durationMin: Math.round(w.durationSec / 60),
+      rpe: estimateRpe(w.avgHr, maxHr),
+    }))
 }

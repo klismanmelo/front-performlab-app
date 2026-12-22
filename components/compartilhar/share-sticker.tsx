@@ -14,6 +14,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import {
+  brandBackdrop,
   canvasToBlob,
   composeStory,
   renderSticker,
@@ -22,7 +23,8 @@ import {
 } from "@/lib/share/stickers"
 import { cn } from "@/lib/utils"
 
-type Mode = "sticker" | "photo"
+/** "story": imagem 1080×1920 pronta com o fundo da marca, sem foto (só no resumo da semana). */
+type Mode = "story" | "sticker" | "photo"
 
 const POSITIONS: { key: StoryPosition; label: string }[] = [
   { key: "top", label: "Em cima" },
@@ -35,6 +37,7 @@ const FILE_NAMES: Record<Sticker["kind"], string> = {
   recovery: "prontidao",
   sleep: "sono",
   workout: "treino",
+  week: "semana",
 }
 
 const TITLES: Record<Sticker["kind"], string> = {
@@ -42,6 +45,7 @@ const TITLES: Record<Sticker["kind"], string> = {
   recovery: "Adesivo de prontidão",
   sleep: "Adesivo de sono",
   workout: "Adesivo do treino",
+  week: "Sua semana no Stories",
 }
 
 type Loader = () => Sticker | Promise<Sticker>
@@ -154,7 +158,8 @@ function StickerLoader({ sticker, title, description }: { sticker: Loader; title
 }
 
 function StickerEditor({ sticker }: { sticker: Sticker }) {
-  const [mode, setMode] = useState<Mode>("sticker")
+  const hasStory = sticker.kind === "week"
+  const [mode, setMode] = useState<Mode>(hasStory ? "story" : "sticker")
   const [backdrop, setBackdrop] = useState(false)
   const [position, setPosition] = useState<StoryPosition>("bottom")
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null)
@@ -166,7 +171,12 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
     let cancelled = false
     ;(async () => {
       const stickerCanvas = await renderSticker(sticker, { backdrop })
-      const canvas = mode === "photo" && photo ? composeStory(photo, stickerCanvas, position) : stickerCanvas
+      const canvas =
+        mode === "story"
+          ? composeStory(brandBackdrop(), stickerCanvas, "middle")
+          : mode === "photo" && photo
+            ? composeStory(photo, stickerCanvas, position)
+            : stickerCanvas
       const blob = await canvasToBlob(canvas)
       if (cancelled) return
       setOutput((prev) => {
@@ -208,11 +218,11 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
     img.src = url
   }
 
-  const fileName = `prime-atleta-${FILE_NAMES[sticker.kind]}${mode === "photo" && photo ? "-story" : ""}.png`
+  const fileName = `prime-atleta-${FILE_NAMES[sticker.kind]}${mode === "story" || (mode === "photo" && photo) ? "-story" : ""}.png`
   const file = output ? new File([output.blob], fileName, { type: "image/png" }) : null
   const canShare = typeof navigator !== "undefined" && !!file && !!navigator.canShare?.({ files: [file] })
   const canCopy = typeof window !== "undefined" && "ClipboardItem" in window && !!navigator.clipboard?.write
-  const stickerOnly = mode === "sticker" || !photo
+  const stickerOnly = mode === "sticker" || (mode === "photo" && !photo)
 
   const share = async () => {
     if (!file) return
@@ -247,12 +257,13 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
 
   return (
     <div className="flex flex-col gap-4 overflow-y-auto p-4 pt-0">
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="tablist" aria-label="Formato">
+      <div className={cn("grid gap-1 rounded-lg bg-muted p-1", hasStory ? "grid-cols-3" : "grid-cols-2")} role="tablist" aria-label="Formato">
         {(
           [
-            ["sticker", "Só o adesivo"],
-            ["photo", "Com foto"],
-          ] as const
+            ...(hasStory ? [["story", "Story pronto"] as const] : []),
+            ["sticker", "Só o adesivo"] as const,
+            ["photo", "Com foto"] as const,
+          ]
         ).map(([key, text]) => (
           <button
             key={key}
@@ -304,7 +315,7 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
           </span>
           <Switch checked={backdrop} onCheckedChange={setBackdrop} />
         </label>
-      ) : (
+      ) : mode === "photo" ? (
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" aria-label="Posição do adesivo">
             {POSITIONS.map((p) => (
@@ -333,7 +344,7 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
             </Button>
           </div>
         </div>
-      )}
+      ) : null}
 
       <div className="flex flex-col gap-2">
         {canShare && (
