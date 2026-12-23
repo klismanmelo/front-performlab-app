@@ -189,7 +189,7 @@ private struct StickerShareSheet: View {
 
 // MARK: - Desenho (o mesmo layout de lib/share/stickers.ts)
 
-/// Paleta da marca (logo final-raio).
+/// Paleta da marca (a mesma de lib/share/stickers.ts).
 private enum Ink {
     static let ink = Color(hex: 0x0D1117)
     static let paper = Color(hex: 0xF4F6F8)
