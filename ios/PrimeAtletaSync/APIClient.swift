@@ -6,7 +6,7 @@ import Foundation
 /// - /api/mobile/water: registra e desfaz copos de água;
 /// - /api/mobile/active-recovery: registra e desfaz minutos de recuperação ativa;
 /// - /api/mobile/intervals: envia os treinos intervalados feitos no timer;
-/// - /api/mobile/exercises: a biblioteca de exercícios, guardada no iPhone;
+/// - /api/mobile/exercises: a biblioteca de exercícios e os treinos prontos, guardados no iPhone;
 /// - /api/mobile/workouts: envia os treinos personalizados.
 enum APIClient {
     struct VerifyResponse: Decodable {
@@ -148,14 +148,17 @@ enum APIClient {
         let _: Ignored = try await send(request)
     }
 
-    private struct ExercisesResponse: Decodable { let exercises: [LibraryExercise] }
+    struct LibraryResponse: Decodable {
+        let exercises: [LibraryExercise]
+        /// Nil num servidor antigo.
+        let workouts: [SavedWorkout]?
+    }
 
-    /// Biblioteca de exercícios com os valores da última vez.
-    static func exercises() async throws -> [LibraryExercise] {
+    /// Biblioteca de exercícios com os valores da última vez e os treinos prontos.
+    static func library() async throws -> LibraryResponse {
         var request = try authorized("api/mobile/exercises")
         request.timeoutInterval = 20
-        let response: ExercisesResponse = try await send(request)
-        return response.exercises
+        return try await send(request)
     }
 
     /// Registra um treino personalizado. Reenviar o mesmo `id` não duplica.

@@ -34,6 +34,9 @@ struct CustomWorkoutCard: View {
                 )
             }
             .buttonStyle(.plain)
+            if store.draft == nil, !store.saved.isEmpty {
+                savedList
+            }
         }
         .card()
         .fullScreenCover(isPresented: $isOpen) {
@@ -41,6 +44,49 @@ struct CustomWorkoutCard: View {
                 .environment(store)
                 .preferredColorScheme(.dark)
         }
+    }
+
+    /// Os treinos do site (e os já feitos), prontos para começar.
+    private var savedList: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Meus treinos")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ink)
+                .padding(.top, 4)
+            ForEach(store.saved) { workout in
+                Button {
+                    store.begin(workout)
+                    isOpen = true
+                } label: {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(workout.name)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.ink)
+                                .multilineTextAlignment(.leading)
+                            Text(details(workout))
+                                .font(.caption)
+                                .foregroundStyle(Color.inkMuted)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.inkMuted)
+                    }
+                    .padding(12)
+                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func details(_ workout: SavedWorkout) -> String {
+        let exercises = workout.exercises.count == 1 ? "1 exercício" : "\(workout.exercises.count) exercícios"
+        let sets = workout.setCount == 1 ? "1 série" : "\(workout.setCount) séries"
+        guard let done = workout.doneAt.flatMap(ISODate.parse) else { return "\(exercises) · \(sets)" }
+        return "\(exercises) · \(sets) · feito em \(done.formatted(.dateTime.day().month(.abbreviated)))"
     }
 }
 
@@ -321,7 +367,7 @@ private struct CustomWorkoutView: View {
 
     /// Fecha a tela. O treino continua em andamento; se nada foi feito, some.
     private func close() {
-        if store.draft == WorkoutDraft(lastActivityAt: store.draft?.lastActivityAt ?? Date()) { store.discard() }
+        store.discardIfUntouched()
         dismiss()
     }
 }
@@ -338,6 +384,11 @@ private struct ExerciseCard: View {
                     Text(exercise.name)
                         .font(.headline)
                         .foregroundStyle(Color.ink)
+                    if let target = exercise.target {
+                        Text(target)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.brand)
+                    }
                     Text(exercise.last)
                         .font(.caption)
                         .foregroundStyle(Color.inkMuted)

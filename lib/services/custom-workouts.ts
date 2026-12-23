@@ -2,8 +2,19 @@ import { z } from "zod"
 
 import type { ExerciseTracking } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
+import { addDays, dayKey, startOfDayInstant } from "@/lib/dates"
 import { visibleExercisesWhere } from "@/lib/exercises/visibility"
-import { createExercise, exerciseForLogger, lastSetsFor, logSession, saveTemplate, setSchema, trackingColumns } from "./workouts"
+import {
+  createExercise,
+  exerciseForLogger,
+  lastSetsFor,
+  logSession,
+  saveTemplate,
+  setSchema,
+  targetLabel,
+  trackingColumns,
+  type SetValues,
+} from "./workouts"
 
 /*
  * Treino personalizado registrado no app do iPhone: o mesmo de
@@ -15,6 +26,20 @@ import { createExercise, exerciseForLogger, lastSetsFor, logSession, saveTemplat
 
 /** Treino enviado mais de 30 dias depois é recusado, como no intervalado. */
 const MAX_AGE_DAYS = 30
+
+/** Treinos feitos há mais tempo que isso não entram na lista de repetir. */
+const REPEAT_DAYS = 90
+const REPEAT_LIMIT = 10
+
+/** Séries na ordem das colunas (`b` fica nulo quando a 2ª coluna é o lado). */
+function appSets(tracking: ExerciseTracking, sets: SetValues[]) {
+  const [first, second] = trackingColumns[tracking]
+  return sets.map((s) => ({
+    a: first === "side" ? null : s[first],
+    b: second === "side" ? null : s[second],
+    side: s.side,
+  }))
+}
 
 /** Biblioteca para o app: exercícios visíveis com os valores da última vez. */
 export async function listExercisesForApp(userId: string) {
@@ -30,7 +55,6 @@ export async function listExercisesForApp(userId: string) {
   return exercises.map((e) => {
     const sets = last.get(e.id) ?? []
     const logger = exerciseForLogger(e, null, sets)
-    const [first, second] = trackingColumns[e.tracking]
     return {
       id: e.id,
       name: e.name,
@@ -38,14 +62,96 @@ export async function listExercisesForApp(userId: string) {
       tracking: e.tracking,
       countsVolume: logger.countsVolume,
       last: logger.last,
-      /** Séries da última vez, na ordem das colunas (`b` fica nulo quando a 2ª coluna é o lado). */
-      lastSets: sets.map((s) => ({
-        a: first === "side" ? null : s[first],
-        b: second === "side" ? null : s[second],
-        side: s.side,
-      })),
+      /** Séries da última vez; vazio na primeira. */
+      lastSets: appSets(e.tracking, sets),
     }
   })
+}
+
+/**
+ * Treinos prontos para fazer no app: os modelos do atleta ("Qual treino
+ * hoje?" no site) e os treinos de academia feitos sem modelo nos últimos
+ * meses, para repetir mesmo os que não foram salvos como modelo.
+ */
+export async function listSavedWorkoutsForApp(userId: string) {
+  const [templates, sessions] = await Promise.all([
+    prisma.workoutTemplate.findMany({
+      where: { userId, exercises: { some: {} } },
+      orderBy: { name: "asc" },
+      include: { exercises: { orderBy: { order: "asc" }, include: { exercise: true } } },
+    }),
+    prisma.trainingSession.findMany({
+      where: {
+        userId,
+        kind: "GYM",
+        status: "COMPLETED",
+        templateId: null,
+        date: { gte: startOfDayInstant(addDays(dayKey(), -REPEAT_DAYS)) },
+        exercises: { some: {} },
+      },
+      orderBy: { date: "desc" },
+      include: {
+        exercises: {
+          orderBy: { order: "asc" },
+          include: { exercise: true, sets: { where: { isWarmup: false }, orderBy: { order: "asc" } } },
+        },
+      },
+    }),
+  ])
+
+  // Um treino por nome: o modelo vale mais, depois a vez mais recente.
+  const key = (name: string) => name.trim().toLocaleLowerCase("pt-BR")
+  const seen = new Set(templates.map((t) => key(t.name)))
+  const repeats = sessions
+    .filter((s) => {
+      if (seen.has(key(s.title))) return false
+      seen.add(key(s.title))
+      return true
+    })
+    .slice(0, REPEAT_LIMIT)
+
+  const used = [...templates, ...repeats].flatMap((w) => w.exercises.map((e) => e.exerciseId))
+  const last = await lastSetsFor(userId, [...new Set(used)])
+  const base = (e: (typeof templates)[number]["exercises"][number]["exercise"]) => {
+    const logger = exerciseForLogger(e, null, last.get(e.id))
+    return {
+      exerciseId: e.id,
+      name: e.name,
+      tracking: e.tracking,
+      countsVolume: logger.countsVolume,
+      last: logger.last,
+    }
+  }
+
+  return [
+    ...templates.map((t) => ({
+      id: t.id,
+      templateId: t.id,
+      name: t.name,
+      doneAt: null,
+      exercises: t.exercises.map((item) => {
+        const { exercise } = item
+        const previous = appSets(exercise.tracking, last.get(exercise.id) ?? [])
+        const [first] = trackingColumns[exercise.tracking]
+        const target =
+          first === "reps" ? (item.targetRepsMax ?? item.targetRepsMin) : first === "durationSec" ? item.targetSeconds : null
+        // As séries do modelo, com os números da última vez como dica (ou a meta).
+        const sets = Array.from({ length: item.targetSets ?? (previous.length || 3) }, (_, i) => {
+          return previous[i] ?? previous.at(-1) ?? { a: target, b: null, side: null }
+        })
+        return { ...base(exercise), target: targetLabel(item), sets }
+      }),
+    })),
+    ...repeats.map((s) => ({
+      id: s.id,
+      templateId: null,
+      name: s.title,
+      doneAt: s.date.toISOString(),
+      exercises: s.exercises
+        .filter((item) => item.sets.length)
+        .map((item) => ({ ...base(item.exercise), target: null, sets: appSets(item.exercise.tracking, item.sets) })),
+    })),
+  ].filter((w) => w.exercises.length)
 }
 
 const trackings = ["REPS_LOAD", "REPS_ONLY", "REPS_HEIGHT", "TIME", "DISTANCE"] as const satisfies ExerciseTracking[]
@@ -53,6 +159,8 @@ const trackings = ["REPS_LOAD", "REPS_ONLY", "REPS_HEIGHT", "TIME", "DISTANCE"] 
 export const customWorkoutSchema = z.object({
   /** Id gerado no iPhone: reenviar o mesmo treino não duplica. */
   id: z.string().trim().min(8).max(64),
+  /** Modelo de onde o treino saiu, quando não foi montado do zero. */
+  templateId: z.string().max(64).nullable().optional(),
   title: z.string().trim().min(1).max(120),
   startedAt: z.iso.datetime().nullable().optional(),
   endedAt: z.iso.datetime(),
@@ -99,6 +207,25 @@ async function resolveExerciseIds(exercises: CustomWorkoutInput["exercises"], us
   return ids
 }
 
+/** O modelo do atleta (se ainda existe) e o planejado do dia que ele cumpre. */
+async function planFor(templateId: string, endedAt: Date, userId: string) {
+  const template = await prisma.workoutTemplate.findFirst({ where: { id: templateId, userId }, select: { id: true } })
+  if (!template) return null
+  const day = dayKey(endedAt)
+  const planned = await prisma.trainingSession.findFirst({
+    where: {
+      userId,
+      status: "PLANNED",
+      kind: "GYM",
+      templateId,
+      date: { gte: startOfDayInstant(day), lt: startOfDayInstant(addDays(day, 1)) },
+    },
+    orderBy: { date: "asc" },
+    select: { id: true },
+  })
+  return { templateId, plannedSessionId: planned?.id ?? null }
+}
+
 async function findByClientId(clientId: string, userId: string) {
   const existing = await prisma.trainingSession.findUnique({ where: { clientId }, select: { id: true, userId: true } })
   if (!existing) return null
@@ -138,11 +265,14 @@ export async function logCustomWorkout(input: CustomWorkoutInput, userId: string
     )
   }
 
+  const plan = input.templateId ? await planFor(input.templateId, endedAt, userId) : null
+
   try {
     const session = await logSession(
       {
-        // Fora do plano, como no site: não ocupa o lugar do treino planejado.
-        plannedSessionId: null,
+        // Montado do zero fica fora do plano, como no site.
+        plannedSessionId: plan?.plannedSessionId ?? null,
+        templateId: plan?.templateId ?? null,
         kind: "GYM",
         title: input.title,
         date: endedAt.toISOString(),

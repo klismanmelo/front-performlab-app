@@ -123,13 +123,20 @@ final class CustomWorkoutStore {
     private(set) var draft: WorkoutDraft?
     private(set) var records: [CustomWorkoutRecord] = []
     private(set) var library: [LibraryExercise]
+    /// Treinos prontos: os modelos do site e os já feitos, para repetir.
+    private(set) var saved: [SavedWorkout]
     /// O cronômetro parou sozinho por inatividade.
     private(set) var idlePaused = false
 
     private struct Library: Codable {
         let fetchedAt: Date
         let exercises: [LibraryExercise]
+        /// Nil no arquivo gravado antes de existirem os treinos prontos.
+        let workouts: [SavedWorkout]?
     }
+
+    /// O treino como foi aberto, para saber se o atleta mexeu nele.
+    private var opened: WorkoutDraft?
 
     private var libraryFetchedAt: Date?
     private static let libraryMaxAge: TimeInterval = 10 * 60
@@ -140,15 +147,27 @@ final class CustomWorkoutStore {
         draft = WorkoutFile.draft.load(WorkoutDraft.self)
         let stored = WorkoutFile.library.load(Library.self)
         library = stored?.exercises ?? []
-        libraryFetchedAt = stored?.fetchedAt
+        saved = stored?.workouts ?? []
+        // Sem os treinos prontos, baixa de novo na primeira chance.
+        libraryFetchedAt = stored?.workouts == nil ? nil : stored?.fetchedAt
         Task { self.records = await CustomWorkoutQueue.shared.all }
     }
 
     // MARK: - Treino em andamento
 
-    /// Abre um treino novo (ou continua o que está em andamento).
-    func begin() {
-        if draft == nil { draft = WorkoutDraft() }
+    /// Abre um treino novo, vazio ou a partir de um treino pronto (ou continua
+    /// o que está em andamento).
+    func begin(_ workout: SavedWorkout? = nil) {
+        guard draft == nil else { return }
+        draft = workout.map { WorkoutDraft($0) } ?? WorkoutDraft()
+        opened = draft
+    }
+
+    /// Ao fechar a tela: um treino em que nada mudou não fica em andamento.
+    func discardIfUntouched() {
+        guard let draft, var opened else { return }
+        opened.lastActivityAt = draft.lastActivityAt
+        if draft == opened { discard() }
     }
 
     /// Muda o treino em andamento e grava no iPhone.
@@ -177,6 +196,7 @@ final class CustomWorkoutStore {
 
     func discard() {
         draft = nil
+        opened = nil
         idlePaused = false
         WorkoutFile.draft.delete()
     }
@@ -212,10 +232,11 @@ final class CustomWorkoutStore {
     func refreshLibrary(force: Bool = false) async {
         guard Settings.isConnected else { return }
         if !force, let at = libraryFetchedAt, Date().timeIntervalSince(at) < Self.libraryMaxAge { return }
-        guard let fresh = try? await APIClient.exercises(), Settings.isConnected else { return }
-        library = fresh
+        guard let fresh = try? await APIClient.library(), Settings.isConnected else { return }
+        library = fresh.exercises
+        saved = fresh.workouts ?? []
         libraryFetchedAt = Date()
-        WorkoutFile.library.save(Library(fetchedAt: Date(), exercises: fresh))
+        WorkoutFile.library.save(Library(fetchedAt: Date(), exercises: fresh.exercises, workouts: fresh.workouts))
     }
 
     /// Ao desconectar o iPhone: tudo era da conta antiga.
@@ -223,6 +244,7 @@ final class CustomWorkoutStore {
         await CustomWorkoutQueue.shared.clear()
         records = []
         library = []
+        saved = []
         libraryFetchedAt = nil
         WorkoutFile.library.delete()
         discard()

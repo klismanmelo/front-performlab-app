@@ -33,7 +33,7 @@ export const fieldLabels: Record<SetField, string> = {
 
 const sideLabels = { LEFT: "E", RIGHT: "D", BOTH: "E/D" } as const
 
-type SetValues = {
+export type SetValues = {
   reps: number | null
   loadKg: number | null
   heightCm: number | null
@@ -59,7 +59,7 @@ type TemplateTarget = {
   restSeconds: number | null
 }
 
-function targetLabel(t: TemplateTarget) {
+export function targetLabel(t: TemplateTarget) {
   const parts: string[] = []
   const reps =
     t.targetRepsMin && t.targetRepsMax && t.targetRepsMin !== t.targetRepsMax
