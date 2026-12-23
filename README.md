@@ -3,7 +3,8 @@
 Gerenciamento de performance para academia + futebol. Next.js 16, React 19,
 Tailwind 4, Prisma ORM 7 e PostgreSQL.
 
-O app se chamava PerformLab. A logo fica em `public/logo/` (SVG) e os ícones
+O app se chamava PerformLab. O símbolo é o A′ (desenho em `lib/brand-mark.ts`).
+A logo fica em `public/logo/` (SVG) e os ícones
 do app em `app/icon.svg`, `app/apple-icon.png` e `public/icons/`. O banco local
 continua com o nome `performlab` (`npm run db:start`) para não perder os dados
 de quem já usa, e o endereço da Vercel só muda se o projeto for renomeado lá.

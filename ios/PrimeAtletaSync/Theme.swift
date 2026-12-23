@@ -78,7 +78,7 @@ struct CardTitle: View {
     }
 }
 
-/// Logo "Prime Atleta" (P com raio + nome).
+/// Logo "Prime Atleta" (A′ + nome).
 struct Wordmark: View {
     var height: CGFloat = 32
 

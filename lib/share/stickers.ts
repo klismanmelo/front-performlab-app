@@ -7,6 +7,8 @@
  * uma foto do aparelho (`composeStory`).
  */
 
+import { MARK_A, MARK_PRIME } from "@/lib/brand-mark"
+
 export type WaterSticker = {
   kind: "water"
   totalMl: number
@@ -94,7 +96,7 @@ export type StickerStyle = {
 
 export type StoryPosition = "top" | "middle" | "bottom"
 
-/* Paleta da marca (logo final-raio). */
+/* Paleta da marca. */
 const INK = "#0D1117"
 const PAPER = "#F4F6F8"
 const LIME = "#C6F135"
@@ -144,33 +146,21 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, weight: number, fa
   return s
 }
 
-/** "P" itálico com o raio, o mesmo desenho de components/app/brand.tsx (viewBox 100). */
+/** Símbolo A′, o mesmo desenho de components/app/brand.tsx (viewBox 100). */
 function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(size / 100, size / 100)
-  ctx.translate(11, -2)
-  ctx.transform(1, 0, Math.tan((-9 * Math.PI) / 180), 1, 0, 0)
   ctx.fillStyle = PAPER
-  ctx.beginPath()
-  ctx.roundRect(20, 14, 18, 72, 3)
-  ctx.fill()
-  ctx.strokeStyle = PAPER
-  ctx.lineWidth = 18
-  ctx.stroke(new Path2D("M29 23 H56 A18 18 0 0 1 56 59 H29"))
-  const bolt = new Path2D("M66 50 L47 78 H59 L51 98 L78 66 H65 L72 50 Z")
-  ctx.strokeStyle = INK
-  ctx.lineWidth = 3.5
-  ctx.lineJoin = "round"
-  ctx.stroke(bolt)
+  ctx.fill(new Path2D(MARK_A))
   ctx.fillStyle = LIME
-  ctx.fill(bolt)
+  ctx.fill(new Path2D(MARK_PRIME))
   ctx.restore()
 }
 
 /** Assinatura: símbolo + "PRIME ATLETA" + data. */
 function drawSignature(ctx: CanvasRenderingContext2D, f: Fonts, x: number, y: number, dateLabel?: string) {
-  drawMark(ctx, x - 6, y - 34, 50)
+  drawMark(ctx, x - 4, y - 31, 44)
   ctx.textBaseline = "middle"
   ctx.font = `700 30px ${f.display}`
   setSpacing(ctx, 3)
@@ -479,7 +469,7 @@ function drawWorkout(ctx: CanvasRenderingContext2D, f: Fonts, s: WorkoutSticker)
   const right = STICKER_WIDTH - W_PAD
   ctx.textAlign = "left"
 
-  // Selo inclinado com o nome do treino (o mesmo ângulo do "P" do logo).
+  // Selo inclinado com o nome do treino (9°).
   const chipText = `${s.sport === "football" ? "⚽ " : ""}${s.title}`.toUpperCase()
   const chipFont = fitFont(ctx, chipText, 700, f.display, 34, right - W_PAD - 40, 22)
   setSpacing(ctx, 3)
@@ -777,7 +767,7 @@ export function composeStory(photo: CanvasImageSource & { width: number; height:
   return canvas
 }
 
-/** Fundo da marca para o story sem foto: luz verde no alto, grade e o raio gigante. */
+/** Fundo da marca para o story sem foto: luz verde no alto, grade e o traço do A′ gigante. */
 export function brandBackdrop() {
   const canvas = document.createElement("canvas")
   canvas.width = STORY_WIDTH
@@ -807,13 +797,12 @@ export function brandBackdrop() {
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
 
-  // O raio do logo, enorme e quase apagado, sangrando no rodapé.
+  // O traço do A′, enorme e quase apagado, sangrando no rodapé.
   ctx.save()
-  ctx.translate(-560, -420)
-  ctx.scale(25, 25)
-  ctx.transform(1, 0, Math.tan((-9 * Math.PI) / 180), 1, 0, 0)
+  ctx.translate(-2090, 520)
+  ctx.scale(34, 34)
   ctx.fillStyle = "rgba(198, 241, 53, 0.07)"
-  ctx.fill(new Path2D("M66 50 L47 78 H59 L51 98 L78 66 H65 L72 50 Z"))
+  ctx.fill(new Path2D(MARK_PRIME))
   ctx.restore()
   return canvas
 }

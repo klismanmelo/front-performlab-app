@@ -9,6 +9,7 @@ import { BrandMark } from "@/components/app/brand"
 import { ShareStickerDrawer } from "@/components/compartilhar/share-sticker"
 import { ScoreRing } from "@/components/landing/score-ring"
 import { useCountUp } from "@/components/landing/use-in-view"
+import { MARK_PRIME } from "@/lib/brand-mark"
 import { formatMinutes } from "@/lib/active-recovery"
 import { dayMonthLabel } from "@/lib/dates"
 import { formatNumber, formatSleep } from "@/lib/format"
@@ -529,7 +530,7 @@ function Body({ facts: f }: { facts: WeekFacts }) {
   )
 }
 
-/** Raios que saem do anel quando a semana foi forte (posições fixas, iguais em toda visita). */
+/** Traços do A′ que saem do anel quando a semana foi forte (posições fixas, iguais em toda visita). */
 const SPARKS = Array.from({ length: 18 }, (_, i) => {
   const angle = (i / 18) * Math.PI * 2 + (i % 3) * 0.14
   const reach = 190 + ((i * 53) % 150)
@@ -547,12 +548,12 @@ function Score({ report: r }: { report: WeekReport }) {
             <svg
               key={i}
               aria-hidden
-              viewBox="44 48 38 52"
+              viewBox="69 13 27 37"
               width={s.size}
               className="week-spark absolute top-1/2 left-1/2 opacity-0"
               style={{ "--x": `${s.x}px`, "--y": `${s.y}px`, "--r": `${s.r}deg`, "--d": s.d } as CSSProperties}
             >
-              <path d="M66 50 L47 78 H59 L51 98 L78 66 H65 L72 50 Z" className="fill-primary" />
+              <path d={MARK_PRIME} className="fill-primary" />
             </svg>
           ))}
         <ScoreRing
