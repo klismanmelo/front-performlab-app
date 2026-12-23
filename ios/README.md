@@ -185,6 +185,10 @@ Atleta: o código deixa de valer na hora.
 - A biblioteca de exercícios vem de `GET /api/mobile/exercises` e fica guardada
   no iPhone. Exercício criado sem internet vai só com o nome: o servidor cria
   ou usa o que já existe com esse nome.
+- **Meus treinos:** os treinos salvos no site ("Qual treino hoje?") vêm na mesma
+  resposta e abrem prontos, com a meta e os números da última vez. Os treinos
+  de academia feitos sem modelo nos últimos 90 dias também aparecem, para
+  repetir. Um treino feito a partir de um modelo cumpre o planejado do dia.
 - O treino em andamento é gravado a cada mudança. Fechar a tela ou o app não
   perde nada: a aba Treino mostra **Continuar treino**. Depois de 15 min sem
   anotações o cronômetro pausa sozinho, como no site.

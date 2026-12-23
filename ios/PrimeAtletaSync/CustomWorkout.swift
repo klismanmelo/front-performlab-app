@@ -111,6 +111,31 @@ struct LibraryExercise: Codable, Identifiable, Hashable {
     }
 }
 
+/// Treino pronto do atleta: um modelo do site ("Qual treino hoje?") ou um
+/// treino já feito, para repetir. Vem junto com a biblioteca.
+struct SavedWorkout: Codable, Identifiable, Hashable {
+    struct Exercise: Codable, Hashable {
+        let exerciseId: String
+        let name: String
+        let tracking: ExerciseTracking
+        let countsVolume: Bool
+        let last: String
+        /// "Meta 4 × 8 · RIR 2" (nil num treino já feito).
+        let target: String?
+        let sets: [LibraryExercise.LastSet]
+    }
+
+    let id: String
+    /// Nil quando é a repetição de um treino feito.
+    let templateId: String?
+    let name: String
+    /// ISO 8601 de quando foi feito (nil no modelo).
+    let doneAt: String?
+    let exercises: [Exercise]
+
+    var setCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+}
+
 /// Números como o atleta digita: "72,5" ou "72.5".
 enum NumberText {
     static func parse(_ text: String) -> Double? {
@@ -161,6 +186,8 @@ struct DraftExercise: Codable, Identifiable, Hashable {
     let tracking: ExerciseTracking
     let countsVolume: Bool
     let last: String
+    /// Meta do modelo, quando o treino saiu de um.
+    var target: String?
     var sets: [DraftSet]
 
     init(_ e: LibraryExercise) {
@@ -169,14 +196,29 @@ struct DraftExercise: Codable, Identifiable, Hashable {
         tracking = e.tracking
         countsVolume = e.countsVolume
         last = e.last
-        let previous = e.lastSets.prefix(Self.maxSets).map { s in
+        sets = Self.hinted(e.lastSets)
+    }
+
+    init(_ e: SavedWorkout.Exercise) {
+        exerciseId = e.exerciseId
+        name = e.name
+        tracking = e.tracking
+        countsVolume = e.countsVolume
+        last = e.last
+        target = e.target
+        sets = Self.hinted(e.sets)
+    }
+
+    /// Séries vazias com os números de referência como dica.
+    private static func hinted(_ sets: [LibraryExercise.LastSet]) -> [DraftSet] {
+        let hints = sets.prefix(maxSets).map { s in
             DraftSet(
                 side: s.side.flatMap(BodySide.init(rawValue:)) ?? .both,
                 hintA: NumberText.format(s.a),
                 hintB: NumberText.format(s.b)
             )
         }
-        sets = previous.isEmpty ? Self.emptySets : previous
+        return hints.isEmpty ? emptySets : hints
     }
 
     init(newName: String, tracking: ExerciseTracking) {
@@ -208,6 +250,8 @@ struct WorkoutDraft: Codable, Hashable {
     static let maxMinutes = 600
 
     var title = ""
+    /// Modelo de onde o treino saiu (nil: montado do zero ou repetido).
+    var templateId: String?
     var exercises: [DraftExercise] = []
     var rpe: Int?
     var energy: Int?
@@ -225,6 +269,16 @@ struct WorkoutDraft: Codable, Hashable {
     /// Segundos dos trechos anteriores.
     var accumulated: Double = 0
     var lastActivityAt = Date()
+
+    init(lastActivityAt: Date = Date()) {
+        self.lastActivityAt = lastActivityAt
+    }
+
+    init(_ workout: SavedWorkout) {
+        title = workout.name
+        templateId = workout.templateId
+        exercises = workout.exercises.prefix(Self.maxExercises).map { DraftExercise($0) }
+    }
 
     var isRunning: Bool { runningSince != nil }
     var hasStarted: Bool { firstStartedAt != nil }
@@ -294,6 +348,7 @@ struct WorkoutDraft: Codable, Hashable {
         let note = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         return CustomWorkoutRecord(
             id: id,
+            templateId: templateId,
             title: String(displayTitle.prefix(60)),
             startedAt: firstStartedAt,
             endedAt: now,
@@ -351,6 +406,7 @@ struct CustomWorkoutRecord: Codable, Identifiable, Hashable {
 
     /// Id gerado no iPhone. O servidor usa ele para não duplicar.
     let id: String
+    let templateId: String?
     let title: String
     let startedAt: Date?
     let endedAt: Date
