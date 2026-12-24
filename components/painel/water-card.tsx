@@ -59,7 +59,7 @@ export function WaterCard({ water }: { water: WaterTodayData }) {
                 />
               ))}
             </div>
-            <div className="flex gap-1.5 text-center text-[11px] text-muted-foreground">
+            <div className="flex gap-1.5 text-center text-2xs text-muted-foreground">
               {last7.map((d) => (
                 <span key={d.key} className="flex flex-1 flex-col items-center gap-0.5">
                   {d.day}

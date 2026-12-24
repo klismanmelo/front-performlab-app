@@ -465,7 +465,7 @@ function WorkoutSession({
           <Card className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 bg-card/95 backdrop-blur md:static md:bg-card">
             <CardContent className="flex flex-col gap-4">
               <div className="hidden md:block">
-                <p className="text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                <p className="eyebrow text-muted-foreground">
                   {plannedWorkout.dateLabel}
                 </p>
                 {free ? (
@@ -488,21 +488,21 @@ function WorkoutSession({
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     Duração
                     {started && !timer.running && (
-                      <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-warning uppercase">
+                      <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-2xs font-semibold text-warning">
                         Pausado
                       </span>
                     )}
                   </p>
                   <p
                     className={cn(
-                      "font-heading text-4xl font-bold tabular-nums",
+                      "metric text-4xl",
                       started && !timer.running && "text-muted-foreground"
                     )}
                   >
                     {timer.label}
                   </p>
                   {savedAt && (
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground" aria-live="polite">
+                    <p className="mt-0.5 flex items-center gap-1 text-2xs text-muted-foreground" aria-live="polite">
                       <CloudCheckIcon className="size-3.5" /> Salvo neste aparelho
                     </p>
                   )}
@@ -559,7 +559,7 @@ function WorkoutSession({
               ))}
             </NativeSelect>
             {newName === null && (
-              <Button variant="outline" className="h-11 w-full border-dashed" onClick={() => setNewName("")}>
+              <Button variant="outline" className="h-auto min-h-11 w-full border-dashed py-2 whitespace-normal" onClick={() => setNewName("")}>
                 <PlusIcon /> Não está na lista? Criar exercício com outro nome
               </Button>
             )}
@@ -799,7 +799,7 @@ function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted/60 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-heading text-xl font-bold tabular-nums">{value}</p>
+      <p className="metric text-xl">{value}</p>
     </div>
   )
 }
@@ -841,7 +841,7 @@ function ExerciseCard({
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <div className="grid grid-cols-[2rem_1fr_1fr_2.75rem] gap-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+        <div className="grid grid-cols-[2rem_1fr_1fr_2.75rem] gap-2 eyebrow text-muted-foreground">
           <span>Série</span>
           <span className="truncate">{exercise.columns[0]}</span>
           <span className="truncate">{exercise.columns[1]}</span>

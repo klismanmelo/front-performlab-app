@@ -46,7 +46,7 @@ export function SleepChart({ data }: { data: HealthPoint[] }) {
                     <span className="size-2 rounded-[2px]" style={{ background: item.color }} />
                     {sleepConfig[name as keyof typeof sleepConfig]?.label ?? name}
                   </span>
-                  <span className="font-mono tabular-nums">{hours(value)}</span>
+                  <span className="font-medium tabular-nums">{hours(value)}</span>
                 </div>
               )}
             />
@@ -125,7 +125,7 @@ export function WaterChart({ data, goal }: { data: HealthPoint[]; goal: number }
               formatter={(value) => (
                 <div className="flex w-full items-center justify-between gap-3">
                   <span className="text-muted-foreground">Água</span>
-                  <span className="font-mono tabular-nums">
+                  <span className="font-medium tabular-nums">
                     {Number(value).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} L
                   </span>
                 </div>

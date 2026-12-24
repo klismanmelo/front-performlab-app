@@ -92,15 +92,15 @@ export function ReadinessSim() {
           </svg>
           <div className="absolute inset-0 grid place-items-center">
             <div>
-              <div className="font-heading text-6xl font-bold tabular-nums" aria-live="polite">
+              <div className="metric text-6xl" aria-live="polite">
                 {Math.round(shown)}
               </div>
-              <div className="text-xs tracking-[0.2em] text-muted-foreground uppercase">de 100</div>
+              <div className="eyebrow text-muted-foreground">de 100</div>
             </div>
           </div>
         </div>
         <div>
-          <div className="text-xs font-semibold tracking-[0.2em] uppercase" style={{ color }}>
+          <div className="eyebrow" style={{ color }}>
             Veredito do dia
           </div>
           <div className="mt-1 font-heading text-3xl font-bold">{verdict.label}</div>

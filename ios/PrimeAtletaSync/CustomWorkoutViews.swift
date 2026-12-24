@@ -11,14 +11,14 @@ struct CustomWorkoutCard: View {
             CardTitle(text: "Treino personalizado", systemImage: "dumbbell.fill")
             if let draft = store.draft {
                 Text(draft.displayTitle)
-                    .font(.title3.bold())
+                    .font(.display(.title3))
                     .foregroundStyle(Color.ink)
                 Text("Em andamento · \(draft.doneSets) de \(draft.totalSets) séries feitas")
                     .font(.subheadline)
                     .foregroundStyle(Color.inkMuted)
             } else {
                 Text("Monte e registre o seu treino")
-                    .font(.title3.bold())
+                    .font(.display(.title3))
                     .foregroundStyle(Color.ink)
                 Text("Escolha os exercícios, anote as séries com reps e carga ou tempo e salve com o RPE.")
                     .font(.subheadline)
@@ -74,7 +74,7 @@ struct CustomWorkoutCard: View {
                             .foregroundStyle(Color.inkMuted)
                     }
                     .padding(12)
-                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -103,7 +103,7 @@ private struct PrimaryLabel: View {
         .font(.headline)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .background(enabled ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(enabled ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         .foregroundStyle(enabled ? Color.onBrand : Color.inkMuted)
     }
 }
@@ -261,7 +261,7 @@ private struct CustomWorkoutView: View {
     private func header(_ draft: WorkoutDraft) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("Nome do treino (ex.: Peito e tríceps)", text: store.binding(\.title))
-                .font(.title3.bold())
+                .font(.display(.title3))
                 .foregroundStyle(Color.ink)
                 .submitLabel(.done)
             Divider().overlay(Color.white.opacity(0.08))
@@ -269,8 +269,7 @@ private struct CustomWorkoutView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         Text(clock(draft.seconds(at: context.date)))
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .monospacedDigit()
+                            .font(.metric(34))
                             .foregroundStyle(draft.isRunning ? Color.ink : Color.inkMuted)
                     }
                     Text("\(draft.doneSets) de \(draft.totalSets) séries · \(Int(draft.volumeKg.rounded()).formatted()) kg")
@@ -313,7 +312,7 @@ private struct CustomWorkoutView: View {
                 .padding(.vertical, 16)
                 .foregroundStyle(Color.brand)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                         .strokeBorder(Color.brand.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
                 )
                 .contentShape(Rectangle())
@@ -451,7 +450,7 @@ private struct ExerciseCard: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                 .foregroundStyle(Color.ink)
         }
         .buttonStyle(.plain)
@@ -528,12 +527,12 @@ private struct SetRow: View {
         )
         .keyboardType(decimal ? .decimalPad : .numberPad)
         .multilineTextAlignment(.center)
-        .font(.title3.weight(.semibold))
+        .font(.display(.title3, .semibold))
         .monospacedDigit()
         .foregroundStyle(Color.ink)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         .accessibilityLabel("\(label), série \(number)")
     }
 }
@@ -558,11 +557,11 @@ private struct FinishCard: View {
                             store.edit { $0.rpe = n }
                         } label: {
                             Text("\(n)")
-                                .font(.title3.weight(.bold))
+                                .font(.display(.title3))
                                 .monospacedDigit()
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(draft.rpe == n ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(draft.rpe == n ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                                 .foregroundStyle(draft.rpe == n ? Color.onBrand : Color.ink)
                         }
                         .buttonStyle(.plain)
@@ -604,7 +603,7 @@ private struct FinishCard: View {
             TextField("Notas: como se sentiu, dores, ajustes de carga…", text: store.binding(\.notes), axis: .vertical)
                 .lineLimit(2...5)
                 .padding(12)
-                .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
 
             Toggle(isOn: store.binding(\.saveAsTemplate)) {
                 VStack(alignment: .leading, spacing: 2) {

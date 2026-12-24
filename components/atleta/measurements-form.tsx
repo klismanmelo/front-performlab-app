@@ -82,7 +82,7 @@ export function MeasurementsForm({ last }: { last: LastMeasurement }) {
           >
             <CameraIcon className="size-5" />
             {label}
-            <span className="text-[10px]">em breve</span>
+            <span className="text-2xs">em breve</span>
           </div>
         ))}
       </div>

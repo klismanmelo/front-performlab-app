@@ -96,7 +96,7 @@ async function Painel() {
             <ReadinessRing score={readiness.score} className="lg:size-40!" numberClassName="lg:text-5xl" />
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-1">
-                <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase lg:text-xs">
+                <p className="eyebrow text-muted-foreground">
                   Prontidão de hoje
                 </p>
                 <InfoHint info={readiness.info} className="-mr-1.5" />
@@ -150,7 +150,7 @@ async function Painel() {
           <Card size="sm">
             <CardContent className="flex flex-col gap-1">
               <CardLabel info={loadRatio.info}>Carga aguda : crônica</CardLabel>
-              <p className="font-heading text-3xl font-bold tabular-nums md:text-4xl">{loadRatio.value}</p>
+              <p className="metric text-3xl md:text-4xl">{loadRatio.value}</p>
               <p
                 className={cn(
                   "text-xs md:text-sm",
@@ -166,7 +166,7 @@ async function Painel() {
           <Card size="sm">
             <CardContent className="flex flex-col gap-2">
               <CardLabel info={weekSessions.info}>Sessões na semana</CardLabel>
-              <p className="font-heading text-3xl font-bold tabular-nums md:text-4xl">
+              <p className="metric text-3xl md:text-4xl">
                 {weekSessions.done}
                 <span className="text-lg font-medium text-muted-foreground"> / {weekSessions.planned}</span>
               </p>
@@ -299,7 +299,7 @@ async function StravaStats({ strava }: { strava: Promise<DashboardStrava> }) {
   }
   return (
     <section aria-label="Atividades, últimos 7 dias" className="mt-3 md:mt-4">
-      <h2 className="mb-2 text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+      <h2 className="mb-2 eyebrow text-muted-foreground">
         Atividades · últimos 7 dias
       </h2>
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">

@@ -52,12 +52,12 @@ export function InfoHint({ info, className }: { info: MetricInfo; className?: st
       >
         <div className="flex flex-col gap-1">
           <PopoverTitle className="font-heading text-base font-bold">{title}</PopoverTitle>
-          <p className="text-[13px] leading-relaxed text-muted-foreground">{what}</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{what}</p>
         </div>
 
         {(now || active) && (
           <div className="flex flex-col gap-1.5 rounded-lg bg-muted/60 p-3">
-            <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Agora</p>
+            <p className="eyebrow text-muted-foreground">Agora</p>
             {active && (
               <p className={cn("flex items-center gap-1.5 text-sm font-semibold", toneText[active.tone])}>
                 <span className={cn("size-2 rounded-full", toneDot[active.tone])} aria-hidden />
@@ -65,9 +65,9 @@ export function InfoHint({ info, className }: { info: MetricInfo; className?: st
                 {active.range && <span className="font-normal text-muted-foreground">· {active.range}</span>}
               </p>
             )}
-            {now && <p className="text-[13px] leading-relaxed">{now}</p>}
+            {now && <p className="text-sm leading-relaxed">{now}</p>}
             {active && (
-              <p className="text-[13px] leading-relaxed">
+              <p className="text-sm leading-relaxed">
                 <span className="font-semibold">O que fazer: </span>
                 {active.tip}
               </p>
@@ -77,14 +77,14 @@ export function InfoHint({ info, className }: { info: MetricInfo; className?: st
 
         {zones && zones.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Faixas</p>
+            <p className="eyebrow text-muted-foreground">Faixas</p>
             <ul className="flex flex-col gap-1">
               {zones.map((z, i) => (
                 <li
                   key={z.label}
                   aria-current={i === current ? "true" : undefined}
                   className={cn(
-                    "grid grid-cols-[auto_1fr] gap-x-2 rounded-md px-2 py-1.5 text-[13px]",
+                    "grid grid-cols-[auto_1fr] gap-x-2 rounded-md px-2 py-1.5 text-sm",
                     i === current ? "bg-muted ring-1 ring-foreground/15" : "text-muted-foreground"
                   )}
                 >
@@ -103,8 +103,8 @@ export function InfoHint({ info, className }: { info: MetricInfo; className?: st
 
         {tips && tips.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Dicas</p>
-            <ul className="flex list-disc flex-col gap-1 pl-4 text-[13px] leading-relaxed marker:text-primary">
+            <p className="eyebrow text-muted-foreground">Dicas</p>
+            <ul className="flex list-disc flex-col gap-1 pl-4 text-sm leading-relaxed marker:text-primary">
               {tips.map((t) => (
                 <li key={t}>{t}</li>
               ))}

@@ -45,7 +45,7 @@ export function ReadinessRing({
           strokeDashoffset={offset}
         />
       </svg>
-      <span className={cn("absolute inset-0 grid place-items-center font-heading text-3xl font-bold tabular-nums", numberClassName)}>
+      <span className={cn("absolute inset-0 grid place-items-center metric text-3xl", numberClassName)}>
         {score ?? "—"}
       </span>
     </div>

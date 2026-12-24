@@ -34,8 +34,7 @@ struct RecoveryCard: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(Int(recovery.doneMin))")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+                    .font(.metric(34))
                     .foregroundStyle(recovery.reached ? Color.success : Color.ink)
                 Text("de \(Int(recovery.goalMin)) min na semana")
                     .font(.subheadline)
@@ -62,7 +61,7 @@ struct RecoveryCard: View {
                     .foregroundStyle(suggestion.tone == "warn" ? Color.warn : suggestion.tone == "good" ? Color.success : Color.recovery)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
             }
 
             if !recovery.todayItems.isEmpty {
@@ -114,7 +113,7 @@ struct RecoveryCard: View {
                             .font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(Color.recovery, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(Color.recovery, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                             .foregroundStyle(Color.canvas)
                     }
                     .buttonStyle(.plain)

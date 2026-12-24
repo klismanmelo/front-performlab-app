@@ -49,15 +49,52 @@ extension Color {
     }
 }
 
+/// Cantos, iguais aos do site (--radius-* em app/globals.css).
+enum Radius {
+    /// Botões, campos e blocos dentro dos cartões.
+    static let control: CGFloat = 12
+    static let card: CGFloat = 18
+}
+
+/// Space Grotesk, a fonte da marca, em títulos e números. O texto corrido usa a
+/// fonte do sistema. Os arquivos ficam em Fonts/ e no UIAppFonts do Info.plist.
+extension Font {
+    /// Título: acompanha o tamanho de texto escolhido no iPhone.
+    static func display(_ style: TextStyle, _ weight: Weight = .bold) -> Font {
+        let size: CGFloat
+        switch style {
+        case .largeTitle: size = 34
+        case .title: size = 28
+        case .title2: size = 22
+        case .title3: size = 20
+        default: size = 17
+        }
+        return .custom(displayName(weight), size: size, relativeTo: style)
+    }
+
+    /// Número em destaque: tamanho fixo e algarismos da mesma largura.
+    static func metric(_ size: CGFloat, _ weight: Weight = .bold) -> Font {
+        .custom(displayName(weight), fixedSize: size).monospacedDigit()
+    }
+
+    private static func displayName(_ weight: Weight) -> String {
+        switch weight {
+        case .medium: return "SpaceGrotesk-Medium"
+        case .semibold: return "SpaceGrotesk-SemiBold"
+        default: return "SpaceGrotesk-Bold"
+        }
+    }
+}
+
 /// Cartão padrão das telas.
 struct CardStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.06))
             )
     }
@@ -80,7 +117,7 @@ struct CardTitle: View {
             Text(text.uppercased())
         }
         .font(.caption.weight(.semibold))
-        .tracking(0.8)
+        .tracking(1)
         .foregroundStyle(Color.inkMuted)
     }
 }

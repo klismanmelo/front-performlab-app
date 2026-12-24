@@ -155,7 +155,7 @@ function CopyRow({ label, value, copied, onCopy }: { label: string; value: strin
   return (
     <div className="flex items-center gap-2 rounded-lg bg-muted/60 p-2">
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
+        <p className="text-2xs text-muted-foreground">{label}</p>
         <p className="truncate font-mono text-xs select-all">{value}</p>
       </div>
       <Button variant="ghost" size="icon" aria-label={`Copiar ${label.toLowerCase()}`} onClick={onCopy}>

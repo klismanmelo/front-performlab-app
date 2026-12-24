@@ -48,7 +48,7 @@ private struct ProtocolCard: View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle(text: "Intervalado com timer", systemImage: "timer")
             Text(proto.name)
-                .font(.title3.bold())
+                .font(.display(.title3))
                 .foregroundStyle(Color.ink)
             Text(proto.drill)
                 .font(.subheadline)
@@ -67,7 +67,7 @@ private struct ProtocolCard: View {
                 }
             }
             .padding(12)
-            .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
 
             Text("\(proto.rounds) rounds · cerca de \(Int((proto.totalSec / 60).rounded())) min · \(proto.prepSec) s para chegar no cone")
                 .font(.caption)
@@ -80,7 +80,7 @@ private struct ProtocolCard: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Color.brand, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.brand, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                     .foregroundStyle(Color.onBrand)
             }
             .buttonStyle(.plain)
@@ -164,18 +164,17 @@ struct IntervalTimerView: View {
             Spacer()
 
             Text(label(ph))
-                .font(.system(size: 34, weight: .heavy, design: .rounded))
+                .font(.display(.largeTitle))
                 .foregroundStyle(ink)
             Text(clock(state.remaining))
-                .font(.system(size: 132, weight: .bold, design: .rounded))
-                .monospacedDigit()
+                .font(.metric(132))
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .foregroundStyle(ink)
                 .contentTransition(.numericText(countsDown: true))
             if isWork {
                 Text("Tiro \(ph.block + 1) de \(proto.blocks.count)")
-                    .font(.title3.weight(.semibold))
+                    .font(.display(.title3, .semibold))
                     .foregroundStyle(ink.opacity(0.8))
             }
             Text(nextText(next))
@@ -223,7 +222,7 @@ struct IntervalTimerView: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .background(ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(ink.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                 .foregroundStyle(ink)
         }
         .buttonStyle(.plain)
@@ -305,7 +304,7 @@ private struct IntervalFinishView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(rounds == proto.rounds ? "Treino completo! 💪" : "Treino encerrado")
-                            .font(.title.bold())
+                            .font(.display(.title))
                             .foregroundStyle(Color.ink)
                         Text("\(rounds) de \(proto.rounds) rounds · \(work.count) tiros · \(minutes) min")
                             .font(.headline)
@@ -320,11 +319,11 @@ private struct IntervalFinishView: View {
                                     rpe = n
                                 } label: {
                                     Text("\(n)")
-                                        .font(.title3.weight(.bold))
+                                        .font(.display(.title3))
                                         .monospacedDigit()
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 12)
-                                        .background(rpe == n ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .background(rpe == n ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                                         .foregroundStyle(rpe == n ? Color.onBrand : Color.ink)
                                 }
                                 .buttonStyle(.plain)
@@ -352,7 +351,7 @@ private struct IntervalFinishView: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(rpe == nil ? Color.cardRaised : Color.brand, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(rpe == nil ? Color.cardRaised : Color.brand, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                             .foregroundStyle(rpe == nil ? Color.inkMuted : Color.onBrand)
                     }
                     .buttonStyle(.plain)
