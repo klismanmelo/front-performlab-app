@@ -13,11 +13,11 @@ import {
 import type { HealthPoint } from "@/lib/services/evolution"
 
 const sleepConfig = {
-  deep: { label: "Profundo", color: "var(--chart-2)" },
-  core: { label: "Leve", color: "var(--chart-4)" },
-  rem: { label: "REM", color: "var(--chart-1)" },
+  deep: { label: "Profundo", color: "var(--sleep-deep)" },
+  core: { label: "Leve", color: "var(--sleep-light)" },
+  rem: { label: "REM", color: "var(--sleep-rem)" },
   other: { label: "Sem estágio", color: "var(--muted-foreground)" },
-  sleep7: { label: "Média 7 dias", color: "var(--chart-3)" },
+  sleep7: { label: "Média 7 dias", color: "var(--primary)" },
 } satisfies ChartConfig
 
 const hours = (v: unknown) => {
@@ -81,7 +81,7 @@ export function DailyTrendChart({
 }) {
   const config = {
     [valueKey]: { label: `${label} (${unit})`, color },
-    [avgKey]: { label: "Média 7 dias", color: "var(--chart-3)" },
+    [avgKey]: { label: "Média 7 dias", color: "var(--primary)" },
   } satisfies ChartConfig
   return (
     <ChartContainer config={config} className="aspect-auto h-48 w-full">
@@ -107,7 +107,7 @@ export function DailyTrendChart({
 }
 
 const waterConfig = {
-  water: { label: "Água (L)", color: "oklch(0.75 0.14 230)" },
+  water: { label: "Água (L)", color: "var(--water)" },
 } satisfies ChartConfig
 
 /** Água por dia (litros) com a linha da meta-base. */

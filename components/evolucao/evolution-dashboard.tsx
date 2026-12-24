@@ -218,7 +218,7 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
           </CardHeader>
           <CardContent>
             {data.some((d) => d.hrv !== null) ? (
-              <DailyTrendChart data={data} valueKey="hrv" avgKey="hrv7" label="VFC" unit="ms" color="var(--chart-4)" />
+              <DailyTrendChart data={data} valueKey="hrv" avgKey="hrv7" label="VFC" unit="ms" color="var(--recovery)" />
             ) : (
               <EmptyText>Sem VFC neste período.</EmptyText>
             )}
@@ -232,7 +232,7 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
           </CardHeader>
           <CardContent>
             {data.some((d) => d.rhr !== null) ? (
-              <DailyTrendChart data={data} valueKey="rhr" avgKey="rhr7" label="FC repouso" unit="bpm" color="var(--chart-5)" />
+              <DailyTrendChart data={data} valueKey="rhr" avgKey="rhr7" label="FC repouso" unit="bpm" color="var(--recovery)" />
             ) : (
               <EmptyText>Sem FC de repouso neste período.</EmptyText>
             )}

@@ -21,14 +21,14 @@ import { GameDayDrawer } from "./game-day-drawer"
 
 const toneText = {
   bad: "text-destructive",
-  warn: "text-amber-400",
+  warn: "text-warning",
   good: "text-success",
   great: "text-primary",
 } as const
 
 const toneBar = {
   bad: "bg-destructive",
-  warn: "bg-amber-400",
+  warn: "bg-warning",
   good: "bg-success",
   great: "bg-primary",
 } as const
@@ -99,7 +99,7 @@ function GameWater({ game }: { game: GameDay }) {
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
-          <DropletIcon className="size-3.5 text-sky-400" />
+          <DropletIcon className="size-3.5 text-water" />
           Água do jogo
         </p>
         <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
@@ -121,7 +121,7 @@ function GameWater({ game }: { game: GameDay }) {
               className={cn(
                 "flex items-start gap-3 px-3 py-2.5 transition-colors",
                 done && "bg-success/5",
-                current && "bg-sky-400/10 shadow-[inset_3px_0_0] shadow-sky-400",
+                current && "bg-water/10 shadow-[inset_3px_0_0] shadow-water",
                 past && "opacity-60"
               )}
             >
@@ -129,10 +129,10 @@ function GameWater({ game }: { game: GameDay }) {
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium">
                   <span>
-                    {s.label} · <span className={done ? "text-success" : "text-sky-300"}>{s.amount}</span>
+                    {s.label} · <span className={done ? "text-success" : "text-water"}>{s.amount}</span>
                   </span>
                   {current && (
-                    <span className="rounded-full bg-sky-400/20 px-1.5 py-px text-[10px] font-semibold tracking-wide text-sky-300 uppercase">
+                    <span className="rounded-full bg-water/20 px-1.5 py-px text-[10px] font-semibold tracking-wide text-water uppercase">
                       {p.open ? "Agora" : "Próxima"}
                     </span>
                   )}
@@ -140,11 +140,11 @@ function GameWater({ game }: { game: GameDay }) {
                 {s.detail && <span className="text-xs text-muted-foreground">{s.detail}</span>}
                 {current && p.ml > 0 && (
                   <span className="mt-1.5 h-1 w-full max-w-40 overflow-hidden rounded-full bg-muted" aria-hidden>
-                    <span className="block h-full rounded-full bg-sky-400" style={{ width: `${pct}%` }} />
+                    <span className="block h-full rounded-full bg-water" style={{ width: `${pct}%` }} />
                   </span>
                 )}
                 {note && (
-                  <span className={cn("mt-1 text-xs", done ? "text-success" : current ? "text-sky-300" : "text-muted-foreground")}>
+                  <span className={cn("mt-1 text-xs", done ? "text-success" : current ? "text-water" : "text-muted-foreground")}>
                     {note}
                   </span>
                 )}
@@ -154,7 +154,7 @@ function GameWater({ game }: { game: GameDay }) {
               ) : (
                 <span
                   aria-hidden
-                  className={cn("mt-0.5 size-5 shrink-0 rounded-full border-2", current ? "border-sky-400" : "border-muted")}
+                  className={cn("mt-0.5 size-5 shrink-0 rounded-full border-2", current ? "border-water" : "border-muted")}
                 />
               )}
             </li>
@@ -239,13 +239,13 @@ export function GameDayCard({ game }: { game: GameDay }) {
                         "flex items-start gap-2 rounded-lg border p-2.5 text-xs leading-relaxed",
                         w.tone === "bad"
                           ? "border-destructive/40 bg-destructive/10"
-                          : "border-amber-400/40 bg-amber-400/10 text-amber-100"
+                          : "border-warning/40 bg-warning/10 text-foreground"
                       )}
                     >
                       {w.tone === "bad" ? (
                         <ShieldAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" />
                       ) : (
-                        <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-amber-400" />
+                        <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-warning" />
                       )}
                       {w.text}
                     </li>
@@ -282,7 +282,7 @@ export function GameDayCard({ game }: { game: GameDay }) {
                 Hoje: beba água ao longo do dia, evite treino pesado e tente dormir 8h ou mais. Amanhã cedo, faça o check-in.
               </p>
               {game.health !== "ok" && (
-                <p className="text-amber-300">
+                <p className="text-warning">
                   Você marcou {game.health === "mild" ? "dor leve" : game.health === "sick" ? "febre ou doença" : "uma dor que atrapalha"}. Se
                   mudar até amanhã, atualize no lápis acima.
                 </p>

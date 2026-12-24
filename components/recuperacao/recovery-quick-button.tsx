@@ -36,11 +36,11 @@ function RecoveryRing({ pct, reached }: { pct: number; reached: boolean }) {
           strokeDashoffset={c * (1 - pct / 100)}
           className={cn(
             "transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none",
-            reached ? "stroke-success" : "stroke-emerald-400"
+            reached ? "stroke-success" : "stroke-recovery"
           )}
         />
       </svg>
-      {reached ? <CheckIcon className="size-3.5 text-success" /> : <LeafIcon className="size-3.5 text-emerald-400" />}
+      {reached ? <CheckIcon className="size-3.5 text-success" /> : <LeafIcon className="size-3.5 text-recovery" />}
     </span>
   )
 }
@@ -96,7 +96,7 @@ export function RecoveryQuickButton() {
       <DrawerContent className="pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
         <DrawerHeader className="text-left md:text-left">
           <DrawerTitle className="flex items-center gap-2 text-lg font-bold">
-            <LeafIcon className="size-4 text-emerald-400" />
+            <LeafIcon className="size-4 text-recovery" />
             Recuperação ativa
           </DrawerTitle>
           <DrawerDescription className="text-left">
@@ -120,7 +120,7 @@ export function RecoveryQuickButton() {
                 aria-label="Recuperação ativa da semana em relação à meta"
                 className={cn(
                   "[&_[data-slot=progress-track]]:h-2.5",
-                  data.reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-emerald-400"
+                  data.reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-recovery"
                 )}
               />
               {data.suggestion && <p className="text-sm text-muted-foreground">{data.suggestion.text}</p>}

@@ -44,16 +44,16 @@ function plan(games: Set<number>): Slot[] {
 
 const KIND_STYLE: Record<Slot["kind"], string> = {
   game: "border-football/60 bg-football/15",
-  after: "border-chart-4/40 bg-chart-4/10",
-  before: "border-chart-3/40 bg-chart-3/10",
+  after: "border-recovery/40 bg-recovery/10",
+  before: "border-warning/40 bg-warning/10",
   free: "border-primary/30 bg-primary/10",
   rest: "border-border bg-muted/40",
 }
 
 const KIND_DOT: Record<Slot["kind"], string> = {
   game: "bg-football",
-  after: "bg-chart-4",
-  before: "bg-chart-3",
+  after: "bg-recovery",
+  before: "bg-warning",
   free: "bg-primary",
   rest: "bg-muted-foreground",
 }
@@ -87,7 +87,7 @@ export function WeekPlanner() {
               className={cn(
                 "grid size-10 place-items-center rounded-full border text-xs font-semibold transition-all",
                 games.has(i)
-                  ? "scale-105 border-football bg-football text-white shadow-[0_0_20px_-2px_var(--football)]"
+                  ? "scale-105 border-football bg-football text-background shadow-[0_0_20px_-2px_var(--football)]"
                   : "text-muted-foreground hover:border-foreground/40 hover:text-foreground"
               )}
             >

@@ -36,7 +36,7 @@ struct RecoveryCard: View {
                 Text("\(Int(recovery.doneMin))")
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(recovery.reached ? Color.brand : Color.ink)
+                    .foregroundStyle(recovery.reached ? Color.success : Color.ink)
                 Text("de \(Int(recovery.goalMin)) min na semana")
                     .font(.subheadline)
                     .foregroundStyle(Color.inkMuted)
@@ -44,11 +44,11 @@ struct RecoveryCard: View {
                 if recovery.reached {
                     Label("Meta batida", systemImage: "checkmark.seal.fill")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.success)
                 }
             }
 
-            ProgressBar(progress: recovery.progress, color: recovery.reached ? .brand : .recovery)
+            ProgressBar(progress: recovery.progress, color: recovery.reached ? .success : .recovery)
 
             if let reason = recovery.reason {
                 Text("Meta maior: \(reason).")
@@ -59,7 +59,7 @@ struct RecoveryCard: View {
             if let suggestion = recovery.suggestion {
                 Label(suggestion.text, systemImage: suggestion.tone == "warn" ? "exclamationmark.triangle.fill" : "leaf")
                     .font(.footnote)
-                    .foregroundStyle(suggestion.tone == "warn" ? Color.warn : suggestion.tone == "good" ? Color.brand : Color.recovery)
+                    .foregroundStyle(suggestion.tone == "warn" ? Color.warn : suggestion.tone == "good" ? Color.success : Color.recovery)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))

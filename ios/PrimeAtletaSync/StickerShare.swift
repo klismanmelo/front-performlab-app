@@ -191,18 +191,19 @@ private struct StickerShareSheet: View {
 
 /// Paleta da marca (a mesma de lib/share/stickers.ts).
 private enum Ink {
-    static let ink = Color(hex: 0x0D1117)
-    static let paper = Color(hex: 0xF4F6F8)
-    static let lime = Color(hex: 0xC6F135)
-    static let sky = Color(hex: 0x38BDF8)
-    static let amber = Color(hex: 0xFBBF24)
-    static let muted = Color(hex: 0xF4F6F8).opacity(0.74)
-    static let track = Color(hex: 0xF4F6F8).opacity(0.22)
+    static let ink = Color.canvas
+    static let paper = Color.ink
+    static let lime = Color.brand
+    static let water = Color.water
+    static let success = Color.success
+    static let amber = Color.warn
+    static let muted = Color.ink.opacity(0.74)
+    static let track = Color.ink.opacity(0.22)
     /// Estágios do sono: as cores do card de Sono.
-    static let deep = Color(hex: 0x4A91F8)
-    static let core = Color(hex: 0x68D36F)
-    static let rem = Color(hex: 0xC6F135)
-    static let awake = Color(hex: 0xF54748)
+    static let deep = Color.sleepDeep
+    static let core = Color.sleepLight
+    static let rem = Color.sleepRem
+    static let awake = Color.sleepAwake
 }
 
 struct StickerCanvas: View {
@@ -315,7 +316,7 @@ struct StickerCanvas: View {
 
     private func drawWater(_ ctx: inout GraphicsContext, _ s: ShareSticker.Water) {
         let reached = s.goalMl > 0 && s.totalMl >= s.goalMl
-        let accent = reached ? Ink.lime : Ink.sky
+        let accent = reached ? Ink.success : Ink.water
         drawRing(&ctx, progress: s.goalMl > 0 ? s.totalMl / s.goalMl : 0, color: accent)
         drawSymbol(&ctx, "drop.fill", center: ringCenter, height: 130)
 

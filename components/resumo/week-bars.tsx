@@ -9,7 +9,7 @@ import { dayName, type WeekDayFacts } from "@/lib/weekly-summary"
 export const LOAD_KINDS = [
   { key: "gym", label: "Academia", color: "bg-primary" },
   { key: "football", label: "Futebol", color: "bg-football" },
-  { key: "other", label: "Outros", color: "bg-foreground" },
+  { key: "other", label: "Outros", color: "bg-run" },
 ] as const
 
 const totalOf = (d: WeekDayFacts) => d.gym + d.football + d.other

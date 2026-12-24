@@ -141,7 +141,7 @@ export function GameDayDrawer({
                       ? o.value === "ok"
                         ? "border-success bg-success/15 text-success"
                         : o.value === "mild"
-                          ? "border-amber-400 bg-amber-400/15 text-amber-300"
+                          ? "border-warning bg-warning/15 text-warning"
                           : "border-destructive bg-destructive/15 text-destructive"
                       : "text-muted-foreground hover:bg-muted"
                   )}

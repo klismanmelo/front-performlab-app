@@ -8,14 +8,14 @@ import { cn } from "@/lib/utils"
 
 const toneDot: Record<InfoTone, string> = {
   good: "bg-success",
-  warn: "bg-amber-400",
+  warn: "bg-warning",
   bad: "bg-destructive",
   neutral: "bg-muted-foreground",
 }
 
 const toneText: Record<InfoTone, string> = {
   good: "text-success",
-  warn: "text-amber-400",
+  warn: "text-warning",
   bad: "text-destructive",
   neutral: "text-foreground",
 }

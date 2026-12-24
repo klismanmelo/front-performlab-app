@@ -203,7 +203,7 @@ export function IntervalLogger({ data }: { data: IntervalForLogger }) {
 
   const ph = state.phase
   const next = timeline[state.index + 1]
-  const tone = ph.kind === "work" ? "bg-primary text-primary-foreground" : ph.kind === "rest" ? "bg-sky-500/15" : "bg-muted"
+  const tone = ph.kind === "work" ? "bg-primary text-primary-foreground" : ph.kind === "rest" ? "bg-info/15" : "bg-muted"
 
   return (
     <>

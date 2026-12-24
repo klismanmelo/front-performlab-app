@@ -11,10 +11,10 @@ import type { Recovery } from "@/lib/services/recovery"
 import { cn } from "@/lib/utils"
 
 const STAGES = [
-  { key: "deep", label: "Profundo", color: "var(--chart-2)" },
-  { key: "core", label: "Leve", color: "var(--chart-4)" },
-  { key: "rem", label: "REM", color: "var(--chart-1)" },
-  { key: "awake", label: "Acordado", color: "var(--chart-5)" },
+  { key: "deep", label: "Profundo", color: "var(--sleep-deep)" },
+  { key: "core", label: "Leve", color: "var(--sleep-light)" },
+  { key: "rem", label: "REM", color: "var(--sleep-rem)" },
+  { key: "awake", label: "Acordado", color: "var(--sleep-awake)" },
 ] as const
 
 /** Sono da última noite, VFC e FC de repouso do Apple Health, com os alertas. */
@@ -86,9 +86,9 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
             {alerts.map((a) => (
               <li
                 key={a}
-                className="flex items-start gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-sm text-amber-200"
+                className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-foreground"
               >
-                <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-400" />
+                <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" />
                 {a}
               </li>
             ))}
@@ -99,7 +99,7 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
           {lastNight ? (
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-                <p className={cn("font-heading text-4xl font-bold tabular-nums", lastNight.poor && "text-amber-400")}>
+                <p className={cn("font-heading text-4xl font-bold tabular-nums", lastNight.poor && "text-warning")}>
                   {formatSleep(lastNight.sleepMinutes)}
                 </p>
                 <p className="pb-1 text-sm text-muted-foreground">
@@ -211,7 +211,7 @@ function Metric({
         {label}
         <InfoHint info={info} className="-mr-1.5 ml-auto" />
       </dt>
-      <dd className={cn("mt-1 font-heading text-2xl font-bold tabular-nums", warn && "text-amber-400")}>
+      <dd className={cn("mt-1 font-heading text-2xl font-bold tabular-nums", warn && "text-warning")}>
         {value}
         {unit && <span className="ml-1 text-sm font-semibold">{unit}</span>}
       </dd>

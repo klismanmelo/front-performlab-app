@@ -211,7 +211,7 @@ function HeroCollage() {
         className="landing-float absolute right-4 -bottom-8 hidden items-center gap-2 rounded-2xl border border-white/10 bg-card/90 px-3 py-2 shadow-2xl shadow-black/50 backdrop-blur-xl sm:flex"
         style={{ animationDelay: "-4s" }}
       >
-        <DropletsIcon className="size-4 text-football" />
+        <DropletsIcon className="size-4 text-water" />
         <span className="text-sm"><strong className="tabular-nums">2,8</strong> / 3,3 L</span>
       </div>
     </Reveal>
@@ -503,9 +503,9 @@ function SleepSticker() {
           7<span className="text-sm">h</span>40
         </div>
         <div className="mt-1 flex h-1.5 w-28 overflow-hidden rounded-full">
-          <span className="w-[18%] bg-football" />
-          <span className="w-[52%] bg-chart-4" />
-          <span className="w-[30%] bg-primary" />
+          <span className="w-[18%] bg-sleep-deep" />
+          <span className="w-[52%] bg-sleep-light" />
+          <span className="w-[30%] bg-sleep-rem" />
         </div>
         <div className="mt-1 text-[9px] text-white/60">92% eficiência · PRIME ATLETA</div>
       </div>

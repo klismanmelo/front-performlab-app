@@ -123,7 +123,7 @@ export function IphoneSyncCard({ devices }: { devices: SyncDeviceRow[] }) {
           </p>
           <CopyRow label="Endereço" value={server} copied={copied === "server"} onCopy={() => copy("server", server)} />
           {isLocalhost(server) && (
-            <p className="rounded-lg bg-amber-400/15 p-2 text-xs text-amber-300">
+            <p className="rounded-lg bg-warning/15 p-2 text-xs text-warning">
               Este endereço só funciona neste computador. No app, use o IP do computador na rede Wi-Fi (ex.:
               http://192.168.0.10:3000) ou o endereço do site publicado.
             </p>

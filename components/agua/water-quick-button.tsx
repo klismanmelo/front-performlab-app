@@ -36,11 +36,11 @@ function WaterRing({ pct, reached }: { pct: number; reached: boolean }) {
           strokeDashoffset={c * (1 - pct / 100)}
           className={cn(
             "transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none",
-            reached ? "stroke-success" : "stroke-sky-400"
+            reached ? "stroke-success" : "stroke-water"
           )}
         />
       </svg>
-      {reached ? <WaterGoalIcon decorative className="size-4" /> : <DropletIcon className="size-3.5 text-sky-400" />}
+      {reached ? <WaterGoalIcon decorative className="size-4" /> : <DropletIcon className="size-3.5 text-water" />}
     </span>
   )
 }
@@ -81,7 +81,7 @@ export function WaterQuickButton({ variant }: { variant: "header" | "sidebar" })
         title={variant === "sidebar" ? "Água" : undefined}
         className={cn(
           variant === "header" &&
-            "flex h-10 items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 py-1 pr-3 pl-1 text-sm font-semibold tabular-nums active:scale-95 motion-reduce:transform-none",
+            "flex h-10 items-center gap-1.5 rounded-full border border-water/25 bg-water/10 py-1 pr-3 pl-1 text-sm font-semibold tabular-nums active:scale-95 motion-reduce:transform-none",
           variant === "sidebar" &&
             "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground sidebar-collapsed:justify-center sidebar-collapsed:px-0"
         )}
@@ -104,7 +104,7 @@ export function WaterQuickButton({ variant }: { variant: "header" | "sidebar" })
       <DrawerContent className="pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
         <DrawerHeader className="text-left md:text-left">
           <DrawerTitle className="flex items-center gap-2 text-lg font-bold">
-            <DropletIcon className="size-4 text-sky-400" />
+            <DropletIcon className="size-4 text-water" />
             Água de hoje
           </DrawerTitle>
           <DrawerDescription className="text-left">

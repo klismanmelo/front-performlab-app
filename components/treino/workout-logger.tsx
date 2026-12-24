@@ -488,7 +488,7 @@ function WorkoutSession({
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     Duração
                     {started && !timer.running && (
-                      <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-amber-400 uppercase">
+                      <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-warning uppercase">
                         Pausado
                       </span>
                     )}
@@ -757,7 +757,7 @@ function WorkoutSession({
       <AlertDialog open={idleNotice} onOpenChange={(open) => !open && setIdleNotice(false)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-amber-400/15 text-amber-400">
+            <AlertDialogMedia className="bg-warning/15 text-warning">
               <PauseIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Treino pausado</AlertDialogTitle>

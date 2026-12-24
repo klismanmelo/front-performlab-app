@@ -158,7 +158,11 @@ private struct EmptySummary: View {
 private struct ReadinessCard: View {
     let readiness: MobileSummary.Readiness
 
-    private var color: Color { .tone(readiness.tone) }
+    /// A nota boa usa a cor da marca, como no site; o resto, a cor do estado.
+    private var color: Color {
+        let tone = Color.tone(readiness.tone)
+        return tone == .success ? .brand : tone
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -430,10 +434,10 @@ private struct SleepCard: View {
 
     private func stages(_ sleep: MobileSummary.Sleep) -> [Stage] {
         [
-            Stage(label: "Profundo", minutes: sleep.deep ?? 0, color: Color(hex: 0x4A91F8)),
-            Stage(label: "Leve", minutes: sleep.core ?? 0, color: Color(hex: 0x68D36F)),
-            Stage(label: "REM", minutes: sleep.rem ?? 0, color: Color(hex: 0xC6F135)),
-            Stage(label: "Acordado", minutes: sleep.awake ?? 0, color: Color(hex: 0xF54748)),
+            Stage(label: "Profundo", minutes: sleep.deep ?? 0, color: .sleepDeep),
+            Stage(label: "Leve", minutes: sleep.core ?? 0, color: .sleepLight),
+            Stage(label: "REM", minutes: sleep.rem ?? 0, color: .sleepRem),
+            Stage(label: "Acordado", minutes: sleep.awake ?? 0, color: .sleepAwake),
         ].filter { $0.minutes > 0 }
     }
 

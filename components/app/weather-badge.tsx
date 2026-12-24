@@ -5,9 +5,9 @@ import { heatLevel, weatherShort, type HeatKey, type SessionWeather } from "@/li
 
 /** Cor de cada nível de calor (texto e fundo suave). */
 export const heatTone: Record<HeatKey, { text: string; soft: string }> = {
-  ok: { text: "text-sky-400", soft: "bg-sky-400/10 border-sky-400/30" },
-  warm: { text: "text-amber-400", soft: "bg-amber-400/10 border-amber-400/30" },
-  hot: { text: "text-orange-500", soft: "bg-orange-500/10 border-orange-500/30" },
+  ok: { text: "text-water", soft: "bg-water/10 border-water/30" },
+  warm: { text: "text-warning", soft: "bg-warning/10 border-warning/30" },
+  hot: { text: "text-run", soft: "bg-run/10 border-run/30" },
   danger: { text: "text-destructive", soft: "bg-destructive/10 border-destructive/30" },
 }
 

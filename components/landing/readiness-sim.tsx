@@ -60,7 +60,7 @@ export function ReadinessSim() {
         : { label: "Descansar", tip: "Recuperação ativa e prioridade para o sono.", tone: "bad" }
   const game = GAME.find((g) => score >= g.min)!
   const color =
-    verdict.tone === "good" ? "var(--primary)" : verdict.tone === "warn" ? "var(--chart-3)" : "var(--chart-5)"
+    verdict.tone === "good" ? "var(--primary)" : verdict.tone === "warn" ? "var(--warning)" : "var(--destructive)"
 
   const size = 200
   const stroke = 16
