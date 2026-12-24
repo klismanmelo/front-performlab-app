@@ -25,7 +25,7 @@ struct WaterCard: View {
                 Text(Liters.text(water.totalMl))
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(water.reached ? Color.brand : Color.ink)
+                    .foregroundStyle(water.reached ? Color.success : Color.ink)
                 Text("de \(Liters.text(water.goalMl)) L")
                     .font(.subheadline)
                     .foregroundStyle(Color.inkMuted)
@@ -33,11 +33,11 @@ struct WaterCard: View {
                 if water.reached {
                     Label("Meta batida", systemImage: "checkmark.seal.fill")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.success)
                 }
             }
 
-            ProgressBar(progress: water.progress, color: water.reached ? .brand : .water)
+            ProgressBar(progress: water.progress, color: water.reached ? .success : .water)
 
             if let reason = water.reason {
                 Text("Meta maior hoje: \(reason).")

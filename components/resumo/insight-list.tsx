@@ -45,7 +45,7 @@ export function InsightIcon({ icon, className }: { icon: IconKey; className?: st
  */
 export function InsightList({ items, tone }: { items: Insight[]; tone: "win" | "loss" | "learn" }) {
   const [first, ...rest] = items
-  const accent = { win: "text-primary", loss: "text-amber-400", learn: "text-foreground" }[tone]
+  const accent = { win: "text-success", loss: "text-warning", learn: "text-foreground" }[tone]
   return (
     <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16">
       <div className="week-in" style={{ "--i": 1 } as React.CSSProperties}>

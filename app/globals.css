@@ -20,6 +20,15 @@
     --color-sidebar: var(--sidebar);
     --color-chart-5: var(--chart-5);
     --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-info: var(--info);
+    --color-water: var(--water);
+    --color-run: var(--run);
+    --color-recovery: var(--recovery);
+    --color-sleep-deep: var(--sleep-deep);
+    --color-sleep-light: var(--sleep-light);
+    --color-sleep-rem: var(--sleep-rem);
+    --color-sleep-awake: var(--sleep-awake);
     --color-football: var(--football);
     --color-strava: var(--strava);
     --color-chart-4: var(--chart-4);
@@ -53,49 +62,70 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Prime Atleta: tema escuro único (design "Sistema de performance do atleta") */
+/*
+ * Cores do Prime Atleta: tema escuro único, "estádio à noite".
+ * Regra: o verde-limão é a marca (ação, seleção, progresso e nota). Estado tem
+ * cor própria (success, warning, destructive, info) e sempre vem com texto ou
+ * ícone. Água, futebol, recuperação e sono têm cores fixas em todo o app.
+ * O app do iPhone usa os mesmos valores (ios/PrimeAtletaSync/Theme.swift).
+ */
 :root {
-    --background: oklch(0.155 0.006 260);
-    --foreground: oklch(0.97 0.003 260);
-    --card: oklch(0.195 0.007 260);
-    --card-foreground: oklch(0.97 0.003 260);
-    --popover: oklch(0.205 0.007 260);
-    --popover-foreground: oklch(0.97 0.003 260);
-    --primary: oklch(0.91 0.2 122);
-    --primary-foreground: oklch(0.2 0.03 122);
-    --secondary: oklch(0.24 0.008 260);
-    --secondary-foreground: oklch(0.97 0.003 260);
-    --muted: oklch(0.24 0.008 260);
-    --muted-foreground: oklch(0.7 0.01 260);
-    --accent: oklch(0.25 0.008 260);
-    --accent-foreground: oklch(0.97 0.003 260);
-    --destructive: oklch(0.68 0.2 25);
-    --border: oklch(1 0 0 / 9%);
-    --input: oklch(1 0 0 / 12%);
-    --ring: oklch(0.91 0.2 122 / 60%);
-    --success: oklch(0.91 0.2 122);
-    --football: oklch(0.66 0.17 258);
-    /* Laranja do Strava, para marcar números que vêm de lá. */
+    /* Superfícies e texto */
+    --background: #0b0f10;
+    --foreground: #f4f7f5;
+    --card: #131918;
+    --card-foreground: #f4f7f5;
+    --popover: #171e1d;
+    --popover-foreground: #f4f7f5;
+    --secondary: #1c2423;
+    --secondary-foreground: #f4f7f5;
+    --muted: #1c2423;
+    --muted-foreground: #a3aeaa;
+    --accent: #202928;
+    --accent-foreground: #f4f7f5;
+    --border: rgb(244 247 245 / 10%);
+    --input: rgb(244 247 245 / 14%);
+    /* Marca */
+    --primary: #c6f135;
+    --primary-foreground: #1a2008;
+    --ring: rgb(198 241 53 / 60%);
+    /* Estados */
+    --success: #3dd68c;
+    --warning: #ffb020;
+    --destructive: #f4525a;
+    --info: #7db3ff;
+    /* Assuntos */
+    --water: #4cc9f0;
+    --football: #5b7cfa;
+    --run: #ff8a65;
+    --recovery: #f49ac1;
+    --sleep-deep: #6a4fe0;
+    --sleep-light: #d9ccff;
+    --sleep-rem: #a184fa;
+    --sleep-awake: #ff8a65;
+    /* Laranja do Strava, só para o que vem de lá. */
     --strava: #fc5200;
-    --chart-1: oklch(0.91 0.2 122);
-    --chart-2: oklch(0.66 0.17 258);
-    --chart-3: oklch(0.76 0.15 62);
-    --chart-4: oklch(0.78 0.17 145);
-    --chart-5: oklch(0.65 0.21 25);
-    --zone-1: oklch(0.38 0.03 260);
-    --zone-2: oklch(0.62 0.17 258);
-    --zone-3: oklch(0.78 0.18 135);
-    --zone-4: oklch(0.76 0.15 62);
-    --zone-5: oklch(0.63 0.21 25);
+    /* Gráficos: a cor segue o assunto, não a posição. */
+    --chart-1: var(--primary);
+    --chart-2: var(--football);
+    --chart-3: var(--run);
+    --chart-4: var(--water);
+    --chart-5: var(--recovery);
+    /* Zonas de frequência cardíaca, da mais leve à mais forte */
+    --zone-1: #5a6663;
+    --zone-2: var(--football);
+    --zone-3: var(--success);
+    --zone-4: var(--warning);
+    --zone-5: var(--destructive);
     --radius: 0.75rem;
-    --sidebar: oklch(0.14 0.006 260);
-    --sidebar-foreground: oklch(0.85 0.005 260);
-    --sidebar-primary: oklch(0.91 0.2 122);
-    --sidebar-primary-foreground: oklch(0.2 0.03 122);
-    --sidebar-accent: oklch(0.21 0.007 260);
-    --sidebar-accent-foreground: oklch(0.97 0.003 260);
-    --sidebar-border: oklch(1 0 0 / 8%);
-    --sidebar-ring: oklch(0.91 0.2 122 / 60%);
+    --sidebar: #080b0c;
+    --sidebar-foreground: #d3dad7;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: #161d1c;
+    --sidebar-accent-foreground: #f4f7f5;
+    --sidebar-border: rgb(244 247 245 / 9%);
+    --sidebar-ring: var(--ring);
     color-scheme: dark;
 }
 

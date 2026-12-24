@@ -50,12 +50,12 @@ export function WaterProgress({ water, className }: { water: WaterState; classNa
         aria-label="Água de hoje em relação à meta"
         className={cn(
           "[&_[data-slot=progress-track]]:h-2.5",
-          v.reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-sky-400"
+          v.reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-water"
         )}
       />
       {extra && !v.reached && (
-        <p className="flex items-start gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 p-2.5 text-xs text-amber-200">
-          <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-amber-400" />
+        <p className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs text-foreground">
+          <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-warning" />
           Meta maior hoje: {extra}.
         </p>
       )}
@@ -128,10 +128,10 @@ export function WaterLogger({ className }: { className?: string }) {
             disabled={disabled}
             onClick={() => log(ml)}
             aria-label={`Registrar ${ml} mL`}
-            className="flex h-16 flex-col items-center justify-center rounded-xl border border-sky-400/30 bg-sky-400/10 text-sky-100 transition-[transform,background-color] select-none hover:bg-sky-400/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 active:bg-sky-400/30 disabled:opacity-50 motion-reduce:transition-none"
+            className="flex h-16 flex-col items-center justify-center rounded-xl border border-water/30 bg-water/10 text-foreground transition-[transform,background-color] select-none hover:bg-water/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 active:bg-water/30 disabled:opacity-50 motion-reduce:transition-none"
           >
             <span className="font-heading text-lg leading-none font-bold tabular-nums">+{ml}</span>
-            <span className="mt-1 text-[11px] text-sky-200/70">mL</span>
+            <span className="mt-1 text-[11px] text-muted-foreground">mL</span>
           </button>
         ))}
         <button

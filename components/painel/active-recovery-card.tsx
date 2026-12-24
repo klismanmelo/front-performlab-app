@@ -18,7 +18,7 @@ export function ActiveRecoveryCard({ data, today }: { data: ActiveRecovery; toda
     <Card className="mt-3 md:mt-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg font-bold">
-          <LeafIcon className="size-4 text-emerald-400" />
+          <LeafIcon className="size-4 text-recovery" />
           Recuperação ativa
           <InfoHint info={activeRecoveryInfo(doneWeek, goal, reason)} />
         </CardTitle>
@@ -53,20 +53,20 @@ export function ActiveRecoveryCard({ data, today }: { data: ActiveRecovery; toda
               aria-label="Recuperação ativa da semana em relação à meta"
               className={cn(
                 "[&_[data-slot=progress-track]]:h-2.5",
-                reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-emerald-400"
+                reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-recovery"
               )}
             />
             {suggestion && (
               <p
                 className={cn(
                   "flex items-start gap-2 rounded-lg border p-2.5 text-xs",
-                  suggestion.tone === "warn" && "border-amber-400/40 bg-amber-400/10 text-amber-200",
-                  suggestion.tone === "info" && "border-emerald-400/30 bg-emerald-400/10 text-emerald-100",
+                  suggestion.tone === "warn" && "border-warning/40 bg-warning/10 text-foreground",
+                  suggestion.tone === "info" && "border-recovery/30 bg-recovery/10 text-foreground",
                   suggestion.tone === "good" && "border-success/40 bg-success/10 text-success"
                 )}
               >
                 {suggestion.tone === "warn" ? (
-                  <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-amber-400" />
+                  <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-warning" />
                 ) : (
                   <LeafIcon className="mt-px size-3.5 shrink-0" />
                 )}
@@ -102,7 +102,7 @@ export function ActiveRecoveryCard({ data, today }: { data: ActiveRecovery; toda
                 <span
                   key={d.key}
                   title={d.min ? `${d.min} min` : d.key > today ? "" : "Nada"}
-                  className={cn("flex-1 rounded-t-sm", d.min ? "bg-emerald-400" : "h-0.5 bg-muted")}
+                  className={cn("flex-1 rounded-t-sm", d.min ? "bg-recovery" : "h-0.5 bg-muted")}
                   style={d.min ? { height: `${Math.max(4, (d.min / max) * 100)}%` } : undefined}
                 />
               ))}

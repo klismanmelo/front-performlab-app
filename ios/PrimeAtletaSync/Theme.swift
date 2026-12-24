@@ -8,19 +8,26 @@ extension Color {
     /// Texto sobre o verde-limão.
     static let onBrand = Color(hex: 0x1A2008)
     /// Fundo das telas (o mesmo da logo).
-    static let canvas = Color(hex: 0x0D1117)
+    static let canvas = Color(hex: 0x0B0F10)
     /// Fundo dos cartões.
-    static let card = Color(hex: 0x161B22)
+    static let card = Color(hex: 0x131918)
     /// Fundo de itens dentro dos cartões.
-    static let cardRaised = Color(hex: 0x1F252E)
-    static let ink = Color(hex: 0xF4F6F8)
-    static let inkMuted = Color(hex: 0x9AA4B2)
-    static let warn = Color(hex: 0xF2A93B)
-    static let bad = Color(hex: 0xF0605A)
-    static let football = Color(hex: 0x5B8DEF)
-    static let water = Color(hex: 0x4FB3F6)
+    static let cardRaised = Color(hex: 0x1C2423)
+    static let ink = Color(hex: 0xF4F7F5)
+    static let inkMuted = Color(hex: 0xA3AEAA)
+    /// Estado bom ou meta batida. O verde-limão fica para a marca.
+    static let success = Color(hex: 0x3DD68C)
+    static let warn = Color(hex: 0xFFB020)
+    static let bad = Color(hex: 0xF4525A)
+    static let football = Color(hex: 0x5B7CFA)
+    static let water = Color(hex: 0x4CC9F0)
     /// Recuperação ativa (yoga, alongamento, mobilidade).
-    static let recovery = Color(hex: 0x34D399)
+    static let recovery = Color(hex: 0xF49AC1)
+    /// Estágios do sono (os mesmos --sleep-* do site).
+    static let sleepDeep = Color(hex: 0x6A4FE0)
+    static let sleepLight = Color(hex: 0xD9CCFF)
+    static let sleepRem = Color(hex: 0xA184FA)
+    static let sleepAwake = Color(hex: 0xFF8A65)
 
     init(hex: UInt32) {
         self.init(
@@ -34,7 +41,7 @@ extension Color {
     /// bad = vermelho, o resto (muted) = cinza.
     static func tone(_ tone: String?) -> Color {
         switch tone {
-        case "good", "great", "success": return .brand
+        case "good", "great", "success": return .success
         case "warn", "warning": return .warn
         case "bad": return .bad
         default: return .inkMuted

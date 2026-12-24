@@ -88,7 +88,7 @@ async function Semanas() {
                     {report.score !== null && (
                       <span
                         aria-label={`Nota ${report.score}`}
-                        className={cn("font-heading text-3xl leading-none font-bold", report.score >= 55 ? "text-primary" : "text-chart-3")}
+                        className={cn("font-heading text-3xl leading-none font-bold", report.score >= 55 ? "text-primary" : "text-warning")}
                       >
                         {report.score}
                       </span>

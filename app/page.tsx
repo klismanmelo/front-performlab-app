@@ -107,7 +107,7 @@ async function Painel() {
               {readiness.reasons.length > 0 && (
                 <ul className="mt-1.5 flex flex-col gap-0.5 text-sm lg:mt-3 lg:gap-1 lg:text-base" aria-label="Motivos do veredito">
                   {readiness.reasons.slice(0, 3).map((r) => (
-                    <li key={r.key} className={cn(r.level === "rest" ? "text-destructive" : "text-amber-400")}>
+                    <li key={r.key} className={cn(r.level === "rest" ? "text-destructive" : "text-warning")}>
                       {r.text}
                     </li>
                   ))}
@@ -155,7 +155,7 @@ async function Painel() {
                 className={cn(
                   "text-xs md:text-sm",
                   loadRatio.tone === "success" && "text-success",
-                  loadRatio.tone === "warning" && "text-amber-400",
+                  loadRatio.tone === "warning" && "text-warning",
                   loadRatio.tone === "muted" && "text-muted-foreground"
                 )}
               >

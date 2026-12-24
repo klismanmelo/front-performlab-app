@@ -89,9 +89,9 @@ export function Showcase() {
           {tab.desktop && (
             <div className={cn("overflow-hidden rounded-2xl border bg-card shadow-2xl shadow-black/50", tab.phone && "lg:mr-24")}>
               <div className="flex items-center gap-1.5 border-b bg-muted/50 px-3 py-2">
-                <span className="size-2.5 rounded-full bg-chart-5/70" />
-                <span className="size-2.5 rounded-full bg-chart-3/70" />
-                <span className="size-2.5 rounded-full bg-chart-4/70" />
+                <span className="size-2.5 rounded-full bg-destructive/70" />
+                <span className="size-2.5 rounded-full bg-warning/70" />
+                <span className="size-2.5 rounded-full bg-success/70" />
               </div>
               <Image
                 src={tab.desktop.src}

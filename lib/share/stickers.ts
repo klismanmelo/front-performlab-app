@@ -96,18 +96,19 @@ export type StickerStyle = {
 
 export type StoryPosition = "top" | "middle" | "bottom"
 
-/* Paleta da marca. */
-const INK = "#0D1117"
-const PAPER = "#F4F6F8"
+/* Paleta da marca (os valores de app/globals.css). */
+const INK = "#0B0F10"
+const PAPER = "#F4F7F5"
 const LIME = "#C6F135"
-const SKY = "#38BDF8"
-const AMBER = "#FBBF24"
-const CORAL = "#F87171"
-/* Estágios do sono: as mesmas cores do card de Sono (--chart-2/4/1/5). */
-const STAGE_COLORS = { deep: "#4A91F8", core: "#68D36F", rem: "#C6F135", awake: "#F54748" } as const
+const WATER = "#4CC9F0"
+const SUCCESS = "#3DD68C"
+const AMBER = "#FFB020"
+const CORAL = "#F4525A"
+/* Estágios do sono: as mesmas cores do card de Sono (--sleep-*). */
+const STAGE_COLORS = { deep: "#6A4FE0", core: "#D9CCFF", rem: "#A184FA", awake: "#FF8A65" } as const
 const STAGE_LABELS = { deep: "Profundo", core: "Leve", rem: "REM", awake: "Acordado" } as const
-const MUTED = "rgba(244, 246, 248, 0.74)"
-const TRACK = "rgba(244, 246, 248, 0.22)"
+const MUTED = "rgba(244, 247, 245, 0.74)"
+const TRACK = "rgba(244, 247, 245, 0.22)"
 
 export const STICKER_WIDTH = 1080
 export const STICKER_HEIGHT = 440
@@ -230,7 +231,7 @@ const TEXT_W = STICKER_WIDTH - TEXT_X - 40
 
 function drawWater(ctx: CanvasRenderingContext2D, f: Fonts, s: WaterSticker) {
   const reached = s.goalMl > 0 && s.totalMl >= s.goalMl
-  const accent = reached ? LIME : SKY
+  const accent = reached ? SUCCESS : WATER
   drawRing(ctx, RING_CX, RING_CY, RING_R, 30, s.goalMl ? s.totalMl / s.goalMl : 0, accent)
   drawDrop(ctx, RING_CX, RING_CY, 130)
 
@@ -516,7 +517,7 @@ function drawWorkout(ctx: CanvasRenderingContext2D, f: Fonts, s: WorkoutSticker)
   if (s.sport === "gym" && s.rows.length) {
     y += 8
     for (const row of s.rows) {
-      ctx.strokeStyle = "rgba(244, 246, 248, 0.2)"
+      ctx.strokeStyle = "rgba(244, 247, 245, 0.2)"
       ctx.lineWidth = 2
       ctx.beginPath()
       ctx.moveTo(W_PAD, y)
@@ -557,7 +558,7 @@ function drawWorkout(ctx: CanvasRenderingContext2D, f: Fonts, s: WorkoutSticker)
       }
       y += W_ROW_H
     }
-    ctx.strokeStyle = "rgba(244, 246, 248, 0.2)"
+    ctx.strokeStyle = "rgba(244, 247, 245, 0.2)"
     ctx.beginPath()
     ctx.moveTo(W_PAD, y)
     ctx.lineTo(right, y)
@@ -595,7 +596,7 @@ function drawWorkout(ctx: CanvasRenderingContext2D, f: Fonts, s: WorkoutSticker)
 
 /* ----------------------------- Semana ----------------------------- */
 
-const WEEK_COLORS = { gym: LIME, football: "#4A91F8", other: PAPER } as const
+const WEEK_COLORS = { gym: LIME, football: "#5B7CFA", other: "#FF8A65" } as const
 const WEEK_LABELS = { gym: "Academia", football: "Futebol", other: "Outros" } as const
 
 const weekHeight = (s: WeekSticker) => 1060 + (s.highlight ? 108 : 0)
@@ -776,7 +777,7 @@ export function brandBackdrop() {
   ctx.fillStyle = INK
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
 
-  ctx.strokeStyle = "rgba(244, 246, 248, 0.045)"
+  ctx.strokeStyle = "rgba(244, 247, 245, 0.045)"
   ctx.lineWidth = 2
   for (let x = 0; x <= STORY_WIDTH; x += 90) {
     ctx.beginPath()

@@ -22,7 +22,7 @@ export function WaterCard({ water }: { water: WaterTodayData }) {
     <Card className="mt-3 md:mt-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg font-bold">
-          <DropletIcon className="size-4 text-sky-400" />
+          <DropletIcon className="size-4 text-water" />
           Água
           <InfoHint info={waterInfo(todayMl, goal, reason)} />
         </CardTitle>
@@ -53,7 +53,7 @@ export function WaterCard({ water }: { water: WaterTodayData }) {
                   title={d.ml === null ? "Sem registro" : `${formatLiters(d.ml)} L${d.reached ? " · meta batida" : ""}`}
                   className={cn(
                     "flex-1 rounded-t-sm",
-                    d.ml === null ? "h-0.5 bg-muted" : d.reached ? "bg-sky-400" : "bg-sky-400/45"
+                    d.ml === null ? "h-0.5 bg-muted" : d.reached ? "bg-water" : "bg-water/45"
                   )}
                   style={d.ml === null ? undefined : { height: `${Math.max(4, (d.ml / max) * 100)}%` }}
                 />

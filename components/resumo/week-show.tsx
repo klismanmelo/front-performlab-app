@@ -560,7 +560,7 @@ function Score({ report: r }: { report: WeekReport }) {
           score={score}
           size={300}
           stroke={22}
-          color={score >= 55 ? "var(--primary)" : "var(--chart-3)"}
+          color={score >= 55 ? "var(--primary)" : "var(--warning)"}
           label={`Nota da semana: ${score} de 100`}
           numberClassName="text-6xl tracking-tighter sm:text-8xl"
           className="max-h-[44vw] max-w-[44vw] sm:max-h-[62vw] sm:max-w-[62vw]"
@@ -576,7 +576,7 @@ function Score({ report: r }: { report: WeekReport }) {
                 <span className="font-heading text-lg font-bold">{p.score ?? "—"}</span>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/12">
-                <div className={cn("week-fill h-full rounded-full", (p.score ?? 0) >= 55 ? "bg-primary" : "bg-chart-3")} style={{ width: `${p.score ?? 0}%`, ...at(i) }} />
+                <div className={cn("week-fill h-full rounded-full", (p.score ?? 0) >= 55 ? "bg-primary" : "bg-warning")} style={{ width: `${p.score ?? 0}%`, ...at(i) }} />
               </div>
               <p className="mt-1.5 text-sm text-muted-foreground">{p.note}</p>
             </li>
