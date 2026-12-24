@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ChevronRightIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react"
 import { connection } from "next/server"
 
 import { PageHeader } from "@/components/app/page-header"
@@ -15,6 +15,7 @@ import {
   type HistoryKindFilter,
   type HistoryOriginFilter,
 } from "@/lib/services/history"
+import { sessionColor } from "@/lib/session-color"
 import { requirePageSession } from "@/lib/services/session"
 import { cn } from "@/lib/utils"
 
@@ -57,19 +58,30 @@ async function Historico({ searchParams }: Pick<PageProps<"/historico">, "search
     <>
       <PageHeader eyebrow="Tudo o que foi feito" title="Histórico" />
 
-      <div className="mb-4 flex flex-col gap-2 md:mb-5 md:flex-row md:flex-wrap md:items-center md:gap-4">
-        <FilterGroup
-          label="Período"
-          options={PERIODS.map((p) => ({ label: p === 365 ? "1 ano" : `${p} dias`, href: hrefWith(filters, { dias: p }), active: dias === p }))}
-        />
-        <FilterGroup
-          label="Origem"
-          options={ORIGINS.map((o) => ({ label: o.label, href: hrefWith(filters, { origem: o.value }), active: origem === o.value }))}
-        />
+      <div className="mb-4 flex flex-col gap-3 md:mb-5">
         <FilterGroup
           label="Tipo"
           options={KINDS.map((k) => ({ label: k.label, href: hrefWith(filters, { tipo: k.value }), active: tipo === k.value }))}
         />
+        <details className="group/filters" open={dias !== 30 || !!origem}>
+          <summary className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontalIcon className="size-4" />
+            Período e origem
+            <ChevronDownIcon className="size-4 transition-transform group-open/filters:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="mt-2 flex flex-col gap-3 md:flex-row md:gap-6">
+            <FilterGroup
+              label="Período"
+              showLabel
+              options={PERIODS.map((p) => ({ label: p === 365 ? "1 ano" : `${p} dias`, href: hrefWith(filters, { dias: p }), active: dias === p }))}
+            />
+            <FilterGroup
+              label="Origem"
+              showLabel
+              options={ORIGINS.map((o) => ({ label: o.label, href: hrefWith(filters, { origem: o.value }), active: origem === o.value }))}
+            />
+          </div>
+        </details>
       </div>
 
       <p className="mb-3 text-sm text-muted-foreground">
@@ -84,8 +96,13 @@ async function Historico({ searchParams }: Pick<PageProps<"/historico">, "search
 
       {history.days.length === 0 ? (
         <Card>
-          <CardContent>
+          <CardContent className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">Nenhum treino nesse período com esses filtros.</p>
+            {(origem || tipo || dias !== 30) && (
+              <Link href="/historico" className="text-sm font-medium text-primary underline underline-offset-4">
+                Limpar filtros
+              </Link>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -96,7 +113,7 @@ async function Historico({ searchParams }: Pick<PageProps<"/historico">, "search
                 <h2 className="text-sm font-semibold">{day.label}</h2>
                 <p className="text-xs text-muted-foreground">
                   {day.items.length} {day.items.length === 1 ? "treino" : "treinos"}
-                  {day.load > 0 && <> · carga {day.load} UA</>}
+                  {day.load > 0 && <> · carga {day.load}</>}
                 </p>
               </div>
               <ul className="divide-y">
@@ -121,20 +138,20 @@ function HistoryRow({ item }: { item: HistoryItem }) {
         className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none md:px-6"
       >
         <span
-          className={cn("h-10 w-1 shrink-0 rounded-full", item.kind === "FOOTBALL" ? "bg-football" : "bg-primary")}
+          className={cn("h-10 w-1 shrink-0 rounded-full", sessionColor(item.kind))}
           aria-hidden
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="truncate text-sm font-medium">{item.title}</p>
-            <OriginBadge origin={item.origin} />
+            {item.origin !== "APP" && <OriginBadge origin={item.origin} />}
           </div>
           <p className="truncate text-xs text-muted-foreground">
             {item.time} · {item.durationMin ?? "—"} min · RPE {item.rpeEstimated ? "~" : ""}
             {item.rpe ?? "—"}
-            {item.load ? ` · carga ${item.load} UA` : ""}
+            {item.load ? ` · carga ${item.load}` : ""}
           </p>
-          {item.highlight && item.origin !== "WATCH" && (
+          {item.highlight && item.highlight !== "—" && item.origin !== "WATCH" && (
             <p className="truncate text-xs text-muted-foreground">{item.highlight}</p>
           )}
           {watch && <p className="truncate text-xs text-muted-foreground">Apple Watch · {watch}</p>}
@@ -145,11 +162,11 @@ function HistoryRow({ item }: { item: HistoryItem }) {
   )
 }
 
-function FilterGroup({ label, options }: { label: string; options: { label: string; href: string; active: boolean }[] }) {
+function FilterGroup({ label, showLabel, options }: { label: string; showLabel?: boolean; options: { label: string; href: string; active: boolean }[] }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-16 shrink-0 text-xs text-muted-foreground md:w-auto">{label}</span>
-      <div className="flex flex-wrap gap-1">
+    <div role="group" aria-label={label} className="flex flex-col gap-1.5">
+      {showLabel && <span className="text-xs text-muted-foreground">{label}</span>}
+      <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <Link
             key={o.label}
@@ -157,7 +174,7 @@ function FilterGroup({ label, options }: { label: string; options: { label: stri
             scroll={false}
             aria-current={o.active ? "true" : undefined}
             className={cn(
-              "rounded-full border px-3 py-1 text-xs transition-colors",
+              "flex h-10 items-center rounded-full border px-4 text-sm transition-colors",
               o.active ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             )}
           >

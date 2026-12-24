@@ -97,7 +97,7 @@ export function ActiveRecoveryCard({ data, today }: { data: ActiveRecovery; toda
 
         <div className="flex flex-col gap-2">
           <div role="img" aria-label="Recuperação ativa por dia nesta semana" className="flex flex-col gap-1.5">
-            <div className="flex h-24 items-end gap-1.5">
+            <div className={cn("flex items-end gap-1.5", doneWeek > 0 && "h-24")}>
               {days.map((d) => (
                 <span
                   key={d.key}

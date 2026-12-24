@@ -51,7 +51,7 @@ export function onWaterSettled(listener: () => void) {
 }
 
 export function useWater() {
-  return useSyncExternalStore(subscribe, () => state, () => state)
+  return useSyncExternalStore(subscribe, () => state, () => empty)
 }
 
 /** Dados vindos do servidor. Ignorados enquanto houver toque a caminho. */

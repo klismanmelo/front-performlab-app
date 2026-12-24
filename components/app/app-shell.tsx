@@ -1,6 +1,3 @@
-import { RefreshCwIcon } from "lucide-react"
-
-import { syncStatus } from "@/lib/mock-data"
 import { WaterQuickButton } from "@/components/agua/water-quick-button"
 import { RecoveryQuickButton } from "@/components/recuperacao/recovery-quick-button"
 import { BottomNav, SideNav } from "./app-nav"
@@ -31,10 +28,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="mt-auto flex flex-col gap-3">
           <SignOutButton collapsible />
-          <div className="rounded-xl border bg-card/60 p-3 text-xs leading-relaxed text-muted-foreground sidebar-collapsed:hidden">
-            <RefreshCwIcon className="mb-1.5 size-3.5 text-primary" />
-            {syncStatus.label}
-          </div>
         </div>
       </aside>
 
@@ -44,12 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Brand />
           </div>
           <div className="flex items-center gap-1">
-            <span className="flex items-center gap-1.5 text-2xs text-muted-foreground max-[420px]:hidden">
-              <RefreshCwIcon className="size-3 text-primary" />
-              {syncStatus.short}
-            </span>
             <WaterQuickButton variant="header" />
-            <SignOutButton className="px-2 text-xs text-muted-foreground" />
           </div>
         </header>
 

@@ -4,9 +4,11 @@ import Link from "next/link"
 import { connection } from "next/server"
 import { ArrowRightIcon } from "lucide-react"
 
+import { SignOutButton } from "@/components/app/sign-out-button"
 import { AppleHealthCard } from "@/components/atleta/apple-health-card"
 import { IphoneSyncCard } from "@/components/atleta/iphone-sync-card"
 import { CheckInForm } from "@/components/atleta/check-in-form"
+import { ConnectionCard } from "@/components/atleta/connection-card"
 import { MeasurementsForm } from "@/components/atleta/measurements-form"
 import { ProfileDialog } from "@/components/atleta/profile-dialog"
 import { StravaCard } from "@/components/atleta/strava-card"
@@ -136,20 +138,6 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
       </Card>
 
       <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-2">
-        {curator && (
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-lg font-bold">Curadoria de exercícios</CardTitle>
-              <CardDescription>Revise e aprove os exercícios do catálogo antes de chegarem aos atletas.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button nativeButton={false} render={<Link href="/curadoria" />}>
-                Abrir curadoria
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
         <Card>
           <CardHeader>
             <CardTitle className="text-lg font-bold">Check-in diário</CardTitle>
@@ -167,46 +155,6 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
           </CardHeader>
           <CardContent>
             <MeasurementsForm last={lastMeasurement ?? null} />
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg font-bold">App do iPhone</CardTitle>
-            <CardDescription>
-              O app Prime Atleta do iPhone mostra o resumo do dia (prontidão, carga, água e treinos), registra água
-              até sem internet e envia o Apple Health sozinho: sono, VFC, FC de repouso, VO2máx, peso, água e os
-              treinos do Apple Watch. Sem exportar arquivo.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <IphoneSyncCard devices={syncDevices} />
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg font-bold">Apple Health</CardTitle>
-            <CardDescription>
-              Sem o app do iPhone: sono (AutoSleep ou Watch), VFC, FC de repouso, VO2máx e peso pelo arquivo exportado
-              no Health Auto Export. Alimenta a prontidão e o card de sono do Painel.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AppleHealthCard status={health} />
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg font-bold">Strava</CardTitle>
-            <CardDescription>
-              Opcional. Com o Strava conectado, cada treino é ligado à atividade pelo horário; o código da sessão e
-              as cargas vão para a descrição. Só o ID da atividade fica guardado aqui.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <StravaCard status={strava} sessions={sessionLinks} notice={typeof stravaNotice === "string" ? stravaNotice : undefined} />
           </CardContent>
         </Card>
 
@@ -260,6 +208,55 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
           </CardContent>
         </Card>
       </div>
+
+      <section className="mt-6 md:mt-8" aria-labelledby="conexoes">
+        <h2 id="conexoes" className="mb-2 eyebrow text-muted-foreground">
+          Conexões
+        </h2>
+        <div className="flex flex-col gap-3">
+          <ConnectionCard
+            title="App do iPhone"
+            description="Envia sozinho o sono, a VFC, a FC de repouso, o VO2máx, o peso, a água e os treinos do Apple Watch. Também registra água sem internet."
+            status={syncDevices.length ? "Conectado" : "Não conectado"}
+            active={syncDevices.length > 0}
+          >
+            <IphoneSyncCard devices={syncDevices} />
+          </ConnectionCard>
+          <ConnectionCard
+            title="Apple Health por arquivo"
+            description="Só para quem não usa o app do iPhone: envie o arquivo exportado no Health Auto Export."
+            status={health.days ? `${health.days} dias` : "Sem dados"}
+            active={health.days > 0}
+          >
+            <AppleHealthCard status={health} />
+          </ConnectionCard>
+          <ConnectionCard
+            title="Strava"
+            description="Opcional. Cada treino é ligado à atividade pelo horário, e o código da sessão e as cargas vão para a descrição. Só o ID da atividade fica guardado aqui, e os dados lidos ficam em cache por até 7 dias."
+            status={strava.connected ? "Conectado" : "Não conectado"}
+            active={strava.connected}
+            open={typeof stravaNotice === "string"}
+          >
+            <StravaCard status={strava} sessions={sessionLinks} notice={typeof stravaNotice === "string" ? stravaNotice : undefined} />
+          </ConnectionCard>
+        </div>
+      </section>
+
+      {curator && (
+        <Card className="mt-6 md:mt-8">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Curadoria de exercícios</CardTitle>
+              <CardDescription>Revise e aprove os exercícios do catálogo antes de chegarem aos atletas.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button nativeButton={false} render={<Link href="/curadoria" />}>
+                Abrir curadoria
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+      <SignOutButton className="mt-6 w-full justify-center border md:hidden" />
     </>
   )
 }

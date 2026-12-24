@@ -86,7 +86,7 @@ export function gameVerdictInfo(level: number | null): MetricInfo {
 
 export function acwrInfo(ratio: number | null, acute: number, chronic: number, calibrating: boolean): MetricInfo {
   return {
-    title: "Carga aguda : crônica",
+    title: "Carga × seu normal",
     what: "Compara a carga dos últimos 7 dias (aguda) com a média semanal das últimas 4 semanas (crônica). Mostra se o treino está subindo rápido demais para o que o corpo está acostumado.",
     now:
       ratio === null

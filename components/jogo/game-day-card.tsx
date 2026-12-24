@@ -323,7 +323,7 @@ export function GameDayButton() {
       <Button
         size="lg"
         variant="outline"
-        className="h-11 w-full px-5 text-base font-semibold md:w-auto"
+        className="h-11 flex-1 px-5 text-base font-semibold md:flex-none"
         onClick={() => setOpen(true)}
       >
         Tenho jogo
