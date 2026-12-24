@@ -164,7 +164,7 @@ export function WeekShow({ facts, report, rangeLabel }: Props) {
       </footer>
 
       {index > 0 && (
-        <div key={`wipe-${index}`} aria-hidden className="week-wipe pointer-events-none absolute -inset-x-1/4 inset-y-0 z-20 bg-primary" />
+        <div key={`wipe-${index}`} aria-hidden className="week-wipe pointer-events-none absolute -inset-x-[25vh] inset-y-0 z-20 bg-primary" />
       )}
 
       <ShareStickerDrawer
@@ -398,7 +398,7 @@ function Evolution({ facts: f }: { facts: WeekFacts }) {
                     className={cn("week-grow w-full max-w-9 rounded-t-[4px]", current ? "bg-primary" : "bg-foreground/25")}
                     style={{ height: `${Math.max(1.5, (w.total / max) * 72)}%`, ...at(i) }}
                   />
-                  <span aria-hidden className="text-[11px] text-muted-foreground sm:text-xs">
+                  <span aria-hidden className="text-2xs text-muted-foreground sm:text-xs">
                     {dayMonthLabel(w.start)}
                   </span>
                 </li>

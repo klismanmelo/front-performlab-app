@@ -99,7 +99,7 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
           {lastNight ? (
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-                <p className={cn("font-heading text-4xl font-bold tabular-nums", lastNight.poor && "text-warning")}>
+                <p className={cn("metric text-4xl", lastNight.poor && "text-warning")}>
                   {formatSleep(lastNight.sleepMinutes)}
                 </p>
                 <p className="pb-1 text-sm text-muted-foreground">
@@ -211,7 +211,7 @@ function Metric({
         {label}
         <InfoHint info={info} className="-mr-1.5 ml-auto" />
       </dt>
-      <dd className={cn("mt-1 font-heading text-2xl font-bold tabular-nums", warn && "text-warning")}>
+      <dd className={cn("mt-1 metric text-2xl", warn && "text-warning")}>
         {value}
         {unit && <span className="ml-1 text-sm font-semibold">{unit}</span>}
       </dd>

@@ -127,7 +127,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
           <dl className="grid grid-cols-4 gap-2 md:ml-auto md:w-auto">
             {profile.map((p) => (
               <div key={p.label} className="rounded-lg bg-muted/60 px-3 py-2 md:min-w-20">
-                <dt className="text-[11px] text-muted-foreground">{p.label}</dt>
+                <dt className="text-2xs text-muted-foreground">{p.label}</dt>
                 <dd className="truncate font-heading font-bold">{p.value}</dd>
               </div>
             ))}
@@ -226,7 +226,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
                   <span className="font-heading font-semibold">{z.zone}</span>
                   <div className="flex flex-col gap-1">
                     <span className="h-2 rounded-full" style={{ background: z.color }} />
-                    <span className="text-[11px] text-muted-foreground">{z.label}</span>
+                    <span className="text-2xs text-muted-foreground">{z.label}</span>
                   </div>
                   <span className="text-right text-muted-foreground tabular-nums">{z.range}</span>
                 </li>

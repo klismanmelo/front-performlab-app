@@ -236,13 +236,13 @@ export function IntervalLogger({ data }: { data: IntervalForLogger }) {
               {!run ? (
                 <>
                   <p className="text-sm font-medium uppercase tracking-wide opacity-80">Pronto?</p>
-                  <p className="font-heading text-6xl font-bold tabular-nums">{mmss(total)}</p>
+                  <p className="metric text-6xl">{mmss(total)}</p>
                   <p className="text-sm opacity-80">{p.prepSec} s para chegar no cone antes do primeiro tiro</p>
                 </>
               ) : finished ? (
                 <>
                   <p className="text-sm font-medium uppercase tracking-wide opacity-80">Fim</p>
-                  <p className="font-heading text-5xl font-bold tabular-nums">
+                  <p className="metric text-5xl">
                     {rounds}/{p.rounds}
                   </p>
                   <p className="text-sm opacity-80">rounds completos · {work.length} tiros</p>
@@ -253,7 +253,7 @@ export function IntervalLogger({ data }: { data: IntervalForLogger }) {
                     {phaseLabel(ph)}
                     {ph.round ? ` · round ${ph.round}/${p.rounds}` : ""}
                   </p>
-                  <p className="font-heading text-8xl font-bold tabular-nums">{mmss(state.remaining)}</p>
+                  <p className="metric text-8xl">{mmss(state.remaining)}</p>
                   <p className="text-sm opacity-80">
                     {next ? `Depois: ${next.kind === "work" ? `corre ${next.duration} s` : `descansa ${mmss(next.duration)}`}` : "Último tiro!"}
                     {run.pausedAt ? " · pausado" : ""}

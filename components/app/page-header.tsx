@@ -20,11 +20,11 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {eyebrow && (
-          <p className="mb-1 text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase md:text-xs">
+          <p className="mb-1 eyebrow text-muted-foreground">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-3xl font-bold md:text-4xl">{title}</h1>
+        <h1 className="text-3xl font-bold text-balance md:text-4xl">{title}</h1>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

@@ -23,8 +23,7 @@ struct WaterCard: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Liters.text(water.totalMl))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+                    .font(.metric(34))
                     .foregroundStyle(water.reached ? Color.success : Color.ink)
                 Text("de \(Liters.text(water.goalMl)) L")
                     .font(.subheadline)
@@ -55,7 +54,7 @@ struct WaterCard: View {
                             .font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(Color.brand, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(Color.brand, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                             .foregroundStyle(Color.onBrand)
                     }
                     .buttonStyle(.plain)
@@ -133,7 +132,7 @@ private struct WaterSheet: View {
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                                     .foregroundStyle(Color.ink)
                             }
                             .buttonStyle(.plain)

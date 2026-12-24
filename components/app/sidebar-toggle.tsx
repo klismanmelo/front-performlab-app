@@ -81,7 +81,7 @@ export function SidebarToggle({ className }: { className?: string }) {
         <Icon className="size-[18px]" />
       </TooltipTrigger>
       <TooltipContent side="right">
-        {label} <kbd className="ml-1 rounded bg-background/20 px-1 font-sans text-[10px]">⌘B</kbd>
+        {label} <kbd className="ml-1 rounded bg-background/20 px-1 font-sans text-2xs">⌘B</kbd>
       </TooltipContent>
     </Tooltip>
   )

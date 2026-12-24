@@ -123,7 +123,7 @@ function WeatherSummary({ weather }: { weather: SessionWeather }) {
   return (
     <div className={cn("flex flex-col gap-2 rounded-lg border px-3 py-3", tone.soft)}>
       <div className="flex items-end gap-3">
-        <p className="font-heading text-4xl leading-none font-bold tabular-nums">
+        <p className="metric text-4xl leading-none">
           {Math.round(weather.tempC)}
           <span className="text-2xl text-muted-foreground">°C</span>
         </p>
@@ -139,7 +139,7 @@ function WeatherSummary({ weather }: { weather: SessionWeather }) {
         {heat.advice}
         {heat.extraMl ? <span className="text-muted-foreground"> Meta de água de hoje +{heat.extraMl} mL.</span> : null}
       </p>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         Dados:{" "}
         <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
           Open-Meteo

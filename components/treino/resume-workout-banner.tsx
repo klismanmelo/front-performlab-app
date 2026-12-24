@@ -73,7 +73,7 @@ export function ResumeWorkoutBanner({
               {paused ? <PauseIcon className="size-5" /> : <DumbbellIcon className="size-5" />}
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium tracking-[0.12em] text-primary uppercase">
+              <p className="eyebrow text-primary">
                 {paused ? "Treino pausado" : "Treino em andamento"}
               </p>
               <p className="truncate font-heading text-base font-bold">{draft.label}</p>

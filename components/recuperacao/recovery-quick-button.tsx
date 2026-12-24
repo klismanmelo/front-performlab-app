@@ -107,7 +107,7 @@ export function RecoveryQuickButton() {
           {data && (
             <div className="flex flex-col gap-2.5">
               <div className="flex items-end justify-between gap-3">
-                <p className={cn("font-heading text-4xl font-bold tabular-nums", data.reached && "text-success")}>
+                <p className={cn("metric text-4xl", data.reached && "text-success")}>
                   {data.doneMin}
                   <span className="ml-1 text-lg font-semibold text-muted-foreground">/ {data.goalMin} min</span>
                 </p>

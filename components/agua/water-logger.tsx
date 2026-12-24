@@ -28,7 +28,7 @@ export function WaterProgress({ water, className }: { water: WaterState; classNa
   return (
     <div className={cn("flex flex-col gap-2.5", className)}>
       <div className="flex items-end justify-between gap-3">
-        <p className={cn("font-heading text-4xl font-bold tabular-nums", v.reached && "text-success")}>
+        <p className={cn("metric text-4xl", v.reached && "text-success")}>
           {formatLiters(v.totalMl)}
           <span className="ml-1 text-lg font-semibold text-muted-foreground">/ {formatLiters(water.goal)} L</span>
         </p>
@@ -130,8 +130,8 @@ export function WaterLogger({ className }: { className?: string }) {
             aria-label={`Registrar ${ml} mL`}
             className="flex h-16 flex-col items-center justify-center rounded-xl border border-water/30 bg-water/10 text-foreground transition-[transform,background-color] select-none hover:bg-water/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 active:bg-water/30 disabled:opacity-50 motion-reduce:transition-none"
           >
-            <span className="font-heading text-lg leading-none font-bold tabular-nums">+{ml}</span>
-            <span className="mt-1 text-[11px] text-muted-foreground">mL</span>
+            <span className="metric text-lg leading-none">+{ml}</span>
+            <span className="mt-1 text-2xs text-muted-foreground">mL</span>
           </button>
         ))}
         <button
@@ -145,7 +145,7 @@ export function WaterLogger({ className }: { className?: string }) {
           )}
         >
           <span className="text-sm leading-none font-semibold">Outro</span>
-          <span className="mt-1 text-[11px]">valor</span>
+          <span className="mt-1 text-2xs">valor</span>
         </button>
       </div>
 
@@ -171,7 +171,7 @@ export function WaterLogger({ className }: { className?: string }) {
               value={Number.isNaN(draft) ? "" : draft}
               onChange={(e) => setDraft(e.target.valueAsNumber)}
               onKeyDown={(e) => e.key === "Enter" && draft >= WATER_MIN_ML && logCustom()}
-              className="w-20 bg-transparent text-center font-heading text-2xl font-bold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+              className="w-20 bg-transparent text-center metric text-2xl outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
             />
             <span className="text-sm text-muted-foreground">mL</span>
           </label>

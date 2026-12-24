@@ -106,7 +106,7 @@ export function WeekPlanner() {
               KIND_STYLE[s.kind]
             )}
           >
-            <div className="w-10 shrink-0 text-xs font-semibold tracking-widest text-muted-foreground uppercase sm:w-auto">
+            <div className="w-10 shrink-0 eyebrow text-muted-foreground sm:w-auto">
               {DAYS[i]}
             </div>
             <div className="min-w-0">

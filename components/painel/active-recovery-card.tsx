@@ -31,7 +31,7 @@ export function ActiveRecoveryCard({ data, today }: { data: ActiveRecovery; toda
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-end justify-between gap-3">
-              <p className={cn("font-heading text-4xl font-bold tabular-nums", reached && "text-success")}>
+              <p className={cn("metric text-4xl", reached && "text-success")}>
                 {Math.round(doneWeek)}
                 <span className="ml-1 text-lg font-semibold text-muted-foreground">/ {goal} min</span>
               </p>
@@ -107,7 +107,7 @@ export function ActiveRecoveryCard({ data, today }: { data: ActiveRecovery; toda
                 />
               ))}
             </div>
-            <div className="flex gap-1.5 text-center text-[11px] text-muted-foreground">
+            <div className="flex gap-1.5 text-center text-2xs text-muted-foreground">
               {days.map((d) => (
                 <span key={d.key} className={cn("flex-1", d.key === today && "font-semibold text-foreground")}>
                   {d.day}

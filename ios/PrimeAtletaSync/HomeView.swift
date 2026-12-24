@@ -46,7 +46,7 @@ struct HomeView: View {
             if let summary = store.summary {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(greeting(summary))
-                        .font(.title2.bold())
+                        .font(.display(.title2))
                         .foregroundStyle(Color.ink)
                     Text(summary.date == AthleteDay.key() ? summary.dateLabel : "Dados de \(summary.dateLabel.lowercased())")
                         .font(.subheadline)
@@ -123,7 +123,7 @@ private struct StatusBanner: View {
             }
         }
         .padding(12)
-        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
     }
 }
 
@@ -183,7 +183,7 @@ private struct ReadinessCard: View {
                 ScoreRing(score: readiness.score, color: color)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(readiness.headline)
-                        .font(.title3.bold())
+                        .font(.display(.title3))
                         .foregroundStyle(readiness.level == nil ? Color.ink : color)
                     if let tip = readiness.tip {
                         Text(tip)
@@ -239,8 +239,7 @@ private struct ScoreRing: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text(score.map { String(Int($0.rounded())) } ?? "—")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+                    .font(.metric(28))
                     .foregroundStyle(Color.ink)
                 Text("de 100")
                     .font(.caption2)
@@ -287,7 +286,7 @@ private struct GameCard: View {
                 .foregroundStyle(Color.ink)
             if let verdict = game.verdict {
                 Text(verdict.label)
-                    .font(.title3.bold())
+                    .font(.display(.title3))
                     .foregroundStyle(Color.tone(verdict.tone))
                 Text(verdict.message)
                     .font(.subheadline)
@@ -321,8 +320,7 @@ private struct LoadCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(load.label)
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
-                        .monospacedDigit()
+                        .font(.metric(34))
                         .foregroundStyle(load.tone == "muted" ? Color.ink : Color.tone(load.tone))
                     Text("Aguda : crônica (ACWR)")
                         .font(.caption)
@@ -331,7 +329,7 @@ private struct LoadCard: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("\(load.weekDone) de \(max(load.weekPlanned, load.weekDone))")
-                        .font(.title3.bold())
+                        .font(.display(.title3))
                         .monospacedDigit()
                         .foregroundStyle(Color.ink)
                     Text("dias de treino")
@@ -446,8 +444,7 @@ private struct SleepCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 Text(hours(sleep.minutes))
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+                    .font(.metric(40))
                     .foregroundStyle(sleep.poor ? Color.warn : Color.ink)
                 Text(nightLine(sleep))
                     .font(.subheadline)
@@ -526,7 +523,7 @@ private struct SleepCard: View {
                 .lineLimit(1)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value ?? "—")
-                    .font(.title2.bold())
+                    .font(.display(.title2))
                     .monospacedDigit()
                 if value != nil {
                     Text(unit).font(.caption.weight(.semibold))
@@ -540,7 +537,7 @@ private struct SleepCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(10)
-        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
     }
 }
 
@@ -591,7 +588,7 @@ private struct RecentCard: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(item.kind == "FOOTBALL" ? Color.football : Color.brand)
                         .frame(width: 34, height: 34)
-                        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.title)
                             .font(.subheadline.weight(.semibold))

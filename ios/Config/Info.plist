@@ -14,6 +14,13 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Fonte dos títulos e números (Font.display em Theme.swift). -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>SpaceGrotesk-Medium.ttf</string>
+		<string>SpaceGrotesk-SemiBold.ttf</string>
+		<string>SpaceGrotesk-Bold.ttf</string>
+	</array>
 	<!-- Atualização em segundo plano (BackgroundRefresh em PrimeAtletaSyncApp.swift). -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>

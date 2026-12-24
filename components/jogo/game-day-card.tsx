@@ -48,7 +48,7 @@ function LevelMeter({ verdict }: { verdict: GameVerdict }) {
           />
         ))}
       </div>
-      <div className="flex justify-between text-[10px] text-muted-foreground">
+      <div className="flex justify-between text-2xs text-muted-foreground">
         <span>Não jogar</span>
         <span>Craque</span>
       </div>
@@ -98,7 +98,7 @@ function GameWater({ game }: { game: GameDay }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+        <p className="flex items-center gap-1.5 eyebrow text-muted-foreground">
           <DropletIcon className="size-3.5 text-water" />
           Água do jogo
         </p>
@@ -132,7 +132,7 @@ function GameWater({ game }: { game: GameDay }) {
                     {s.label} · <span className={done ? "text-success" : "text-water"}>{s.amount}</span>
                   </span>
                   {current && (
-                    <span className="rounded-full bg-water/20 px-1.5 py-px text-[10px] font-semibold tracking-wide text-water uppercase">
+                    <span className="rounded-full bg-water/20 px-1.5 py-px text-2xs font-semibold text-water">
                       {p.open ? "Agora" : "Próxima"}
                     </span>
                   )}

@@ -44,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Brand />
           </div>
           <div className="flex items-center gap-1">
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground max-[420px]:hidden">
+            <span className="flex items-center gap-1.5 text-2xs text-muted-foreground max-[420px]:hidden">
               <RefreshCwIcon className="size-3 text-primary" />
               {syncStatus.short}
             </span>

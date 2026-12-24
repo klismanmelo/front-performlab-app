@@ -369,7 +369,7 @@ export function ExerciseEditor({
         <CardContent className="flex flex-col gap-4">
           {tagGroups.map(({ group, tags }) => (
             <fieldset key={group} className="flex flex-col gap-2">
-              <legend className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{tagGroupLabels[group]}</legend>
+              <legend className="mb-1 eyebrow text-muted-foreground">{tagGroupLabels[group]}</legend>
               <div className="flex flex-wrap gap-2">
                 {tags.map((t) => {
                   const weight = tagWeight.get(t.id)

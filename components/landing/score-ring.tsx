@@ -48,7 +48,7 @@ export function ScoreRing({
       </svg>
       {!hideNumber && <span
         className={cn(
-          "absolute inset-0 grid place-items-center font-heading text-3xl font-bold tabular-nums",
+          "absolute inset-0 grid place-items-center metric text-3xl",
           numberClassName
         )}
       >

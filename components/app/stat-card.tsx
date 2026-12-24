@@ -19,7 +19,7 @@ export function StatCard({
     <Card size="sm" className={cn("gap-1", className)}>
       <CardContent className="flex flex-col gap-1">
         <CardLabel info={info}>{label}</CardLabel>
-        <p className="font-heading text-2xl font-bold tabular-nums md:text-3xl">
+        <p className="metric text-2xl md:text-3xl">
           {value}
           {unit && <span className="ml-1 text-lg font-semibold md:text-2xl">{unit}</span>}
         </p>

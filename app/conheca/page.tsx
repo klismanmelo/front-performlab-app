@@ -6,7 +6,7 @@ import {
   ArrowRightIcon,
   BikeIcon,
   ChevronDownIcon,
-  DropletsIcon,
+  DropletIcon,
   DumbbellIcon,
   FlaskConicalIcon,
   FlowerIcon,
@@ -49,7 +49,7 @@ const MARQUEE = [
   { icon: FlowerIcon, label: "Yoga" },
   { icon: HeartPulseIcon, label: "VFC" },
   { icon: MoonIcon, label: "Sono" },
-  { icon: DropletsIcon, label: "Água" },
+  { icon: DropletIcon, label: "Água" },
   { icon: GaugeIcon, label: "Prontidão" },
 ]
 
@@ -211,7 +211,7 @@ function HeroCollage() {
         className="landing-float absolute right-4 -bottom-8 hidden items-center gap-2 rounded-2xl border border-white/10 bg-card/90 px-3 py-2 shadow-2xl shadow-black/50 backdrop-blur-xl sm:flex"
         style={{ animationDelay: "-4s" }}
       >
-        <DropletsIcon className="size-4 text-water" />
+        <DropletIcon className="size-4 text-water" />
         <span className="text-sm"><strong className="tabular-nums">2,8</strong> / 3,3 L</span>
       </div>
     </Reveal>
@@ -237,7 +237,7 @@ function PhotoTile({ src, alt, className, priority }: { src: string; alt: string
 function Mini({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted/70 py-1">
-      <div className="font-heading text-sm font-bold tabular-nums">{value}</div>
+      <div className="metric text-sm">{value}</div>
       <div className="text-[10px] text-muted-foreground">{label}</div>
     </div>
   )
@@ -271,7 +271,7 @@ function Marquee() {
 function SectionHead({ kicker, title, text, center }: { kicker: string; title: React.ReactNode; text?: string; center?: boolean }) {
   return (
     <Reveal className={cn("max-w-3xl", center && "mx-auto text-center")}>
-      <div className="text-xs font-semibold tracking-[0.22em] text-primary uppercase">{kicker}</div>
+      <div className="eyebrow text-primary">{kicker}</div>
       <h2 className="mt-3 text-4xl leading-tight font-bold sm:text-5xl">{title}</h2>
       {text && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{text}</p>}
     </Reveal>
@@ -425,7 +425,7 @@ function Product() {
 
       <div className="mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: DropletsIcon, title: "Água pelo clima", text: "A meta de água sobe com o calor da sua cidade, o treino e o jogo do dia." },
+          { icon: DropletIcon, title: "Água pelo clima", text: "A meta de água sobe com o calor da sua cidade, o treino e o jogo do dia." },
           { icon: MoonIcon, title: "Sono e dívida", text: "Horas, fases e o saldo de sono da semana, direto do relógio." },
           { icon: GaugeIcon, title: "Carga aguda:crônica", text: "Avisa quando a carga sobe rápido demais e o risco de lesão aumenta." },
           { icon: FlowerIcon, title: "Recuperação ativa", text: "Meta semanal de yoga e mobilidade que cresce com os jogos." },

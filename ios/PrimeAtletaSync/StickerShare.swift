@@ -106,7 +106,7 @@ private struct StickerShareSheet: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(Color.brand, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(Color.brand, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                             .foregroundStyle(Color.onBrand)
                     }
                     .buttonStyle(.plain)
@@ -119,7 +119,7 @@ private struct StickerShareSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                             .foregroundStyle(Color.ink)
                     }
                     .buttonStyle(.plain)
@@ -238,7 +238,7 @@ struct StickerCanvas: View {
     // MARK: Peças
 
     private func display(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
+        .custom(weight == .medium ? "SpaceGrotesk-Medium" : "SpaceGrotesk-Bold", fixedSize: size)
     }
 
     private func sans(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
