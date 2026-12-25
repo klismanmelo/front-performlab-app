@@ -1,6 +1,7 @@
-import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react"
+import { CheckIcon, XIcon } from "lucide-react"
 
 import { WaterGoalIcon } from "@/components/agua/water-goal-icon"
+import { Disclosure } from "@/components/app/disclosure"
 import { InfoHint } from "@/components/app/info-hint"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Dashboard } from "@/lib/services/dashboard"
@@ -26,7 +27,7 @@ export function WeekCard({
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-1 text-lg font-bold">
+        <CardTitle className="flex items-center gap-1">
           Sua semana
           <InfoHint info={sessions.info} />
         </CardTitle>
@@ -80,11 +81,7 @@ export function WeekCard({
           </div>
         )}
 
-        <details className="group/week">
-          <summary className="-my-2 flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-            Ver os 7 dias
-            <ChevronDownIcon className="size-4 transition-transform group-open/week:rotate-180 motion-reduce:transition-none" />
-          </summary>
+        <Disclosure label="Ver os 7 dias" className="-mb-2" summaryClassName="-mt-2 justify-between">
           <ul className="mt-3 flex flex-col divide-y">
             {days.map((d) => (
               <li key={d.key} className="flex items-center gap-3 py-2.5 text-sm">
@@ -109,7 +106,7 @@ export function WeekCard({
               Meta de água batida em {waterDays} {waterDays === 1 ? "dia" : "dias"}
             </p>
           )}
-        </details>
+        </Disclosure>
       </CardContent>
     </Card>
   )

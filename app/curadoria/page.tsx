@@ -5,9 +5,11 @@ import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { ChevronRightIcon, SearchIcon } from "lucide-react"
 
+import { FilterChip } from "@/components/app/filter-chip"
 import { PageHeader } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,7 +17,6 @@ import type { ExerciseStatus } from "@/generated/prisma/client"
 import { categoryLabels, levelLabels, statusLabels } from "@/lib/exercises/labels"
 import { curationStatuses, getCuratorOrNull, listForCuration } from "@/lib/services/curation"
 import { requirePageSession } from "@/lib/services/session"
-import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Curadoria de exercícios" }
 
@@ -64,18 +65,15 @@ async function Curadoria({ searchParams }: Pick<PageProps<"/curadoria">, "search
 
       <nav className="mb-3 flex flex-wrap gap-2" aria-label="Status">
         {curationStatuses.map((s) => (
-          <Link
+          <FilterChip
             key={s}
             href={href({ status: s })}
-            aria-current={s === status ? "page" : undefined}
-            className={cn(
-              "inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-sm transition-colors",
-              s === status ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"
-            )}
+            active={s === status}
+            className="gap-1.5"
           >
             {statusLabels[s]}
             <span className="tabular-nums opacity-70">{data.counts[s] ?? 0}</span>
-          </Link>
+          </FilterChip>
         ))}
       </nav>
 
@@ -130,14 +128,14 @@ async function Curadoria({ searchParams }: Pick<PageProps<"/curadoria">, "search
           </span>
           <div className="flex gap-2">
             {data.page > 1 && (
-              <Button variant="outline" size="sm" nativeButton={false} render={<Link href={href({ pagina: data.page - 1 })} />}>
+              <ButtonLink href={href({ pagina: data.page - 1 })} variant="outline" size="sm">
                 Anterior
-              </Button>
+              </ButtonLink>
             )}
             {data.page < data.pages && (
-              <Button variant="outline" size="sm" nativeButton={false} render={<Link href={href({ pagina: data.page + 1 })} />}>
+              <ButtonLink href={href({ pagina: data.page + 1 })} variant="outline" size="sm">
                 Próxima
-              </Button>
+              </ButtonLink>
             )}
           </div>
         </div>

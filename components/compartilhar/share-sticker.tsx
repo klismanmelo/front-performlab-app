@@ -21,6 +21,7 @@ import {
   type Sticker,
   type StoryPosition,
 } from "@/lib/share/stickers"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
 
 /** "story": imagem 1080×1920 pronta com o fundo da marca, sem foto (só no resumo da semana). */
@@ -141,7 +142,7 @@ function StickerLoader({ sticker, title, description }: { sticker: Loader; title
   return (
     <>
       <DrawerHeader className="text-left md:text-left">
-        <DrawerTitle className="text-lg font-bold">{title ?? (data ? TITLES[data.kind] : "Adesivo")}</DrawerTitle>
+        <DrawerTitle>{title ?? (data ? TITLES[data.kind] : "Adesivo")}</DrawerTitle>
         <DrawerDescription className="text-left">{description}</DrawerDescription>
       </DrawerHeader>
       {data && <StickerEditor sticker={data} />}
@@ -257,29 +258,21 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
 
   return (
     <div className="flex flex-col gap-4 overflow-y-auto p-4 pt-0">
-      <div className={cn("grid gap-1 rounded-lg bg-muted p-1", hasStory ? "grid-cols-3" : "grid-cols-2")} role="tablist" aria-label="Formato">
-        {(
-          [
-            ...(hasStory ? [["story", "Story pronto"] as const] : []),
-            ["sticker", "Só o adesivo"] as const,
-            ["photo", "Com foto"] as const,
-          ]
-        ).map(([key, text]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={mode === key}
-            onClick={() => (key === "photo" && !photo ? fileInput.current?.click() : setMode(key))}
-            className={cn(
-              "h-9 rounded-md text-sm font-medium text-muted-foreground transition-colors",
-              mode === key && "bg-background text-foreground shadow-sm"
-            )}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
+      <ToggleGroup
+        variant="segmented"
+        spacing={1}
+        aria-label="Formato"
+        value={[mode]}
+        onValueChange={([key]) => {
+          if (!key) return
+          if (key === "photo" && !photo) fileInput.current?.click()
+          else setMode(key as typeof mode)
+        }}
+      >
+        {hasStory && <ToggleGroupItem value="story">Story pronto</ToggleGroupItem>}
+        <ToggleGroupItem value="sticker">Só o adesivo</ToggleGroupItem>
+        <ToggleGroupItem value="photo">Com foto</ToggleGroupItem>
+      </ToggleGroup>
 
       <input
         ref={fileInput}
@@ -348,14 +341,14 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
 
       <div className="flex flex-col gap-2">
         {canShare && (
-          <Button type="button" size="lg" className="h-11 text-base font-semibold" disabled={!output} onClick={share}>
+          <Button type="button" disabled={!output} onClick={share}>
             <Share2Icon />
             {stickerOnly ? "Compartilhar adesivo" : "Compartilhar no Stories"}
           </Button>
         )}
         <div className="grid grid-cols-2 gap-2">
           {stickerOnly && canCopy && (
-            <Button type="button" variant="outline" className="h-10" disabled={!output} onClick={copy}>
+            <Button type="button" variant="outline" disabled={!output} onClick={copy}>
               <CopyIcon />
               Copiar adesivo
             </Button>

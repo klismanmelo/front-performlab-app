@@ -4,11 +4,11 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { PlusIcon, Trash2Icon } from "lucide-react"
 
+import { FormField } from "@/components/app/form-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
@@ -91,8 +91,7 @@ function EnumSelect<K extends string>({
   optional?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <FormField id={id} label={label}>
       <NativeSelect
         id={id}
         className="w-full"
@@ -106,7 +105,7 @@ function EnumSelect<K extends string>({
           </NativeSelectOption>
         ))}
       </NativeSelect>
-    </div>
+    </FormField>
   )
 }
 
@@ -126,11 +125,9 @@ function LinesField({
   rows?: number
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <FormField id={id} label={label} hint={hint}>
       <Textarea id={id} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    </FormField>
   )
 }
 
@@ -227,15 +224,14 @@ export function ExerciseEditor({
     >
       <Card>
         <CardHeader>
-          <CardTitle className="font-bold">Descrição</CardTitle>
+          <CardTitle>Descrição</CardTitle>
           <CardDescription>Listas: um item por linha.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Nome</Label>
+            <FormField id="name" label="Nome">
               <Input id="name" required minLength={2} maxLength={80} value={form.name} onChange={(e) => set("name", e.target.value)} />
-            </div>
+            </FormField>
             <LinesField id="aliases" label="Outros nomes" value={form.aliases} onChange={(v) => set("aliases", v)} rows={2} />
           </div>
           <LinesField id="purpose" label="Para que serve" value={form.purpose} onChange={(v) => set("purpose", v)} rows={3} />
@@ -250,7 +246,7 @@ export function ExerciseEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-bold">Classificação</CardTitle>
+          <CardTitle>Classificação</CardTitle>
           <CardDescription>Usada pelos filtros e pelo gerador de treinos.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -277,7 +273,7 @@ export function ExerciseEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-bold">Músculos</CardTitle>
+          <CardTitle>Músculos</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {form.muscles.map((m, i) => (
@@ -322,7 +318,7 @@ export function ExerciseEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-bold">Equipamentos</CardTitle>
+          <CardTitle>Equipamentos</CardTitle>
           <CardDescription>Marque os usados; desmarque “obrigatório” quando houver alternativa.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -363,7 +359,7 @@ export function ExerciseEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-bold">Tags</CardTitle>
+          <CardTitle>Tags</CardTitle>
           <CardDescription>O peso (1 a 3) diz o quanto o exercício serve para aquilo.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -409,7 +405,7 @@ export function ExerciseEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-bold">Cuidados</CardTitle>
+          <CardTitle>Cuidados</CardTitle>
           <CardDescription>Quando evitar, adaptar ou observar, por região do corpo.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -461,7 +457,7 @@ export function ExerciseEditor({
         </CardContent>
       </Card>
 
-      <div className="sticky bottom-20 z-10 flex flex-wrap gap-2 rounded-xl border bg-background/95 p-3 shadow-sm backdrop-blur md:bottom-4">
+      <div className="sticky bottom-20 z-(--z-sticky) flex flex-wrap gap-2 rounded-xl border bg-popover/95 p-3 shadow-md backdrop-blur md:bottom-4">
         {exercise.status !== "APPROVED" && (
           <Button type="button" disabled={busy} onClick={() => void run("APPROVED")}>
             Salvar e aprovar

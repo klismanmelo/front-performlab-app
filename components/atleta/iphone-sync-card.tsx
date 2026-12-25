@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { CheckIcon, CopyIcon, SmartphoneIcon, Trash2Icon } from "lucide-react"
 
+import { Notice } from "@/components/app/notice"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
@@ -113,7 +114,7 @@ export function IphoneSyncCard({ devices }: { devices: SyncDeviceRow[] }) {
             <span className="text-foreground">Abrindo esta tela no iPhone:</span> toque no botão abaixo e o app se
             conecta sozinho.
           </p>
-          <Button className="h-11" nativeButton={false} render={<a href={appLink} />}>
+          <Button nativeButton={false} render={<a href={appLink} />}>
             <SmartphoneIcon />
             Abrir no app Prime Atleta
           </Button>
@@ -123,10 +124,10 @@ export function IphoneSyncCard({ devices }: { devices: SyncDeviceRow[] }) {
           </p>
           <CopyRow label="Endereço" value={server} copied={copied === "server"} onCopy={() => copy("server", server)} />
           {isLocalhost(server) && (
-            <p className="rounded-lg bg-warning/15 p-2 text-xs text-warning">
+            <Notice tone="warning" size="sm">
               Este endereço só funciona neste computador. No app, use o IP do computador na rede Wi-Fi (ex.:
               http://192.168.0.10:3000) ou o endereço do site publicado.
-            </p>
+            </Notice>
           )}
           <CopyRow
             label="Código"
@@ -142,7 +143,7 @@ export function IphoneSyncCard({ devices }: { devices: SyncDeviceRow[] }) {
           </Button>
         </div>
       ) : (
-        <Button variant={devices.length ? "outline" : "default"} className="h-11 sm:w-fit" disabled={creating} onClick={connect}>
+        <Button variant={devices.length ? "outline" : "default"} className="sm:w-fit" disabled={creating} onClick={connect}>
           <SmartphoneIcon />
           {creating ? "Conectando…" : devices.length ? "Conectar outro iPhone" : "Conectar iPhone"}
         </Button>

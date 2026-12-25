@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation"
 import { ExternalLinkIcon, Link2Icon, RefreshCwIcon, Unlink2Icon } from "lucide-react"
 
 import { disconnectStrava } from "@/app/strava-actions"
+import { Notice } from "@/components/app/notice"
 import { StravaLogo } from "@/components/app/strava-logo"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
 import type { SessionLinkRow, StravaCandidate, StravaStatus } from "@/lib/services/strava"
@@ -47,20 +48,13 @@ const notices: Record<string, { text: string; error: boolean }> = {
   nao_configurado: { text: "O app do Strava não está configurado no servidor.", error: true },
 }
 
-function Notice({ code }: { code: string }) {
+function StravaNotice({ code }: { code: string }) {
   const notice = notices[code]
   if (!notice) return null
   return (
-    <p
-      role={notice.error ? "alert" : "status"}
-      className={
-        notice.error
-          ? "rounded-lg bg-destructive/15 p-3 text-sm text-destructive"
-          : "rounded-lg bg-primary/15 p-3 text-sm text-primary"
-      }
-    >
+    <Notice tone={notice.error ? "destructive" : "success"} role={notice.error ? "alert" : "status"}>
       {notice.text}
-    </p>
+    </Notice>
   )
 }
 
@@ -80,7 +74,7 @@ export function StravaCard({
   if (!status.connected) {
     return (
       <div className="flex flex-col gap-3">
-        {notice && notice !== "conectado" && <Notice code={notice} />}
+        {notice && notice !== "conectado" && <StravaNotice code={notice} />}
         <p className="text-sm text-muted-foreground">
           {status.configured
             ? "O Strava é opcional. Conecte para ligar cada treino à atividade do Watch e ver os números do Strava no Painel e na Evolução."
@@ -90,7 +84,7 @@ export function StravaCard({
           // Link comum (não fetch): a rota redireciona para a tela de autorização do Strava.
           <a
             href="/api/integrations/strava/connect"
-            className="flex h-10 w-fit items-center gap-2 rounded-lg bg-[#FC5200] px-4 text-sm font-semibold text-white hover:bg-[#e04a00]"
+            className={buttonVariants({ className: "w-fit bg-strava font-semibold text-white hover:bg-strava/90" })}
           >
             <StravaLogo />
             Conectar com o Strava
@@ -126,10 +120,10 @@ export function StravaCard({
 
   return (
     <div className="flex flex-col gap-4">
-      {notice === "conectado" && <Notice code={notice} />}
+      {notice === "conectado" && <StravaNotice code={notice} />}
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge variant="secondary" className="gap-1">
-          <StravaLogo className="size-3 text-[#FC5200]" />
+        <Badge variant="strava">
+          <StravaLogo />
           Conectado · atleta {status.athleteId}
         </Badge>
         {!status.canWrite && (
@@ -223,7 +217,7 @@ function SessionRow({ session }: { session: SessionLinkRow }) {
               href={`https://www.strava.com/activities/${session.stravaActivityId}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#FC5200] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-strava hover:underline"
             >
               Ver no Strava
               <ExternalLinkIcon className="size-3" />

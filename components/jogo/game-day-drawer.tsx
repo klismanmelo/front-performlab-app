@@ -3,14 +3,14 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
+import { ChoiceButton } from "@/components/app/choice-button"
+import { FormField } from "@/components/app/form-field"
 import { Button } from "@/components/ui/button"
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
 import { GAME_HEALTH_OPTIONS, type GameHealth, type GameType } from "@/lib/game-day"
-import { cn } from "@/lib/utils"
 
 const DURATIONS = [60, 90, 120]
 
@@ -28,14 +28,6 @@ function nextHour() {
     new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", hour: "numeric", hourCycle: "h23" }).format(new Date())
   )
   return h >= 22 ? "20:00" : `${String(h + 1).padStart(2, "0")}:00`
-}
-
-function Chip({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
-  return (
-    <Button type="button" variant={active ? "default" : "outline"} className="h-11 flex-1" onClick={onClick} aria-pressed={active}>
-      {children}
-    </Button>
-  )
 }
 
 /**
@@ -80,74 +72,59 @@ export function GameDayDrawer({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
         <DrawerHeader className="text-left md:text-left">
-          <DrawerTitle className="text-lg font-bold">Tenho jogo</DrawerTitle>
+          <DrawerTitle>Tenho jogo</DrawerTitle>
           <DrawerDescription className="text-left">
             O app ajusta a água e diz como você está para jogar.
           </DrawerDescription>
         </DrawerHeader>
         <div className="flex flex-col gap-5 overflow-y-auto p-4">
-          <div className="flex flex-col gap-2">
-            <Label>Quando</Label>
+          <FormField label="Quando">
             <div className="flex gap-2">
-              <Chip active={draft.day === "today"} onClick={() => set("day", "today")}>Hoje</Chip>
-              <Chip active={draft.day === "tomorrow"} onClick={() => set("day", "tomorrow")}>Amanhã</Chip>
+              <ChoiceButton className="flex-1 px-2" selected={draft.day === "today"} onClick={() => set("day", "today")}>Hoje</ChoiceButton>
+              <ChoiceButton className="flex-1 px-2" selected={draft.day === "tomorrow"} onClick={() => set("day", "tomorrow")}>Amanhã</ChoiceButton>
             </div>
-          </div>
+          </FormField>
 
           <div className="grid grid-cols-[1fr_1.4fr] gap-3">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="jogo-horario">Horário</Label>
+            <FormField id="jogo-horario" label="Horário">
               <Input
                 id="jogo-horario"
                 type="time"
                 value={draft.kickoff}
                 onChange={(e) => set("kickoff", e.target.value)}
-                className="h-11 text-base"
                 required
               />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label>Duração</Label>
+            </FormField>
+            <FormField label="Duração">
               <div className="flex gap-1.5">
                 {DURATIONS.map((m) => (
-                  <Chip key={m} active={draft.durationMin === m} onClick={() => set("durationMin", m)}>
+                  <ChoiceButton key={m} className="flex-1 px-2" selected={draft.durationMin === m} onClick={() => set("durationMin", m)}>
                     {m}′
-                  </Chip>
+                  </ChoiceButton>
                 ))}
               </div>
-            </div>
+            </FormField>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <Label>Tipo</Label>
+          <FormField label="Tipo">
             <div className="flex gap-2">
-              <Chip active={draft.type === "casual"} onClick={() => set("type", "casual")}>Pelada / amistoso</Chip>
-              <Chip active={draft.type === "official"} onClick={() => set("type", "official")}>Jogo oficial</Chip>
+              <ChoiceButton className="flex-1 px-2" selected={draft.type === "casual"} onClick={() => set("type", "casual")}>Pelada / amistoso</ChoiceButton>
+              <ChoiceButton className="flex-1 px-2" selected={draft.type === "official"} onClick={() => set("type", "official")}>Jogo oficial</ChoiceButton>
             </div>
-          </div>
+          </FormField>
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">Tem alguma dor localizada, lesão ou febre?</legend>
             <div className="grid grid-cols-2 gap-2">
               {GAME_HEALTH_OPTIONS.map((o) => (
-                <button
+                <ChoiceButton
                   key={o.value}
-                  type="button"
-                  aria-pressed={draft.health === o.value}
+                  selected={draft.health === o.value}
+                  tone={o.value === "ok" ? "success" : o.value === "mild" ? "warning" : "destructive"}
                   onClick={() => set("health", o.value)}
-                  className={cn(
-                    "h-11 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                    draft.health === o.value
-                      ? o.value === "ok"
-                        ? "border-success bg-success/15 text-success"
-                        : o.value === "mild"
-                          ? "border-warning bg-warning/15 text-warning"
-                          : "border-destructive bg-destructive/15 text-destructive"
-                      : "text-muted-foreground hover:bg-muted"
-                  )}
                 >
                   {o.label}
-                </button>
+                </ChoiceButton>
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -155,7 +132,7 @@ export function GameDayDrawer({
             </p>
           </fieldset>
 
-          <Button size="lg" className="h-12 text-base font-semibold" disabled={saving || !draft.kickoff} onClick={save}>
+          <Button size="lg" disabled={saving || !draft.kickoff} onClick={save}>
             {saving ? "Salvando…" : initial ? "Salvar alterações" : "Marcar jogo"}
           </Button>
         </div>

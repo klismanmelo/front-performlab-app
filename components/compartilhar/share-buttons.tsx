@@ -103,7 +103,7 @@ export function WorkoutSavedDrawer({ sessionId, onDone }: { sessionId: string; o
       title="Treino salvo! Bora postar?"
       description="O adesivo do treino, para o Instagram Stories."
       footer={
-        <Button type="button" variant="ghost" className="h-10 w-full" onClick={close}>
+        <Button type="button" variant="ghost" className="w-full" onClick={close}>
           <CheckIcon />
           Concluir
         </Button>

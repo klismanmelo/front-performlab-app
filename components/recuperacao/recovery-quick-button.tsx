@@ -10,7 +10,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer"
-import { Progress } from "@/components/ui/progress"
+import { GoalProgress } from "@/components/app/goal-progress"
 import { formatMinutes } from "@/lib/active-recovery"
 import { api } from "@/lib/api-client"
 import type { ClientActiveRecovery } from "@/lib/services/dashboard"
@@ -95,7 +95,7 @@ export function RecoveryQuickButton() {
 
       <DrawerContent className="pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
         <DrawerHeader className="text-left md:text-left">
-          <DrawerTitle className="flex items-center gap-2 text-lg font-bold">
+          <DrawerTitle className="flex items-center gap-2">
             <LeafIcon className="size-4 text-recovery" />
             Recuperação ativa
           </DrawerTitle>
@@ -106,22 +106,14 @@ export function RecoveryQuickButton() {
         <div className="flex flex-col gap-4 overflow-y-auto p-4">
           {data && (
             <div className="flex flex-col gap-2.5">
-              <div className="flex items-end justify-between gap-3">
-                <p className={cn("metric text-4xl", data.reached && "text-success")}>
-                  {data.doneMin}
-                  <span className="ml-1 text-lg font-semibold text-muted-foreground">/ {data.goalMin} min</span>
-                </p>
-                <p className="pb-1 text-sm text-muted-foreground">
-                  {data.reached ? "Meta batida" : `Faltam ${formatMinutes(data.missingMin)}`}
-                </p>
-              </div>
-              <Progress
-                value={pct}
-                aria-label="Recuperação ativa da semana em relação à meta"
-                className={cn(
-                  "[&_[data-slot=progress-track]]:h-2.5",
-                  data.reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-recovery"
-                )}
+              <GoalProgress
+                value={data.doneMin}
+                goal={`${data.goalMin} min`}
+                pct={pct}
+                reached={data.reached}
+                status={`Faltam ${formatMinutes(data.missingMin)}`}
+                tone="recovery"
+                label="Recuperação ativa da semana em relação à meta"
               />
               {data.suggestion && <p className="text-sm text-muted-foreground">{data.suggestion.text}</p>}
               {data.todayItems.length > 0 && (

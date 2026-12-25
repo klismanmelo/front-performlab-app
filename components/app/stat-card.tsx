@@ -16,22 +16,23 @@ export function StatCard({
 }: StatCardData & { className?: string }) {
   const TrendIcon = trend === "down" ? ArrowDownIcon : ArrowUpIcon
   return (
-    <Card size="sm" className={cn("gap-1", className)}>
-      <CardContent className="flex flex-col gap-1">
-        <CardLabel info={info}>{label}</CardLabel>
-        <p className="metric text-2xl md:text-3xl">
-          {value}
-          {unit && <span className="ml-1 text-lg font-semibold md:text-2xl">{unit}</span>}
-        </p>
-        <p
-          className={cn(
-            "flex items-center gap-1 text-xs",
-            trend ? "text-success" : "text-muted-foreground"
+    <Card size="sm" className={className}>
+      <CardContent>
+        <dl className="flex flex-col gap-1">
+          <dt>
+            <CardLabel info={info}>{label}</CardLabel>
+          </dt>
+          <dd className="metric text-2xl md:text-3xl">
+            {value}
+            {unit && <span className="ml-1 text-lg font-semibold md:text-2xl">{unit}</span>}
+          </dd>
+          {hint && (
+            <dd className={cn("flex items-center gap-1 text-xs", trend ? "text-success" : "text-muted-foreground")}>
+              {trend && trend !== "flat" && <TrendIcon className="size-3" strokeWidth={3} aria-hidden />}
+              {hint}
+            </dd>
           )}
-        >
-          {trend && trend !== "flat" && <TrendIcon className="size-3" strokeWidth={3} />}
-          {hint}
-        </p>
+        </dl>
       </CardContent>
     </Card>
   )

@@ -1,9 +1,10 @@
-import { CheckIcon, LeafIcon, TriangleAlertIcon, WatchIcon } from "lucide-react"
+import { LeafIcon, WatchIcon } from "lucide-react"
 
+import { GoalProgress } from "@/components/app/goal-progress"
 import { InfoHint } from "@/components/app/info-hint"
+import { Notice } from "@/components/app/notice"
 import { MobilityLogger, MobilityRemoveButton } from "@/components/recuperacao/mobility-logger"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
 import { formatMinutes } from "@/lib/active-recovery"
 import { activeRecoveryInfo } from "@/lib/metric-info"
 import type { ActiveRecovery } from "@/lib/services/active-recovery"
@@ -17,7 +18,7 @@ export function ActiveRecoveryCard({ data, today }: { data: ActiveRecovery; toda
   return (
     <Card className="mt-3 md:mt-4">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg font-bold">
+        <CardTitle className="flex items-center gap-2">
           <LeafIcon className="size-4 text-recovery" />
           Recuperação ativa
           <InfoHint info={activeRecoveryInfo(doneWeek, goal, reason)} />
@@ -29,51 +30,25 @@ export function ActiveRecoveryCard({ data, today }: { data: ActiveRecovery; toda
       </CardHeader>
       <CardContent className="grid gap-5 md:grid-cols-[1.4fr_1fr] md:gap-6">
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-end justify-between gap-3">
-              <p className={cn("metric text-4xl", reached && "text-success")}>
-                {Math.round(doneWeek)}
-                <span className="ml-1 text-lg font-semibold text-muted-foreground">/ {goal} min</span>
-              </p>
-              <p className="flex items-center gap-1.5 pb-1 text-sm text-muted-foreground">
-                {reached ? (
-                  <>
-                    <CheckIcon className="size-4 text-success" />
-                    <span className="font-medium text-success">Meta batida</span>
-                  </>
-                ) : doneWeek === 0 ? (
-                  "Nada na semana ainda"
-                ) : (
-                  `Faltam ${formatMinutes(missing)}`
-                )}
-              </p>
-            </div>
-            <Progress
-              value={Math.min(100, (doneWeek / goal) * 100)}
-              aria-label="Recuperação ativa da semana em relação à meta"
-              className={cn(
-                "[&_[data-slot=progress-track]]:h-2.5",
-                reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-recovery"
-              )}
-            />
+          <GoalProgress
+            value={Math.round(doneWeek)}
+            goal={`${goal} min`}
+            pct={(doneWeek / goal) * 100}
+            reached={reached}
+            status={doneWeek === 0 ? "Nada na semana ainda" : `Faltam ${formatMinutes(missing)}`}
+            tone="recovery"
+            label="Recuperação ativa da semana em relação à meta"
+          >
             {suggestion && (
-              <p
-                className={cn(
-                  "flex items-start gap-2 rounded-lg border p-2.5 text-xs",
-                  suggestion.tone === "warn" && "border-warning/40 bg-warning/10 text-foreground",
-                  suggestion.tone === "info" && "border-recovery/30 bg-recovery/10 text-foreground",
-                  suggestion.tone === "good" && "border-success/40 bg-success/10 text-success"
-                )}
+              <Notice
+                size="sm"
+                tone={suggestion.tone === "warn" ? "warning" : suggestion.tone === "good" ? "success" : "recovery"}
+                icon={suggestion.tone === "warn" ? undefined : LeafIcon}
               >
-                {suggestion.tone === "warn" ? (
-                  <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-warning" />
-                ) : (
-                  <LeafIcon className="mt-px size-3.5 shrink-0" />
-                )}
                 {suggestion.text}
-              </p>
+              </Notice>
             )}
-          </div>
+          </GoalProgress>
 
           {todayItems.length > 0 && (
             <ul className="flex flex-col gap-1 text-sm" aria-label="Recuperação ativa de hoje">

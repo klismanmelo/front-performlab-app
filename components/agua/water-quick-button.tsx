@@ -103,7 +103,7 @@ export function WaterQuickButton({ variant }: { variant: "header" | "sidebar" })
 
       <DrawerContent className="pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
         <DrawerHeader className="text-left md:text-left">
-          <DrawerTitle className="flex items-center gap-2 text-lg font-bold">
+          <DrawerTitle className="flex items-center gap-2">
             <DropletIcon className="size-4 text-water" />
             Água de hoje
           </DrawerTitle>

@@ -11,14 +11,20 @@ const toggleVariants = cva(
       variant: {
         default: "bg-transparent",
         outline: "border border-input bg-transparent hover:bg-muted",
+        /** Uma opção entre poucas: a escolhida leva a cor da marca. */
+        segmented:
+          "flex-1 rounded-md text-muted-foreground aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground",
       },
       size: {
-        default:
-          "h-8 min-w-8 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        sm: "h-7 min-w-7 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        default: "h-(--control) min-w-(--control) px-3",
+        sm: "relative touch-target h-(--control-sm) min-w-(--control-sm) px-2.5 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-(--control-lg) min-w-(--control-lg) px-4",
       },
     },
+    compoundVariants: [
+      { variant: "segmented", size: "default", className: "relative touch-target h-(--control-sm) min-w-0" },
+      { variant: "segmented", size: "sm", className: "min-w-0 px-1.5 text-xs" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

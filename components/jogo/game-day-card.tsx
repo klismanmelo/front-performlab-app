@@ -1,14 +1,17 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CheckIcon, CircleCheckIcon, DropletIcon, MoonIcon, PencilIcon, ShieldAlertIcon, TriangleAlertIcon, XIcon } from "lucide-react"
+import { CheckIcon, CircleCheckIcon, DropletIcon, MoonIcon, PencilIcon, XIcon } from "lucide-react"
 
 import { InfoHint } from "@/components/app/info-hint"
-import { Button } from "@/components/ui/button"
+import { Notice } from "@/components/app/notice"
+import { Badge } from "@/components/ui/badge"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Progress } from "@/components/ui/progress"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
 import { GAME_LEVELS, waterPlanProgress, type GameVerdict, type WaterStepProgress } from "@/lib/game-day"
@@ -132,16 +135,12 @@ function GameWater({ game }: { game: GameDay }) {
                     {s.label} · <span className={done ? "text-success" : "text-water"}>{s.amount}</span>
                   </span>
                   {current && (
-                    <span className="rounded-full bg-water/20 px-1.5 py-px text-2xs font-semibold text-water">
-                      {p.open ? "Agora" : "Próxima"}
-                    </span>
+                    <Badge variant="water">{p.open ? "Agora" : "Próxima"}</Badge>
                   )}
                 </span>
                 {s.detail && <span className="text-xs text-muted-foreground">{s.detail}</span>}
                 {current && p.ml > 0 && (
-                  <span className="mt-1.5 h-1 w-full max-w-40 overflow-hidden rounded-full bg-muted" aria-hidden>
-                    <span className="block h-full rounded-full bg-water" style={{ width: `${pct}%` }} />
-                  </span>
+                  <Progress size="sm" tone="water" value={pct} aria-hidden className="mt-1.5 max-w-40" />
                 )}
                 {note && (
                   <span className={cn("mt-1 text-xs", done ? "text-success" : current ? "text-water" : "text-muted-foreground")}>
@@ -192,7 +191,7 @@ export function GameDayCard({ game }: { game: GameDay }) {
   return (
     <Card className="mb-3 border-football/40 md:mb-4">
       <CardHeader>
-        <CardTitle className="flex items-center gap-1 text-lg font-bold">
+        <CardTitle className="flex items-center gap-1">
           {game.registered ? "Pós-jogo" : "Dia de jogo"}
           {verdict && <InfoHint info={gameVerdictInfo(verdict.level)} />}
         </CardTitle>
@@ -222,9 +221,10 @@ export function GameDayCard({ game }: { game: GameDay }) {
               {verdict.positives.length > 0 && (
                 <ul className="flex flex-wrap gap-1.5" aria-label="A seu favor">
                   {verdict.positives.map((p) => (
-                    <li key={p} className="flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-1 text-xs text-success">
-                      <CheckIcon className="size-3" />
-                      {p}
+                    <li key={p}>
+                      <Badge variant="success">
+                        <CheckIcon /> {p}
+                      </Badge>
                     </li>
                   ))}
                 </ul>
@@ -233,28 +233,17 @@ export function GameDayCard({ game }: { game: GameDay }) {
               {verdict.warnings.length > 0 && (
                 <ul className="flex flex-col gap-2" aria-label="Avisos">
                   {verdict.warnings.map((w) => (
-                    <li
-                      key={w.text}
-                      className={cn(
-                        "flex items-start gap-2 rounded-lg border p-2.5 text-xs leading-relaxed",
-                        w.tone === "bad"
-                          ? "border-destructive/40 bg-destructive/10"
-                          : "border-warning/40 bg-warning/10 text-foreground"
-                      )}
-                    >
-                      {w.tone === "bad" ? (
-                        <ShieldAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" />
-                      ) : (
-                        <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-warning" />
-                      )}
-                      {w.text}
+                    <li key={w.text}>
+                      <Notice tone={w.tone === "bad" ? "destructive" : "warning"} size="sm">
+                        {w.text}
+                      </Notice>
                     </li>
                   ))}
                 </ul>
               )}
 
               <Collapsible>
-                <CollapsibleTrigger className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+                <CollapsibleTrigger className={buttonVariants({ variant: "link", size: "inline" })}>
                   Cuidados para o jogo
                 </CollapsibleTrigger>
                 <CollapsibleContent>
@@ -292,9 +281,9 @@ export function GameDayCard({ game }: { game: GameDay }) {
         )}
 
         {game.finished && (
-          <Button className="self-start" nativeButton={false} render={<Link href="/treino" />}>
+          <ButtonLink href="/treino" className="self-start">
             Registrar o jogo de {clock(game.kickoff)}
-          </Button>
+          </ButtonLink>
         )}
       </CardContent>
 
@@ -321,9 +310,9 @@ export function GameDayButton() {
   return (
     <>
       <Button
-        size="lg"
         variant="outline"
-        className="h-11 flex-1 px-5 text-base font-semibold md:flex-none"
+        size="lg"
+        className="flex-1 md:flex-none"
         onClick={() => setOpen(true)}
       >
         Tenho jogo

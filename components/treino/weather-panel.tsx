@@ -212,7 +212,7 @@ export function PlacePicker({
           Onde você joga? O calor do jogo ajusta a meta de água do dia. Fica salvo para os próximos jogos.
         </p>
       )}
-      <Button type="button" variant="outline" className="h-11 justify-start" onClick={locateDevice} disabled={locating}>
+      <Button type="button" variant="outline" className="justify-start" onClick={locateDevice} disabled={locating}>
         {locating ? <Spinner /> : <LocateFixedIcon />}
         {locating ? "Buscando sua localização…" : "Usar minha localização"}
       </Button>
@@ -225,7 +225,7 @@ export function PlacePicker({
           placeholder="Buscar cidade"
           aria-label="Buscar cidade"
           autoComplete="off"
-          className="h-11 pl-9"
+          className="pl-9"
         />
         {searching && <Spinner className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground" />}
       </div>

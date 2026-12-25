@@ -4,9 +4,10 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
+import { FormField } from "@/components/app/form-field"
+import { Notice } from "@/components/app/notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
 import { GoogleButton } from "./google-button"
 
@@ -90,31 +91,26 @@ export function AuthForm({
         </div>
       )}
       {!showPassword && !google && (
-        <p className="rounded-lg bg-muted/60 p-3 text-sm">
-          O cadastro de novas contas ainda está fechado. Se você já tem conta, é só entrar.
-        </p>
+        <Notice>O cadastro de novas contas ainda está fechado. Se você já tem conta, é só entrar.</Notice>
       )}
       {!showPassword && error && (
-        <p role="alert" className="rounded-lg bg-destructive/15 p-3 text-sm text-destructive">
+        <Notice tone="destructive" role="alert">
           {error}
-        </p>
+        </Notice>
       )}
       {showPassword && (
         // method="post": se o formulário for enviado antes do JS carregar, a
         // senha não vai parar na URL.
         <form onSubmit={onSubmit} method="post" className="flex flex-col gap-4">
           {signUp && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Nome</Label>
-              <Input id="name" name="name" autoComplete="name" required maxLength={80} className="h-10" />
-            </div>
+            <FormField id="name" label="Nome">
+              <Input id="name" name="name" autoComplete="name" required maxLength={80} />
+            </FormField>
           )}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">E-mail</Label>
-            <Input id="email" name="email" type="email" autoComplete="email" required className="h-10" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="password">Senha</Label>
+          <FormField id="email" label="E-mail">
+            <Input id="email" name="email" type="email" autoComplete="email" required />
+          </FormField>
+          <FormField id="password" label="Senha">
             <Input
               id="password"
               name="password"
@@ -122,31 +118,28 @@ export function AuthForm({
               autoComplete={signUp ? "new-password" : "current-password"}
               required
               minLength={signUp ? 8 : undefined}
-              className="h-10"
             />
             {signUp && <p className="text-xs text-muted-foreground">Pelo menos 8 caracteres.</p>}
-          </div>
+          </FormField>
           {signUp && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="confirm">Repita a senha</Label>
+            <FormField id="confirm" label="Repita a senha">
               <Input
                 id="confirm"
                 name="confirm"
                 type="password"
                 autoComplete="new-password"
                 required
-                className="h-10"
               />
-            </div>
+            </FormField>
           )}
 
           {error && (
-            <p role="alert" className="rounded-lg bg-destructive/15 p-3 text-sm text-destructive">
-              {error}
-            </p>
+            <Notice tone="destructive" role="alert">
+          {error}
+        </Notice>
           )}
 
-          <Button type="submit" size="lg" className="h-11" disabled={pending}>
+          <Button type="submit" size="lg" disabled={pending}>
             {pending ? (signUp ? "Criando conta…" : "Entrando…") : signUp ? "Criar conta" : "Entrar"}
           </Button>
         </form>

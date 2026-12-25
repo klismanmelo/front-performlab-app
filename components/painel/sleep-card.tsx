@@ -1,7 +1,8 @@
 import Link from "next/link"
-import { HeartPulseIcon, MoonIcon, TriangleAlertIcon } from "lucide-react"
+import { HeartPulseIcon, MoonIcon } from "lucide-react"
 
 import { InfoHint } from "@/components/app/info-hint"
+import { Notice } from "@/components/app/notice"
 import { SleepShareButton } from "@/components/compartilhar/share-buttons"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -25,7 +26,7 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
     return (
       <Card className="mt-3 md:mt-4">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg font-bold">
+          <CardTitle className="flex items-center gap-2">
             <MoonIcon className="size-4 text-muted-foreground" />
             Sono e recuperação
           </CardTitle>
@@ -50,7 +51,7 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
   return (
     <Card className="mt-3 md:mt-4">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg font-bold">
+        <CardTitle className="flex items-center gap-2">
           <MoonIcon className="size-4 text-muted-foreground" />
           Sono e recuperação
           <InfoHint
@@ -84,12 +85,8 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
         {alerts.length > 0 && (
           <ul className="flex flex-col gap-2" aria-label="Alertas de recuperação">
             {alerts.map((a) => (
-              <li
-                key={a}
-                className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-foreground"
-              >
-                <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-                {a}
+              <li key={a}>
+                <Notice tone="warning">{a}</Notice>
               </li>
             ))}
           </ul>

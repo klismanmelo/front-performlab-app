@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CheckIcon, CloudCheckIcon, PauseIcon, PlayIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react"
 
+import { FormField } from "@/components/app/form-field"
 import { PageHeader } from "@/components/app/page-header"
 import { WorkoutSavedDrawer } from "@/components/compartilhar/share-buttons"
 import {
@@ -18,7 +18,10 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { RpeScale } from "@/components/treino/rpe-scale"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -454,7 +457,6 @@ function WorkoutSession({
             placeholder="Ex.: Funcional circuito"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="h-11 text-base"
           />
           <p className="text-xs text-muted-foreground">{plannedWorkout.subtitle}</p>
         </div>
@@ -463,7 +465,7 @@ function WorkoutSession({
       <div className="grid gap-4 lg:grid-cols-[1fr_320px] lg:items-start">
         <div className="flex flex-col gap-4">
           {/* Cabeçalho do treino + cronômetro */}
-          <Card className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 bg-card/95 backdrop-blur md:static md:bg-card">
+          <Card className="sticky top-[calc(var(--header-height)+env(safe-area-inset-top))] z-(--z-sticky) bg-card/95 backdrop-blur md:static md:bg-card">
             <CardContent className="flex flex-col gap-4">
               <div className="hidden md:block">
                 <p className="eyebrow text-muted-foreground">
@@ -489,9 +491,7 @@ function WorkoutSession({
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     Duração
                     {started && !timer.running && (
-                      <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-2xs font-semibold text-warning">
-                        Pausado
-                      </span>
+                      <Badge variant="warning">Pausado</Badge>
                     )}
                   </p>
                   <p
@@ -516,11 +516,11 @@ function WorkoutSession({
                     <p className="tabular-nums">{formatNumber(summary.volume)} kg</p>
                   </div>
                   {timer.running ? (
-                    <Button size="lg" variant="secondary" className="h-11 px-4 text-base" onClick={() => timer.pause()}>
+                    <Button variant="secondary" onClick={() => timer.pause()}>
                       <PauseIcon /> Pausar
                     </Button>
                   ) : (
-                    <Button size="lg" className="h-11 px-4 text-base font-semibold" onClick={timer.start}>
+                    <Button onClick={timer.start}>
                       <PlayIcon className="fill-current" /> {started ? "Retomar" : "Iniciar"}
                     </Button>
                   )}
@@ -529,7 +529,6 @@ function WorkoutSession({
               <Progress
                 value={summary.total ? (summary.done / summary.total) * 100 : 0}
                 aria-label="Séries feitas"
-                className="[&_[data-slot=progress-track]]:h-1.5"
               />
             </CardContent>
           </Card>
@@ -554,7 +553,7 @@ function WorkoutSession({
               value={adding}
               disabled={!!adding}
               onChange={(e) => (e.target.value === "__new" ? setNewName("") : addExercise(e.target.value))}
-              className="w-full [&_select]:h-11 [&_select]:text-base md:[&_select]:text-sm"
+              className="w-full"
             >
               <NativeSelectOption value="">Escolha na biblioteca…</NativeSelectOption>
               <NativeSelectOption value="__new">+ Criar exercício novo…</NativeSelectOption>
@@ -578,13 +577,13 @@ function WorkoutSession({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && createAndAdd()}
-                  className="h-11 min-w-48 flex-1 text-base md:text-sm"
+                  className="min-w-48 flex-1 text-base md:text-sm"
                 />
                 <NativeSelect
                   aria-label="Como medir"
                   value={newTracking}
                   onChange={(e) => setNewTracking(e.target.value as NewTracking)}
-                  className="[&_select]:h-11"
+                 
                 >
                   {trackingOptions.map((o) => (
                     <NativeSelectOption key={o.value} value={o.value}>
@@ -592,10 +591,10 @@ function WorkoutSession({
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
-                <Button className="h-11" onClick={createAndAdd} disabled={!newName.trim() || !!adding}>
+                <Button onClick={createAndAdd} disabled={!newName.trim() || !!adding}>
                   Criar
                 </Button>
-                <Button variant="ghost" className="h-11" onClick={() => setNewName(null)}>
+                <Button variant="ghost" onClick={() => setNewName(null)}>
                   Cancelar
                 </Button>
               </div>
@@ -612,7 +611,7 @@ function WorkoutSession({
         <div className="flex flex-col gap-4 lg:sticky lg:top-8">
           <Card className="hidden md:flex">
             <CardHeader>
-              <CardTitle className="text-base font-bold">Resumo ao vivo</CardTitle>
+              <CardTitle>Resumo ao vivo</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-2">
@@ -629,33 +628,12 @@ function WorkoutSession({
 
           <Card id="finalizar" className="scroll-mt-40">
             <CardHeader>
-              <CardTitle className="text-base font-bold">Ao finalizar</CardTitle>
+              <CardTitle>Ao finalizar</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label>Esforço percebido (RPE)</Label>
-                <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Esforço percebido">
-                  {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={rpe === n}
-                      onClick={() => setRpe(n)}
-                      className={cn(
-                        "h-11 rounded-lg border bg-input/30 font-heading text-base font-semibold tabular-nums transition-colors hover:bg-input/50",
-                        rpe === n && "border-primary bg-primary text-primary-foreground hover:bg-primary"
-                      )}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-xs text-muted-foreground">Escolha de 1 (muito leve) a 10 (máximo)</p>
-              </div>
+              <RpeScale value={rpe} onChange={setRpe} />
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="duracao">Duração (min)</Label>
+              <FormField id="duracao" label="Duração (min)" hint="Deixe vazio para usar o cronômetro. Preencha se está registrando depois do treino.">
                 <Input
                   id="duracao"
                   inputMode="numeric"
@@ -664,60 +642,53 @@ function WorkoutSession({
                   onChange={(e) => setManualMinutes(e.target.value)}
                   className="h-11 text-center"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Deixe vazio para usar o cronômetro. Preencha se está registrando depois do treino.
-                </p>
-              </div>
+              </FormField>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="energia">Energia (1–5)</Label>
+                <FormField id="energia" label="Energia (1–5)">
                   <Input
                     id="energia"
                     inputMode="numeric"
                     placeholder="4"
                     value={energy}
                     onChange={(e) => setEnergy(e.target.value)}
-                    className="h-11 text-center"
+                    className="text-center"
                   />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="dor">Dor muscular (0–10)</Label>
+                </FormField>
+                <FormField id="dor" label="Dor muscular (0–10)">
                   <Input
                     id="dor"
                     inputMode="numeric"
                     placeholder="2"
                     value={soreness}
                     onChange={(e) => setSoreness(e.target.value)}
-                    className="h-11 text-center"
+                    className="text-center"
                   />
-                </div>
+                </FormField>
               </div>
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="equipamento">Equipamento</Label>
+              <FormField id="equipamento" label="Equipamento">
                 <NativeSelect
                   id="equipamento"
                   value={equipment}
                   onChange={(e) => setEquipment(e.target.value)}
-                  className="w-full [&_select]:h-11 [&_select]:text-base md:[&_select]:text-sm">
+                  className="w-full">
                   {equipmentOptions.map((opt) => (
                     <NativeSelectOption key={opt} value={opt}>
                       {opt}
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
-              </div>
+              </FormField>
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="notas">Notas</Label>
+              <FormField id="notas" label="Notas">
                 <Textarea
                   id="notas"
                   placeholder="Como se sentiu, dores, ajustes de carga…"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                 />
-              </div>
+              </FormField>
 
               {free && (
                 <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
@@ -736,13 +707,13 @@ function WorkoutSession({
                 </label>
               )}
 
-              <Button size="lg" className="h-12 text-base font-semibold" onClick={finish} disabled={saving}>
+              <Button size="lg" onClick={finish} disabled={saving}>
                 <CheckIcon /> {saving ? "Salvando…" : "Finalizar treino"}
               </Button>
               <div className="flex justify-center gap-1">
-                <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/treino?trocar=1" />}>
+                <ButtonLink href="/treino?trocar=1" variant="ghost" size="sm">
                   Trocar de treino
-                </Button>
+                </ButtonLink>
                 {savedAt && (
                   <Button
                     variant="ghost"
@@ -827,7 +798,7 @@ function ExerciseCard({
   return (
     <Card className={cn(allDone && "ring-primary/40")}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base font-bold">
+        <CardTitle className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate">{exercise.name}</span>
           <button
             type="button"
@@ -862,7 +833,7 @@ function ExerciseCard({
               placeholder={row.hintA}
               inputMode="decimal"
               onChange={(e) => onChange(i, { a: e.target.value })}
-              className={cn("h-11 text-center tabular-nums", row.done && "border-primary/30 text-primary")}
+              className={cn("text-center tabular-nums", row.done && "border-primary/30 text-primary")}
             />
             <Input
               aria-label={`${exercise.columns[1]} série ${i + 1}`}
@@ -870,7 +841,7 @@ function ExerciseCard({
               placeholder={row.hintB}
               inputMode={exercise.fields[1] === "side" ? "text" : "decimal"}
               onChange={(e) => onChange(i, { b: e.target.value })}
-              className={cn("h-11 text-center tabular-nums", row.done && "border-primary/30 text-primary")}
+              className={cn("text-center tabular-nums", row.done && "border-primary/30 text-primary")}
             />
             <button
               type="button"
@@ -886,7 +857,7 @@ function ExerciseCard({
             </button>
           </div>
         ))}
-        <Button variant="outline" className="mt-1 h-10 w-fit border-dashed" onClick={onAdd}>
+        <Button variant="outline" className="mt-1 w-fit border-dashed" onClick={onAdd}>
           <PlusIcon /> Adicionar série
         </Button>
       </CardContent>

@@ -135,11 +135,11 @@ export function AppleHealthCard({ status }: { status: HealthImportStatus }) {
           id="apple-health-file"
           onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
         />
-        <Button variant="outline" className="h-11 sm:h-10" nativeButton={false} render={<label htmlFor="apple-health-file" />}>
+        <Button variant="outline" nativeButton={false} render={<label htmlFor="apple-health-file" />}>
           <FileJsonIcon />
           {files.length ? `${files.length} ${files.length === 1 ? "arquivo" : "arquivos"}` : "Escolher arquivo JSON"}
         </Button>
-        <Button className="h-11 sm:h-10" disabled={!files.length || sending} onClick={send}>
+        <Button disabled={!files.length || sending} onClick={send}>
           <UploadIcon />
           {sending ? "Importando..." : "Importar"}
         </Button>
