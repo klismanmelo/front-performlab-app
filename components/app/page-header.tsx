@@ -26,7 +26,7 @@ export function PageHeader({
         )}
         <h1 className="text-3xl font-bold text-balance md:text-4xl">{title}</h1>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-md:w-full">{actions}</div>}
     </div>
   )
 }

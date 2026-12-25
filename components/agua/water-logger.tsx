@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ChevronDownIcon, MinusIcon, PlusIcon, TriangleAlertIcon, Undo2Icon, XIcon } from "lucide-react"
+import { ChevronDownIcon, MinusIcon, PlusIcon, InfoIcon, Undo2Icon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -54,8 +54,8 @@ export function WaterProgress({ water, className }: { water: WaterState; classNa
         )}
       />
       {extra && !v.reached && (
-        <p className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs text-foreground">
-          <TriangleAlertIcon className="mt-px size-3.5 shrink-0 text-warning" />
+        <p className="flex items-start gap-2 rounded-lg border border-info/40 bg-info/10 p-2.5 text-xs text-foreground">
+          <InfoIcon className="mt-px size-3.5 shrink-0 text-info" />
           Meta maior hoje: {extra}.
         </p>
       )}

@@ -84,7 +84,7 @@ export function StravaCard({
         <p className="text-sm text-muted-foreground">
           {status.configured
             ? "O Strava é opcional. Conecte para ligar cada treino à atividade do Watch e ver os números do Strava no Painel e na Evolução."
-            : "Falta configurar o app do Strava no servidor (AUTH_STRAVA_ID e AUTH_STRAVA_SECRET). Veja o README."}
+            : "A conexão com o Strava ainda não está disponível neste servidor."}
         </p>
         {status.configured && (
           // Link comum (não fetch): a rota redireciona para a tela de autorização do Strava.

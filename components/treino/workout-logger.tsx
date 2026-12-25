@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
+import { Progress } from "@/components/ui/progress"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
 import { equipmentOptions } from "@/lib/constants"
@@ -509,7 +510,7 @@ function WorkoutSession({
                 </div>
                 <div className="ml-auto flex items-center gap-2 md:ml-4">
                   <div className="text-right text-xs text-muted-foreground md:hidden">
-                    <p className="font-semibold text-foreground tabular-nums">
+                    <p className="font-semibold whitespace-nowrap text-foreground tabular-nums">
                       {summary.done}/{summary.total} séries
                     </p>
                     <p className="tabular-nums">{formatNumber(summary.volume)} kg</p>
@@ -520,11 +521,16 @@ function WorkoutSession({
                     </Button>
                   ) : (
                     <Button size="lg" className="h-11 px-4 text-base font-semibold" onClick={timer.start}>
-                      <PlayIcon className="fill-current" /> {started ? "Retomar" : "Iniciar treino"}
+                      <PlayIcon className="fill-current" /> {started ? "Retomar" : "Iniciar"}
                     </Button>
                   )}
                 </div>
               </div>
+              <Progress
+                value={summary.total ? (summary.done / summary.total) * 100 : 0}
+                aria-label="Séries feitas"
+                className="[&_[data-slot=progress-track]]:h-1.5"
+              />
             </CardContent>
           </Card>
 
@@ -827,7 +833,7 @@ function ExerciseCard({
             type="button"
             onClick={onRemove}
             aria-label={`Tirar ${exercise.name} do treino`}
-            className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="relative grid size-8 shrink-0 place-items-center rounded-md after:absolute after:-inset-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <XIcon className="size-4" />
           </button>
@@ -841,14 +847,14 @@ function ExerciseCard({
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <div className="grid grid-cols-[2rem_1fr_1fr_2.75rem] gap-2 eyebrow text-muted-foreground">
+        <div className="grid grid-cols-[3rem_1fr_1fr_2.75rem] gap-2 eyebrow text-muted-foreground">
           <span>Série</span>
           <span className="truncate">{exercise.columns[0]}</span>
           <span className="truncate">{exercise.columns[1]}</span>
           <span className="text-center">Feito</span>
         </div>
         {rows.map((row, i) => (
-          <div key={i} className="grid grid-cols-[2rem_1fr_1fr_2.75rem] items-center gap-2">
+          <div key={i} className="grid grid-cols-[3rem_1fr_1fr_2.75rem] items-center gap-2">
             <span className="font-heading font-semibold tabular-nums">{i + 1}</span>
             <Input
               aria-label={`${exercise.columns[0]} série ${i + 1}`}
@@ -880,7 +886,7 @@ function ExerciseCard({
             </button>
           </div>
         ))}
-        <Button variant="outline" size="sm" className="mt-1 w-fit border-dashed" onClick={onAdd}>
+        <Button variant="outline" className="mt-1 h-10 w-fit border-dashed" onClick={onAdd}>
           <PlusIcon /> Adicionar série
         </Button>
       </CardContent>

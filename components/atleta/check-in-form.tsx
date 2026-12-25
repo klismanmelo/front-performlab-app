@@ -28,7 +28,7 @@ export type CheckInValues = {
 
 const toText = (v: number | null) => (v === null ? "" : formatNumber(v, 1))
 
-export function CheckInForm({ today }: { today: CheckInValues | null }) {
+export function CheckInForm({ today, onSaved }: { today: CheckInValues | null; onSaved?: () => void }) {
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [values, setValues] = useState<Record<FieldId, string>>({
@@ -56,6 +56,7 @@ export function CheckInForm({ today }: { today: CheckInValues | null }) {
         },
       })
       toast.add({ title: "Check-in salvo", description: "A prontidão do Painel foi atualizada.", type: "success" })
+      onSaved?.()
       router.refresh()
     } catch (error) {
       toast.add({ title: "Não foi possível salvar", description: errorMessage(error), type: "error" })

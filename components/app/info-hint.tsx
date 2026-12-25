@@ -37,8 +37,8 @@ export function InfoHint({ info, className }: { info: MetricInfo; className?: st
         closeDelay={150}
         aria-label={`Entenda: ${title}`}
         className={cn(
-          // Área de toque de 32px sem mexer no layout do título.
-          "relative -my-1.5 inline-grid size-7 shrink-0 cursor-help place-items-center rounded-full align-middle text-muted-foreground/70 transition-colors after:absolute after:-inset-1 hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-popup-open:bg-muted data-popup-open:text-foreground",
+          // Área de toque de 44px sem mexer no layout do título.
+          "relative -my-1.5 inline-grid size-7 shrink-0 cursor-help place-items-center rounded-full align-middle text-muted-foreground/70 transition-colors after:absolute after:-inset-2 hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-popup-open:bg-muted data-popup-open:text-foreground",
           className
         )}
       >
