@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react"
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SIDEBAR_STORAGE_KEY, SIDEBAR_WIDE_QUERY, type SidebarState } from "@/lib/sidebar"
 import { cn } from "@/lib/utils"
@@ -65,16 +66,14 @@ export function SidebarToggle({ className }: { className?: string }) {
     <Tooltip>
       <TooltipTrigger
         render={
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={toggle}
             aria-label={label}
             aria-expanded={!collapsed}
             aria-controls="app-sidebar"
-            className={cn(
-              "grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              className
-            )}
+            className={cn("text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-sidebar-accent", className)}
           />
         }
       >

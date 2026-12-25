@@ -106,31 +106,26 @@ export function WaterLogger({ className }: { className?: string }) {
     <div className={cn("flex flex-col gap-3", className)}>
       <div className={cn("grid gap-2", chips.length === 4 ? "grid-cols-5" : "grid-cols-4")}>
         {chips.map((ml) => (
-          <button
+          <Tile
             key={ml}
-            type="button"
             disabled={disabled}
             onClick={() => log(ml)}
             aria-label={`Registrar ${ml} mL`}
-            className="flex h-16 flex-col items-center justify-center rounded-xl border border-water/30 bg-water/10 text-foreground transition-[transform,background-color] select-none hover:bg-water/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 active:bg-water/30 disabled:opacity-50 motion-reduce:transition-none"
+            unit="mL"
+            className="border-water/30 bg-water/10 hover:bg-water/20 active:bg-water/30"
           >
             <span className="metric text-lg leading-none">+{ml}</span>
-            <span className="mt-1 text-2xs text-muted-foreground">mL</span>
-          </button>
+          </Tile>
         ))}
-        <button
-          type="button"
+        <Tile
           disabled={disabled}
           onClick={() => setEditing((e) => !e)}
           aria-expanded={editing}
-          className={cn(
-            "flex h-16 flex-col items-center justify-center rounded-xl border text-muted-foreground transition-colors select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
-            editing && "bg-muted text-foreground"
-          )}
+          unit="valor"
+          className={cn("text-muted-foreground hover:bg-muted", editing && "bg-muted text-foreground")}
         >
           <span className="text-sm leading-none font-semibold">Outro</span>
-          <span className="mt-1 text-2xs">valor</span>
-        </button>
+        </Tile>
       </div>
 
       {editing && (
@@ -190,16 +185,18 @@ export function WaterLogger({ className }: { className?: string }) {
             </Button>
           </>
         ) : entries.length ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setShowList((s) => !s)}
             aria-expanded={showList}
-            className="relative touch-target -ml-1 flex h-(--control-sm) items-center gap-1 rounded-md px-1 text-sm text-muted-foreground hover:text-foreground"
+            className="-ml-1 px-1 font-normal text-muted-foreground"
           >
             {entries.length} {entries.length === 1 ? "registro" : "registros"} hoje · último às{" "}
             {timeFormat.format(new Date(entries[0].at))}
-            <ChevronDownIcon className={cn("size-4 transition-transform", showList && "rotate-180")} />
-          </button>
+            <ChevronDownIcon className={cn("transition-transform", showList && "rotate-180")} />
+          </Button>
         ) : (
           <span className="text-sm text-muted-foreground">Toque a cada copo ou garrafa que beber.</span>
         )}
@@ -232,5 +229,22 @@ export function WaterLogger({ className }: { className?: string }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** Botão alto de quantidade: o valor em cima e a unidade embaixo. */
+function Tile({ unit, className, children, ...props }: React.ComponentProps<"button"> & { unit: string }) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border transition-[transform,background-color] outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95 disabled:opacity-50 motion-reduce:transition-none",
+        className
+      )}
+      {...props}
+    >
+      {children}
+      <span className="text-2xs text-muted-foreground">{unit}</span>
+    </button>
   )
 }

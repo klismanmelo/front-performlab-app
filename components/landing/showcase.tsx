@@ -19,7 +19,7 @@ const TABS: {
     key: "painel",
     label: "Painel",
     title: "Tudo do seu dia numa tela",
-    text: "Prontidão de 0 a 100, carga aguda:crônica, sono, água e as últimas sessões. Os números do relógio aparecem marcados, para você saber o que foi medido e o que é estimativa.",
+    text: "Prontidão de 0 a 100, carga contra o seu normal, sono, água e as últimas sessões. Os números do relógio aparecem marcados, para você saber o que foi medido e o que é estimativa.",
     desktop: { src: "/landing/print-painel.webp", w: 1600, h: 1125, alt: "Painel do Prime Atleta com prontidão, dia de jogo e plano de água" },
   },
   {

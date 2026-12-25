@@ -12,7 +12,7 @@ struct WaterCard: View {
         let water = store.water
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                CardTitle(text: "Água de hoje", systemImage: "drop.fill")
+                CardTitle(text: "Água de hoje", systemImage: "drop.fill", iconColor: .water)
                 Spacer()
                 Button("Detalhes") { showSheet = true }
                     .font(.caption.weight(.semibold))
@@ -21,22 +21,13 @@ struct WaterCard: View {
                     .padding(.trailing, -6)
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Liters.text(water.totalMl))
-                    .font(.metric(34))
-                    .foregroundStyle(water.reached ? Color.success : Color.ink)
-                Text("de \(Liters.text(water.goalMl)) L")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.inkMuted)
-                Spacer()
-                if water.reached {
-                    Label("Meta batida", systemImage: "checkmark.seal.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.success)
-                }
-            }
-
-            ProgressBar(progress: water.progress, color: water.reached ? .success : .water)
+            GoalProgress(
+                value: Liters.text(water.totalMl),
+                goal: "de \(Liters.text(water.goalMl)) L",
+                progress: water.progress,
+                reached: water.reached,
+                color: .water
+            )
 
             if let reason = water.reason {
                 Text("Meta maior hoje: \(reason).")
@@ -51,13 +42,8 @@ struct WaterCard: View {
                         added += 1
                     } label: {
                         Text("+\(ml) mL")
-                            .font(.subheadline.weight(.bold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(Color.brand, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                            .foregroundStyle(Color.onBrand)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.prime(.subject(.water), compact: true))
                     .accessibilityLabel("Registrar \(ml) mililitros")
                 }
             }
@@ -129,13 +115,8 @@ private struct WaterSheet: View {
                                 added += 1
                             } label: {
                                 Text(ml >= 1000 ? "+\(Liters.text(Double(ml))) L" : "+\(ml) mL")
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                                    .foregroundStyle(Color.ink)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.prime(.subject(.water), compact: true))
                         }
                     }
                     .padding(.vertical, 4)

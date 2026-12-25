@@ -103,26 +103,16 @@ private struct StickerShareSheet: View {
                         preview: SharePreview("Adesivo Prime Atleta", image: Image(uiImage: image))
                     ) {
                         Label("Compartilhar", systemImage: "square.and.arrow.up")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(Color.brand, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                            .foregroundStyle(Color.onBrand)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.prime())
 
                     Button {
                         UIPasteboard.general.setData(png, forPasteboardType: UTType.png.identifier)
                         copied += 1
                     } label: {
                         Label(copied > 0 ? "Copiado! Cole no Stories" : "Copiar adesivo", systemImage: copied > 0 ? "checkmark" : "doc.on.doc")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                            .foregroundStyle(Color.ink)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.prime(.secondary))
                     .sensoryFeedback(.success, trigger: copied)
                 }
 
@@ -155,7 +145,7 @@ private struct StickerShareSheet: View {
     /// O adesivo sobre um xadrez escuro, para ver o que é transparente.
     private var preview: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [Color(hex: 0x3A4A5E), Color(hex: 0x8A6F5A)],

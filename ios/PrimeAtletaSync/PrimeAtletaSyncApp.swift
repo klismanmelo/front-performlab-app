@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        NavigationBarStyle.apply()
         // As duas coisas precisam ser registradas aqui, no lançamento, para o
         // iOS conseguir acordar o app em segundo plano.
         BackgroundRefresh.register()

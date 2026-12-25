@@ -52,7 +52,7 @@ private struct SyncView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Label(state.athleteName.map { "Conectado como \($0)" } ?? "Conectado", systemImage: "checkmark.circle.fill")
                         .font(.headline)
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.success)
                     Text(state.serverText)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -204,9 +204,10 @@ private struct ConnectView: View {
                             Text("Conectando…")
                         }
                     } else {
-                        Text("Conectar").bold()
+                        Text("Conectar")
                     }
                 }
+                .buttonStyle(.prime())
                 .disabled(state.isConnecting || server.isEmpty || token.isEmpty)
             }
             .listRowBackground(Color.card)

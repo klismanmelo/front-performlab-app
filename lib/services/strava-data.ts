@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/db"
 import { getCurrentAthleteId } from "./athlete"
 import { analyzeSpeed, type EffortAnalysis } from "./effort"
-import { getStravaStatus, stravaFetch } from "./strava"
+import { getStravaStatus, StravaError, stravaFetch } from "./strava"
 
 /*
  * Números das atividades do Strava para o Painel e a Evolução.
@@ -225,6 +225,6 @@ export async function withStrava<T>(
     return { status: "ok", data: await load() }
   } catch (error) {
     console.warn("[strava] leitura falhou", error)
-    return { status: "error", message: error instanceof Error ? error.message : "Erro no Strava" }
+    return { status: "error", message: error instanceof StravaError ? error.message : "Tente de novo em alguns minutos." }
   }
 }

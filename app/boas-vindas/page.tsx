@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import { connection } from "next/server"
 import { redirect } from "next/navigation"
 
+import { EntryLayout } from "@/components/app/entry-layout"
 import { OnboardingForm } from "@/components/atleta/onboarding-form"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getSession, isOnboarded } from "@/lib/services/session"
 
@@ -16,23 +16,14 @@ export const metadata: Metadata = { title: "Boas-vindas" }
  */
 export default function BoasVindasPage() {
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 pt-6 md:pt-16">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h1" className="text-2xl">Boas-vindas ao Prime Atleta</CardTitle>
-          <CardDescription>
-            Conte um pouco sobre você. Esses dados ajustam as zonas de frequência cardíaca e o Painel. Dá para
-            pular e preencher depois na tela Atleta. Os treinos A, B e C de exemplo já vão estar prontos para
-            você usar ou ajustar.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<Skeleton className="h-96" />}>
-            <BoasVindas />
-          </Suspense>
-        </CardContent>
-      </Card>
-    </div>
+    <EntryLayout
+      title="Boas-vindas ao Prime Atleta"
+      description="Conte um pouco sobre você. Esses dados ajustam as zonas de frequência cardíaca e o Painel. Dá para pular e preencher depois na tela Atleta. Os treinos A, B e C de exemplo já vão estar prontos para você usar ou ajustar."
+    >
+      <Suspense fallback={<Skeleton className="h-96" />}>
+        <BoasVindas />
+      </Suspense>
+    </EntryLayout>
   )
 }
 

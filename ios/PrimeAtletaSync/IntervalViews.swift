@@ -46,7 +46,7 @@ private struct ProtocolCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            CardTitle(text: "Intervalado com timer", systemImage: "timer")
+            Eyebrow(text: "Intervalado com timer", systemImage: "timer")
             Text(proto.name)
                 .font(.display(.title3))
                 .foregroundStyle(Color.ink)
@@ -61,13 +61,12 @@ private struct ProtocolCard: View {
                             .foregroundStyle(Color.brand)
                         Spacer()
                         Text(b.restSec >= 60 ? "\(b.restSec / 60) min descanso" : "\(b.restSec) s descanso")
-                            .foregroundStyle(Color.water)
+                            .foregroundStyle(Color.info)
                     }
                     .font(.subheadline.weight(.semibold))
                 }
             }
-            .padding(12)
-            .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            .raised()
 
             Text("\(proto.rounds) rounds · cerca de \(Int((proto.totalSec / 60).rounded())) min · \(proto.prepSec) s para chegar no cone")
                 .font(.caption)
@@ -77,13 +76,8 @@ private struct ProtocolCard: View {
                 timer.start(proto)
             } label: {
                 Label("Começar", systemImage: "play.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Color.brand, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                    .foregroundStyle(Color.onBrand)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.prime())
         }
         .card()
     }
@@ -98,7 +92,7 @@ private struct RecordsCard: View {
             ForEach(records) { r in
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: r.sentAt == nil ? "icloud.slash" : "checkmark.icloud.fill")
-                        .foregroundStyle(r.sentAt == nil ? Color.warn : Color.brand)
+                        .foregroundStyle(r.sentAt == nil ? Color.warn : Color.success)
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.title)
@@ -145,7 +139,7 @@ struct IntervalTimerView: View {
         let timeline = proto.timeline
         let next = state.index + 1 < timeline.count ? timeline[state.index + 1] : nil
         let isWork = ph.kind == .work
-        let background: Color = isWork ? .brand : ph.kind == .rest ? Color.water.opacity(0.18) : .card
+        let background: Color = isWork ? .brand : ph.kind == .rest ? Color.info.opacity(0.18) : .card
         let ink: Color = isWork ? .onBrand : .ink
 
         return VStack(spacing: 18) {
@@ -198,7 +192,6 @@ struct IntervalTimerView: View {
                     timer.skipRest()
                 }
                 .disabled(isWork || timer.isPaused)
-                .opacity(isWork || timer.isPaused ? 0.4 : 1)
             }
             Button("Encerrar treino") { confirmEnd = true }
                 .font(.subheadline.weight(.semibold))
@@ -219,13 +212,8 @@ struct IntervalTimerView: View {
     private func controlButton(_ title: String, icon: String, ink: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(ink.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                .foregroundStyle(ink)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.prime(.subject(ink, text: ink)))
     }
 
     private func label(_ ph: IntervalProtocol.Phase) -> String {
@@ -303,36 +291,17 @@ private struct IntervalFinishView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(rounds == proto.rounds ? "Treino completo! 💪" : "Treino encerrado")
+                        Text(rounds == proto.rounds ? "Treino completo" : "Treino encerrado")
                             .font(.display(.title))
                             .foregroundStyle(Color.ink)
                         Text("\(rounds) de \(proto.rounds) rounds · \(work.count) tiros · \(minutes) min")
                             .font(.headline)
-                            .foregroundStyle(Color.brand)
+                            .foregroundStyle(Color.inkMuted)
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
                         CardTitle(text: "Esforço percebido (RPE)")
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
-                            ForEach(1...10, id: \.self) { n in
-                                Button {
-                                    rpe = n
-                                } label: {
-                                    Text("\(n)")
-                                        .font(.display(.title3))
-                                        .monospacedDigit()
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 12)
-                                        .background(rpe == n ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                                        .foregroundStyle(rpe == n ? Color.onBrand : Color.ink)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(rpe == n ? .isSelected : [])
-                            }
-                        }
-                        Text("1 muito leve · 10 máximo. É o que calcula a carga do treino.")
-                            .font(.caption)
-                            .foregroundStyle(Color.inkMuted)
+                        RPEScale(value: rpe) { rpe = $0 }
                     }
                     .card()
 
@@ -348,13 +317,8 @@ private struct IntervalFinishView: View {
                         Task { await save(work: work, rounds: rounds) }
                     } label: {
                         Text(saving ? "Salvando…" : "Salvar treino")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(rpe == nil ? Color.cardRaised : Color.brand, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                            .foregroundStyle(rpe == nil ? Color.inkMuted : Color.onBrand)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.prime())
                     .disabled(rpe == nil || saving || work.isEmpty)
 
                     Text("Fica salvo no iPhone na hora. Sem internet, vai para o Prime Atleta assim que ela voltar, junto com o Apple Watch.")

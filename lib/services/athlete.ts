@@ -1,9 +1,10 @@
+import { cache } from "react"
 import { z } from "zod"
 
 import { prisma } from "@/lib/db"
 import { dateFromKey, dayKey } from "@/lib/dates"
 import { createDefaultPlan } from "@/lib/default-plan"
-import { requireUserId, UnauthorizedError } from "./session"
+import { getSession, requireUserId, UnauthorizedError } from "./session"
 
 /**
  * Atleta logado. Todos os serviços passam por aqui (ou por
@@ -97,6 +98,14 @@ export async function getAthleteProfile() {
     },
   }
 }
+
+/** Nome e iniciais para o menu do app, em todas as telas. Null sem login. */
+export const getAthleteBadge = cache(async () => {
+  const session = await getSession()
+  if (!session) return null
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { name: true } })
+  return user && { name: user.name, initials: initialsOf(user.name) }
+})
 
 export type AthleteProfile = Awaited<ReturnType<typeof getAthleteProfile>>
 

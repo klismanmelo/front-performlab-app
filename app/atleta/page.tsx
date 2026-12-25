@@ -4,6 +4,7 @@ import Link from "next/link"
 import { connection } from "next/server"
 import { ArrowRightIcon } from "lucide-react"
 
+import { AthleteAvatar } from "@/components/app/athlete-avatar"
 import { SignOutButton } from "@/components/app/sign-out-button"
 import { AppleHealthCard } from "@/components/atleta/apple-health-card"
 import { IphoneSyncCard } from "@/components/atleta/iphone-sync-card"
@@ -14,7 +15,6 @@ import { ProfileDialog } from "@/components/atleta/profile-dialog"
 import { StravaCard } from "@/components/atleta/strava-card"
 import { WeekPremiere } from "@/components/resumo/week-premiere"
 import { weekTeaser } from "@/components/resumo/week-teaser"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -111,11 +111,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
       <Card>
         <CardContent className="flex flex-col gap-5 md:flex-row md:items-center">
           <div className="flex items-center gap-4">
-            <Avatar className="size-16 md:size-20">
-              <AvatarFallback className="bg-primary font-heading text-2xl font-bold text-primary-foreground">
-                {athlete.initials}
-              </AvatarFallback>
-            </Avatar>
+            <AthleteAvatar initials={athlete.initials} size="lg" />
             <div className="min-w-0">
               <h1 className="text-2xl font-bold md:text-3xl">{athlete.name}</h1>
               <div className="mt-2">
@@ -254,7 +250,9 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
         </Card>
       )}
 
-      <SignOutButton className="mt-6 w-full justify-center border md:hidden" />
+      <div className="mt-6 md:hidden">
+        <SignOutButton variant="page" />
+      </div>
     </>
   )
 }

@@ -11,39 +11,12 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 import { GoalProgress } from "@/components/app/goal-progress"
+import { ProgressRing } from "@/components/app/progress-ring"
+import { SidebarButton } from "@/components/app/sidebar-item"
 import { formatMinutes } from "@/lib/active-recovery"
 import { api } from "@/lib/api-client"
 import type { ClientActiveRecovery } from "@/lib/services/dashboard"
-import { cn } from "@/lib/utils"
 import { MobilityLogger, MobilityRemoveButton, RECOVERY_CHANGED } from "./mobility-logger"
-
-/** Anel de progresso pequeno com a folha no meio (como o da água). */
-function RecoveryRing({ pct, reached }: { pct: number; reached: boolean }) {
-  const r = 13
-  const c = 2 * Math.PI * r
-  return (
-    <span className="relative grid size-8 shrink-0 place-items-center" aria-hidden>
-      <svg viewBox="0 0 32 32" className="absolute inset-0 -rotate-90">
-        <circle cx="16" cy="16" r={r} fill="none" strokeWidth="3" className="stroke-muted" />
-        <circle
-          cx="16"
-          cy="16"
-          r={r}
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - pct / 100)}
-          className={cn(
-            "transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none",
-            reached ? "stroke-success" : "stroke-recovery"
-          )}
-        />
-      </svg>
-      {reached ? <CheckIcon className="size-3.5 text-success" /> : <LeafIcon className="size-3.5 text-recovery" />}
-    </span>
-  )
-}
 
 /**
  * Atalho de recuperação ativa na barra lateral (iPad/computador), logo abaixo
@@ -72,17 +45,17 @@ export function RecoveryQuickButton() {
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <button
-        type="button"
+      <SidebarButton
         onClick={() => {
           setOpen(true)
           load()
         }}
         aria-label={label}
         title="Recuperação"
-        className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground sidebar-collapsed:justify-center sidebar-collapsed:px-0"
       >
-        <RecoveryRing pct={pct} reached={!!data?.reached} />
+        <ProgressRing pct={pct} reached={!!data?.reached} tone="recovery">
+          {data?.reached ? <CheckIcon className="size-3.5 text-success" /> : <LeafIcon className="size-3.5 text-recovery" />}
+        </ProgressRing>
         <span className="flex flex-1 items-baseline justify-between gap-2 sidebar-collapsed:sr-only">
           Recuperação
           {data && (
@@ -91,7 +64,7 @@ export function RecoveryQuickButton() {
             </span>
           )}
         </span>
-      </button>
+      </SidebarButton>
 
       <DrawerContent className="pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
         <DrawerHeader className="text-left md:text-left">

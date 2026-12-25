@@ -43,9 +43,10 @@ A página `/design-system` (para contas ADMIN ou CURATOR) mostra os tokens com o
 | --- | --- |
 | `app/globals.css` | Tokens: cores, fontes, cantos, sombras, alturas, camadas e duração |
 | `components/ui/` | Peças básicas: botão, campo, cartão, selo, janela, menu, abas, progresso |
-| `components/app/` | Peças do Prime Atleta: `Notice`, `FormField`, `GoalProgress`, `StatCard`, `ChoiceButton`, `FilterChip`, `Disclosure`, `PageHeader` |
+| `components/app/` | Peças do Prime Atleta: `Notice`, `FormField`, `GoalProgress`, `StatCard`, `ChoiceButton`, `FilterChip`, `Disclosure`, `PageHeader`, `EmptyState`, `ActionRow`, `AthleteAvatar`, `SidebarButton`, `EntryLayout` |
+| `ios/PrimeAtletaSync/Theme.swift` e `Components.swift` | As mesmas cores e peças no app do iPhone |
 
-Regras: variação nova entra no componente, não na tela; cor vem do token; link com cara de botão é `ButtonLink`; tudo que se toca tem 44px de área; estado leva ícone ou texto. `lib/design-system.test.ts` falha quando uma tela usa código de cor solto ou refaz a altura de botão e campo.
+Regras: variação nova entra no componente, não na tela; cor vem do token; link com cara de botão é `ButtonLink`; tudo que se toca tem 44px de área; estado leva ícone ou texto. `lib/design-system.test.ts` falha quando uma tela usa código de cor solto ou refaz a altura de botão e campo, ou desenha um `<button>` próprio.
 
 ## Banco de dados
 

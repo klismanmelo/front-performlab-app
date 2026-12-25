@@ -29,3 +29,10 @@ test("botão e campo não têm a altura refeita na tela: a variação vive no co
 test("link com cara de botão é ButtonLink", () => {
   assert.deepEqual(offenders(/<Button\b[^>]*render=\{<Link/), [])
 })
+
+/** Os únicos lugares que desenham um botão do zero: são eles os componentes. */
+const buttonOwners = /^components\/(app\/(action-row|sidebar-item)|agua\/water-logger)\.tsx:/
+
+test("botão nas telas é Button, ActionRow ou SidebarButton", () => {
+  assert.deepEqual(offenders(/<button\b/).filter((line) => !buttonOwners.test(line)), [])
+})

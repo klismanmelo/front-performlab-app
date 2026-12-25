@@ -2,9 +2,9 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
+import { EntryLayout } from "@/components/app/entry-layout"
 import { AuthForm } from "@/components/auth/auth-form"
 import { oauthErrorMessage } from "@/components/auth/oauth-errors"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { googleEnabled } from "@/lib/auth"
 import { getSession } from "@/lib/services/session"
 
@@ -12,19 +12,14 @@ export const metadata: Metadata = { title: "Entrar" }
 
 export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 pt-6 md:pt-16">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h1" className="text-2xl">Entrar no Prime Atleta</CardTitle>
-          <CardDescription>Entre com o Google ou com o e-mail e a senha da sua conta.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<AuthForm mode="entrar" />}>
-            <Entrar searchParams={searchParams} />
-          </Suspense>
-        </CardContent>
-      </Card>
-    </div>
+    <EntryLayout
+      title="Entrar no Prime Atleta"
+      description="Entre com o Google ou com o e-mail e a senha da sua conta."
+    >
+      <Suspense fallback={<AuthForm mode="entrar" />}>
+        <Entrar searchParams={searchParams} />
+      </Suspense>
+    </EntryLayout>
   )
 }
 

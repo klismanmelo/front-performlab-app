@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react"
 import { DropletIcon } from "lucide-react"
 
+import { ProgressRing } from "@/components/app/progress-ring"
+import { SidebarButton } from "@/components/app/sidebar-item"
+import { Button } from "@/components/ui/button"
 import {
   Drawer,
   DrawerContent,
@@ -11,39 +14,10 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 import { dayKey } from "@/lib/dates"
-import { cn } from "@/lib/utils"
 import { formatLiters } from "@/lib/water"
 import { loadWater, useWater, waterView } from "@/lib/water-store"
 import { WaterGoalIcon } from "./water-goal-icon"
 import { WaterLogger, WaterProgress } from "./water-logger"
-
-/** Anel de progresso pequeno com a gota no meio. */
-function WaterRing({ pct, reached }: { pct: number; reached: boolean }) {
-  const r = 13
-  const c = 2 * Math.PI * r
-  return (
-    <span className="relative grid size-8 shrink-0 place-items-center" aria-hidden>
-      <svg viewBox="0 0 32 32" className="absolute inset-0 -rotate-90">
-        <circle cx="16" cy="16" r={r} fill="none" strokeWidth="3" className="stroke-muted" />
-        <circle
-          cx="16"
-          cy="16"
-          r={r}
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - pct / 100)}
-          className={cn(
-            "transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none",
-            reached ? "stroke-success" : "stroke-water"
-          )}
-        />
-      </svg>
-      {reached ? <WaterGoalIcon decorative className="size-4" /> : <DropletIcon className="size-3.5 text-water" />}
-    </span>
-  )
-}
 
 /**
  * Atalho de água em todas as telas: no topo (celular) e na barra lateral
@@ -68,28 +42,32 @@ export function WaterQuickButton({ variant }: { variant: "header" | "sidebar" })
   const label = ready
     ? `Água: ${formatLiters(v.totalMl)} de ${formatLiters(water.goal)} litros${v.reached ? ", meta batida" : ""}. Registrar água`
     : "Registrar água"
+  const ring = (
+    <ProgressRing pct={ready ? v.pct : 0} reached={ready && v.reached} tone="water">
+      {ready && v.reached ? <WaterGoalIcon decorative className="size-4" /> : <DropletIcon className="size-3.5 text-water" />}
+    </ProgressRing>
+  )
+
+  function openDrawer() {
+    setOpen(true)
+    if (water.status === "error") loadWater(true)
+  }
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true)
-          if (water.status === "error") loadWater(true)
-        }}
-        aria-label={label}
-        title={variant === "sidebar" ? "Água" : undefined}
-        className={cn(
-          variant === "header" &&
-            "flex h-10 items-center gap-1.5 rounded-full border border-water/25 bg-water/10 py-1 pr-3 pl-1 text-sm font-semibold tabular-nums active:scale-95 motion-reduce:transform-none",
-          variant === "sidebar" &&
-            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground sidebar-collapsed:justify-center sidebar-collapsed:px-0"
-        )}
-      >
-        <WaterRing pct={ready ? v.pct : 0} reached={ready && v.reached} />
-        {variant === "header" ? (
-          <span>{ready ? `${formatLiters(v.totalMl)} L` : "Água"}</span>
-        ) : (
+      {variant === "header" ? (
+        <Button
+          variant="outline"
+          onClick={openDrawer}
+          aria-label={label}
+          className="rounded-full pr-3 pl-1 font-semibold tabular-nums dark:border-water/25 dark:bg-water/10 dark:hover:bg-water/20"
+        >
+          {ring}
+          {ready ? `${formatLiters(v.totalMl)} L` : "Água"}
+        </Button>
+      ) : (
+        <SidebarButton onClick={openDrawer} aria-label={label} title="Água">
+          {ring}
           <span className="flex flex-1 items-baseline justify-between gap-2 sidebar-collapsed:sr-only">
             Água
             {ready && (
@@ -98,8 +76,8 @@ export function WaterQuickButton({ variant }: { variant: "header" | "sidebar" })
               </span>
             )}
           </span>
-        )}
-      </button>
+        </SidebarButton>
+      )}
 
       <DrawerContent className="pb-[env(safe-area-inset-bottom)] md:mx-auto md:max-w-md">
         <DrawerHeader className="text-left md:text-left">

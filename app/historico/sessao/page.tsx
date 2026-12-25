@@ -2,7 +2,9 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
+import { WatchIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/app/empty-state"
 import { PageHeader } from "@/components/app/page-header"
 import { StravaLogo } from "@/components/app/strava-logo"
 import { WorkoutShareButton } from "@/components/compartilhar/share-buttons"
@@ -124,8 +126,10 @@ async function Session({ searchParams }: Pick<PageProps<"/historico/sessao">, "s
           <WatchCard watch={s.watch} title="Apple Watch nesta sessão" />
         ) : (
           <Card>
-            <CardContent className="text-sm text-muted-foreground">
-              Nenhum treino do Apple Watch ligado a esta sessão.
+            <CardContent>
+              <EmptyState icon={WatchIcon} title="Sem dados do Apple Watch nesta sessão">
+                Quando um treino do relógio cai no mesmo horário, a FC e as calorias aparecem aqui.
+              </EmptyState>
             </CardContent>
           </Card>
         )}

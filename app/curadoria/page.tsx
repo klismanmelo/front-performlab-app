@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { ChevronRightIcon, SearchIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/app/empty-state"
 import { FilterChip } from "@/components/app/filter-chip"
 import { PageHeader } from "@/components/app/page-header"
 import { Badge } from "@/components/ui/badge"
@@ -91,7 +92,7 @@ async function Curadoria({ searchParams }: Pick<PageProps<"/curadoria">, "search
       <Card className="py-0">
         <CardContent className="px-0">
           {data.items.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">Nenhum exercício {q ? `com “${q}” ` : ""}neste status.</p>
+            <EmptyState icon={SearchIcon} title={`Nenhum exercício ${q ? `com “${q}” ` : ""}neste status`} />
           ) : (
             <ul className="divide-y">
               {data.items.map((e) => (

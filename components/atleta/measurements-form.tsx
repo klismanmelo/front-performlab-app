@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { CameraIcon } from "lucide-react"
 
 import { FormField } from "@/components/app/form-field"
 import { Button } from "@/components/ui/button"
@@ -23,7 +22,6 @@ const fields = [
 type FieldId = (typeof fields)[number]["id"]
 export type LastMeasurement = Record<FieldId, number | null> | null
 
-const photos = ["Foto frente", "Foto lado", "Foto costas"]
 const empty = Object.fromEntries(fields.map((f) => [f.id, ""])) as Record<FieldId, string>
 
 export function MeasurementsForm({ last }: { last: LastMeasurement }) {
@@ -70,18 +68,6 @@ export function MeasurementsForm({ last }: { last: LastMeasurement }) {
         {last ? "Os valores em cinza são da última medição." : "Primeira medição: preencha o que tiver."} O peso vem do
         check-in do dia ou, sem ele, do Apple Health.
       </p>
-      <div className="grid grid-cols-3 gap-2">
-        {photos.map((label) => (
-          <div
-            key={label}
-            className="flex aspect-[3/4] flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/40 text-center text-xs text-muted-foreground opacity-60"
-          >
-            <CameraIcon className="size-5" />
-            {label}
-            <span className="text-2xs">em breve</span>
-          </div>
-        ))}
-      </div>
       <Button type="submit" variant="outline" size="lg" disabled={saving}>
         {saving ? "Salvando…" : "Salvar medidas"}
       </Button>

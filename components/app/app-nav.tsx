@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { isActive, navItems } from "./nav-items"
+import { sidebarItem } from "./sidebar-item"
 
 /** Navegação lateral (tablet/desktop) */
 export function SideNav() {
@@ -23,10 +24,7 @@ export function SideNav() {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-3 text-sm whitespace-nowrap text-sidebar-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground sidebar-collapsed:justify-center sidebar-collapsed:px-0 sidebar-collapsed:py-3",
-                    active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                  )}
+                  className={sidebarItem(active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : undefined)}
                 />
               }
             >

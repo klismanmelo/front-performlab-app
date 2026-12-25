@@ -427,7 +427,7 @@ function Product() {
         {[
           { icon: DropletIcon, title: "Água pelo clima", text: "A meta de água sobe com o calor da sua cidade, o treino e o jogo do dia." },
           { icon: MoonIcon, title: "Sono e dívida", text: "Horas, fases e o saldo de sono da semana, direto do relógio." },
-          { icon: GaugeIcon, title: "Carga aguda:crônica", text: "Avisa quando a carga sobe rápido demais e o risco de lesão aumenta." },
+          { icon: GaugeIcon, title: "Carga × seu normal", text: "Avisa quando a carga sobe rápido demais e o risco de lesão aumenta." },
           { icon: FlowerIcon, title: "Recuperação ativa", text: "Meta semanal de yoga e mobilidade que cresce com os jogos." },
         ].map((f, i) => {
           const Icon = f.icon

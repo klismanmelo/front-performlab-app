@@ -1,5 +1,8 @@
+import { Suspense } from "react"
+
 import { WaterQuickButton } from "@/components/agua/water-quick-button"
 import { RecoveryQuickButton } from "@/components/recuperacao/recovery-quick-button"
+import { AthleteLink } from "./athlete-link"
 import { BottomNav, SideNav } from "./app-nav"
 import { Brand, BrandMark } from "./brand"
 import { SidebarToggle } from "./sidebar-toggle"
@@ -14,7 +17,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Menu"
         className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 overflow-x-hidden border-r bg-sidebar px-4 py-7 transition-[width,padding] duration-(--duration-base) ease-out motion-reduce:transition-none md:flex sidebar-collapsed:w-[4.5rem] sidebar-collapsed:px-3"
       >
-        <div className="flex items-center justify-between gap-2 pl-3 sidebar-collapsed:flex-col sidebar-collapsed:gap-5 sidebar-collapsed:pl-0">
+        <div className="flex items-center justify-between gap-1 pl-2 sidebar-collapsed:flex-col sidebar-collapsed:gap-5 sidebar-collapsed:pl-0">
           <Brand className="sidebar-collapsed:hidden" />
           <BrandMark className="hidden size-8 sidebar-collapsed:block" />
           <SidebarToggle className="-mr-1 sidebar-collapsed:mr-0" />
@@ -26,18 +29,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <RecoveryQuickButton />
           </div>
         </div>
-        <div className="mt-auto flex flex-col gap-3">
-          <SignOutButton collapsible />
+        <div className="mt-auto flex flex-col gap-1 border-t pt-3">
+          <Suspense>
+            <AthleteLink variant="sidebar" />
+          </Suspense>
+          <SignOutButton variant="sidebar" />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-(--z-header) flex items-center justify-between border-b bg-background/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+        <header className="sticky top-0 z-(--z-header) flex items-center justify-between border-b bg-background/85 pr-2.5 pl-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
           <div className="flex h-(--header-height) items-center">
             <Brand />
           </div>
           <div className="flex items-center gap-1">
             <WaterQuickButton variant="header" />
+            <Suspense>
+              <AthleteLink variant="header" />
+            </Suspense>
           </div>
         </header>
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Cores e peças visuais do Prime Atleta (as mesmas do site, tema escuro:
 /// app/globals.css e a logo em public/logo).
@@ -19,7 +20,11 @@ extension Color {
     static let success = Color(hex: 0x3DD68C)
     static let warn = Color(hex: 0xFFB020)
     static let bad = Color(hex: 0xF4525A)
+    /// Informação e descanso.
+    static let info = Color(hex: 0x7DB3FF)
     static let football = Color(hex: 0x5B7CFA)
+    /// Corrida e outros treinos de fôlego.
+    static let run = Color(hex: 0xFF8A65)
     static let water = Color(hex: 0x4CC9F0)
     /// Recuperação ativa (yoga, alongamento, mobilidade).
     static let recovery = Color(hex: 0xF49AC1)
@@ -86,6 +91,21 @@ extension Font {
     }
 }
 
+/// Títulos do topo das telas com a fonte da marca (o SwiftUI não tem ajuste para isso).
+enum NavigationBarStyle {
+    @MainActor
+    static func apply() {
+        let ink = UIColor(Color.ink)
+        let bar = UINavigationBar.appearance()
+        if let large = UIFont(name: "SpaceGrotesk-Bold", size: 34) {
+            bar.largeTitleTextAttributes = [.font: large, .foregroundColor: ink]
+        }
+        if let small = UIFont(name: "SpaceGrotesk-SemiBold", size: 17) {
+            bar.titleTextAttributes = [.font: small, .foregroundColor: ink]
+        }
+    }
+}
+
 /// Cartão padrão das telas.
 struct CardStyle: ViewModifier {
     func body(content: Content) -> some View {
@@ -102,24 +122,6 @@ struct CardStyle: ViewModifier {
 
 extension View {
     func card() -> some View { modifier(CardStyle()) }
-}
-
-/// Título pequeno em caixa alta no topo dos cartões.
-struct CardTitle: View {
-    let text: String
-    var systemImage: String?
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if let systemImage {
-                Image(systemName: systemImage)
-            }
-            Text(text.uppercased())
-        }
-        .font(.caption.weight(.semibold))
-        .tracking(1)
-        .foregroundStyle(Color.inkMuted)
-    }
 }
 
 /// Logo "Prime Atleta" (A′ + nome).
