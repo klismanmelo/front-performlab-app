@@ -16,7 +16,7 @@ import { WeekPremiere } from "@/components/resumo/week-premiere"
 import { weekTeaser } from "@/components/resumo/week-teaser"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { weekRangeLabel } from "@/lib/dates"
@@ -57,16 +57,13 @@ async function UltimaSemana() {
   const summary = await getWeekSummary(start)
   if (!summary) {
     return (
-      <Link
-        href="/atleta/semanas"
-        className="mb-4 flex items-center justify-between gap-4 rounded-xl border bg-card p-5 transition-colors hover:border-primary/50"
-      >
+      <Card interactive render={<Link href="/atleta/semanas" />} className="mb-4 flex-row items-center justify-between gap-4 px-4">
         <span>
           <span className="block font-heading text-lg font-bold">Resumos semanais</span>
           <span className="text-sm text-muted-foreground">Toda segunda-feira, a sua semana vira uma apresentação.</span>
         </span>
         <ArrowRightIcon className="size-5 shrink-0 text-primary" />
-      </Link>
+      </Card>
     )
   }
   return (
@@ -140,7 +137,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
       <div className="mt-3 grid gap-3 md:mt-4 md:gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Check-in diário</CardTitle>
+            <CardTitle>Check-in diário</CardTitle>
             <CardDescription>30 segundos ao acordar · alimenta a prontidão</CardDescription>
           </CardHeader>
           <CardContent>
@@ -150,7 +147,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Medidas corporais</CardTitle>
+            <CardTitle>Medidas corporais</CardTitle>
             <CardDescription>{nextMeasurement}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -160,7 +157,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Zonas de frequência cardíaca</CardTitle>
+            <CardTitle>Zonas de frequência cardíaca</CardTitle>
             <CardDescription>
               {athlete.heartRate.max
                 ? `FC máx. ${athlete.heartRate.max} bpm (${athlete.heartRate.source === "informada" ? "informada" : "estimada pela idade"})`
@@ -185,7 +182,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Equipamentos e saúde</CardTitle>
+            <CardTitle>Equipamentos e saúde</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">
@@ -193,7 +190,7 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
                 <span className="text-sm text-muted-foreground">Nenhum equipamento cadastrado.</span>
               )}
               {athlete.equipment.map((item) => (
-                <Badge key={item} variant="secondary" className="h-7 px-3 text-xs">
+                <Badge key={item} variant="secondary">
                   {item}
                 </Badge>
               ))}
@@ -244,17 +241,18 @@ async function Atleta({ searchParams }: Pick<PageProps<"/atleta">, "searchParams
 
       {curator && (
         <Card className="mt-6 md:mt-8">
-            <CardHeader>
-              <CardTitle className="text-lg font-bold">Curadoria de exercícios</CardTitle>
-              <CardDescription>Revise e aprove os exercícios do catálogo antes de chegarem aos atletas.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button nativeButton={false} render={<Link href="/curadoria" />}>
-                Abrir curadoria
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+          <CardHeader>
+            <CardTitle>Cuidar do app</CardTitle>
+            <CardDescription>Revise os exercícios do catálogo antes de chegarem aos atletas e consulte as peças da interface.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <ButtonLink href="/curadoria">Abrir curadoria</ButtonLink>
+            <ButtonLink href="/design-system" variant="outline">
+              Design System
+            </ButtonLink>
+          </CardContent>
+        </Card>
+      )}
 
       <SignOutButton className="mt-6 w-full justify-center border md:hidden" />
     </>

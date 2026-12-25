@@ -12,7 +12,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside
         id="app-sidebar"
         aria-label="Menu"
-        className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 overflow-x-hidden border-r bg-sidebar px-4 py-7 transition-[width,padding] duration-200 ease-out motion-reduce:transition-none md:flex sidebar-collapsed:w-[4.5rem] sidebar-collapsed:px-3"
+        className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 overflow-x-hidden border-r bg-sidebar px-4 py-7 transition-[width,padding] duration-(--duration-base) ease-out motion-reduce:transition-none md:flex sidebar-collapsed:w-[4.5rem] sidebar-collapsed:px-3"
       >
         <div className="flex items-center justify-between gap-2 pl-3 sidebar-collapsed:flex-col sidebar-collapsed:gap-5 sidebar-collapsed:pl-0">
           <Brand className="sidebar-collapsed:hidden" />
@@ -32,8 +32,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
-          <div className="flex h-14 items-center">
+        <header className="sticky top-0 z-(--z-header) flex items-center justify-between border-b bg-background/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+          <div className="flex h-(--header-height) items-center">
             <Brand />
           </div>
           <div className="flex items-center gap-1">
@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-12">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-[calc(var(--nav-height)+1.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-12">
           {children}
         </main>
       </div>

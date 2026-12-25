@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ChevronDownIcon, MinusIcon, PlusIcon, InfoIcon, Undo2Icon, XIcon } from "lucide-react"
+import { ChevronDownIcon, MinusIcon, PlusIcon, Undo2Icon, XIcon } from "lucide-react"
 
+import { GoalProgress } from "@/components/app/goal-progress"
+import { Notice } from "@/components/app/notice"
 import { Button } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
 import { toast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 import { formatLiters, formatMl, goalReason, WATER_MAX_ML, WATER_MIN_ML, WATER_PRESETS, type WaterEntry } from "@/lib/water"
@@ -26,40 +27,23 @@ export function WaterProgress({ water, className }: { water: WaterState; classNa
   const v = waterView(water)
   const extra = goalReason(water)
   return (
-    <div className={cn("flex flex-col gap-2.5", className)}>
-      <div className="flex items-end justify-between gap-3">
-        <p className={cn("metric text-4xl", v.reached && "text-success")}>
-          {formatLiters(v.totalMl)}
-          <span className="ml-1 text-lg font-semibold text-muted-foreground">/ {formatLiters(water.goal)} L</span>
-        </p>
-        <p className="flex items-center gap-1.5 pb-1 text-sm text-muted-foreground" aria-live="polite">
-          {v.reached ? (
-            <>
-              <WaterGoalIcon className="size-4" />
-              <span className="font-medium text-success">Meta batida</span>
-            </>
-          ) : v.totalMl === 0 ? (
-            "Nada hoje ainda"
-          ) : (
-            `Faltam ${formatMl(v.missingMl)}`
-          )}
-        </p>
-      </div>
-      <Progress
-        value={v.pct}
-        aria-label="Água de hoje em relação à meta"
-        className={cn(
-          "[&_[data-slot=progress-track]]:h-2.5",
-          v.reached ? "[&_[data-slot=progress-indicator]]:bg-success" : "[&_[data-slot=progress-indicator]]:bg-water"
-        )}
-      />
+    <GoalProgress
+      value={formatLiters(v.totalMl)}
+      goal={`${formatLiters(water.goal)} L`}
+      pct={v.pct}
+      reached={v.reached}
+      status={v.totalMl === 0 ? "Nada hoje ainda" : `Faltam ${formatMl(v.missingMl)}`}
+      tone="water"
+      label="Água de hoje em relação à meta"
+      icon={<WaterGoalIcon className="size-4" />}
+      className={className}
+    >
       {extra && !v.reached && (
-        <p className="flex items-start gap-2 rounded-lg border border-info/40 bg-info/10 p-2.5 text-xs text-foreground">
-          <InfoIcon className="mt-px size-3.5 shrink-0 text-info" />
+        <Notice tone="info" size="sm">
           Meta maior hoje: {extra}.
-        </p>
+        </Notice>
       )}
-    </div>
+    </GoalProgress>
   )
 }
 
@@ -186,7 +170,6 @@ export function WaterLogger({ className }: { className?: string }) {
           </Button>
           <Button
             type="button"
-            className="h-9 px-4"
             disabled={!(draft >= WATER_MIN_ML && draft <= WATER_MAX_ML)}
             onClick={logCustom}
           >
@@ -195,13 +178,13 @@ export function WaterLogger({ className }: { className?: string }) {
         </div>
       )}
 
-      <div className="flex min-h-9 items-center justify-between gap-2" aria-live="polite">
+      <div className="flex min-h-(--control-sm) items-center justify-between gap-2" aria-live="polite">
         {lastVisible ? (
           <>
             <span className="text-sm text-muted-foreground">
               <span className="font-medium text-foreground">+{lastVisible.ml} mL</span> registrado
             </span>
-            <Button type="button" variant="ghost" size="sm" className="h-9 px-3" onClick={undo}>
+            <Button type="button" variant="ghost" size="sm" onClick={undo}>
               <Undo2Icon />
               Desfazer
             </Button>
@@ -211,7 +194,7 @@ export function WaterLogger({ className }: { className?: string }) {
             type="button"
             onClick={() => setShowList((s) => !s)}
             aria-expanded={showList}
-            className="-ml-1 flex h-9 items-center gap-1 rounded-md px-1 text-sm text-muted-foreground hover:text-foreground"
+            className="relative touch-target -ml-1 flex h-(--control-sm) items-center gap-1 rounded-md px-1 text-sm text-muted-foreground hover:text-foreground"
           >
             {entries.length} {entries.length === 1 ? "registro" : "registros"} hoje · último às{" "}
             {timeFormat.format(new Date(entries[0].at))}

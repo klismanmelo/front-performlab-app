@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo, useState, useSyncExternalStore } from "react"
-import Link from "next/link"
 import { DumbbellIcon, PauseIcon } from "lucide-react"
 
 import {
@@ -15,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   clearWorkoutDraft,
@@ -84,16 +84,12 @@ export function ResumeWorkoutBanner({
             </div>
           </div>
           <div className="flex gap-2 sm:shrink-0">
-            <Button variant="ghost" className="h-11 flex-1 sm:flex-none" onClick={() => setConfirming(true)}>
+            <Button variant="ghost" className="flex-1 sm:flex-none" onClick={() => setConfirming(true)}>
               Descartar
             </Button>
-            <Button
-              className="h-11 flex-[2] font-semibold sm:flex-none"
-              nativeButton={false}
-              render={<Link href={draft.href} />}
-            >
+            <ButtonLink href={draft.href} className="flex-[2] sm:flex-none">
               Continuar treino
-            </Button>
+            </ButtonLink>
           </div>
         </CardContent>
       </Card>

@@ -54,7 +54,7 @@ const MARQUEE = [
 ]
 
 const btnPrimary =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_0_40px_-8px_var(--primary)] transition-all hover:scale-[1.03] hover:bg-primary/90 active:scale-100"
+  "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-glow transition-all hover:scale-[1.03] hover:bg-primary/90 active:scale-100"
 const btnGhost =
   "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-foreground/15 bg-background/40 px-6 font-semibold backdrop-blur transition-colors hover:bg-foreground/10"
 

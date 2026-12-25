@@ -1,9 +1,11 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ChevronDownIcon, ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react"
+import { ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react"
 import { connection } from "next/server"
 
+import { Disclosure } from "@/components/app/disclosure"
+import { FilterChip } from "@/components/app/filter-chip"
 import { PageHeader } from "@/components/app/page-header"
 import { OriginBadge } from "@/components/historico/origin-badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -63,12 +65,16 @@ async function Historico({ searchParams }: Pick<PageProps<"/historico">, "search
           label="Tipo"
           options={KINDS.map((k) => ({ label: k.label, href: hrefWith(filters, { tipo: k.value }), active: tipo === k.value }))}
         />
-        <details className="group/filters" open={dias !== 30 || !!origem}>
-          <summary className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-            <SlidersHorizontalIcon className="size-4" />
-            Período e origem
-            <ChevronDownIcon className="size-4 transition-transform group-open/filters:rotate-180 motion-reduce:transition-none" />
-          </summary>
+        <Disclosure
+          open={dias !== 30 || !!origem}
+          summaryClassName="w-fit"
+          label={
+            <>
+              <SlidersHorizontalIcon className="size-4" />
+              Período e origem
+            </>
+          }
+        >
           <div className="mt-2 flex flex-col gap-3 md:flex-row md:gap-6">
             <FilterGroup
               label="Período"
@@ -81,7 +87,7 @@ async function Historico({ searchParams }: Pick<PageProps<"/historico">, "search
               options={ORIGINS.map((o) => ({ label: o.label, href: hrefWith(filters, { origem: o.value }), active: origem === o.value }))}
             />
           </div>
-        </details>
+        </Disclosure>
       </div>
 
       <p className="mb-3 text-sm text-muted-foreground">
@@ -168,18 +174,9 @@ function FilterGroup({ label, showLabel, options }: { label: string; showLabel?:
       {showLabel && <span className="text-xs text-muted-foreground">{label}</span>}
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <Link
-            key={o.label}
-            href={o.href}
-            scroll={false}
-            aria-current={o.active ? "true" : undefined}
-            className={cn(
-              "flex h-10 items-center rounded-full border px-4 text-sm transition-colors",
-              o.active ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
-            )}
-          >
+          <FilterChip key={o.label} href={o.href} active={o.active}>
             {o.label}
-          </Link>
+          </FilterChip>
         ))}
       </div>
     </div>

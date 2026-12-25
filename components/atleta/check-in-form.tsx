@@ -3,9 +3,9 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
+import { FormField } from "@/components/app/form-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
 import { formatNumber, parseDecimal } from "@/lib/format"
@@ -69,26 +69,22 @@ export function CheckInForm({ today, onSaved }: { today: CheckInValues | null; o
     <form className="flex flex-col gap-4" onSubmit={submit}>
       <div className="grid grid-cols-2 gap-3">
         {fields.map((f) => (
-          <div key={f.id} className="flex flex-col gap-2">
-            <Label htmlFor={`ci-${f.id}`} className="text-xs font-normal text-muted-foreground">
-              {f.label}
-            </Label>
+          <FormField key={f.id} id={`ci-${f.id}`} label={f.label}>
             <Input
               id={`ci-${f.id}`}
               placeholder={f.placeholder}
               inputMode={f.inputMode}
               value={values[f.id]}
               onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
-              className="h-11"
             />
-          </div>
+          </FormField>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
         {today ? "Você já fez o check-in hoje: salvar de novo atualiza." : "Um check-in por dia."} Sono, VFC e
         FC de repouso vêm sozinhos do Apple Health.
       </p>
-      <Button type="submit" size="lg" className="h-12 text-base font-semibold" disabled={saving}>
+      <Button type="submit" size="lg" disabled={saving}>
         {saving ? "Salvando…" : today ? "Atualizar check-in" : "Salvar check-in"}
       </Button>
     </form>

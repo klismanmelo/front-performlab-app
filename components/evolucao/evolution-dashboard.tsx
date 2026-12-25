@@ -56,17 +56,18 @@ export function EvolutionDashboard({
         title="Evolução"
         actions={
           <ToggleGroup
+            variant="segmented"
             value={[period]}
             onValueChange={(v) => v[0] && setPeriod(v[0] as EvolutionPeriod)}
             spacing={1}
-            className="w-full rounded-xl border bg-card p-1 md:w-auto"
+            className="md:w-auto"
             aria-label="Período"
           >
             {evolutionPeriods.map((p) => (
               <ToggleGroupItem
                 key={p.value}
                 value={p.value}
-                className="h-9 flex-1 px-3 data-pressed:bg-primary data-pressed:font-semibold data-pressed:text-primary-foreground md:flex-none"
+                className="px-3"
               >
                 {p.label}
               </ToggleGroupItem>
@@ -272,7 +273,7 @@ function WaterSection({ data, goal }: { data: Evolution["health"]["series"]; goa
 /** Título do card com o "ⓘ" que explica o que ele mostra. */
 function InfoTitle({ info, children }: { info: MetricInfo; children: React.ReactNode }) {
   return (
-    <CardTitle className="flex items-center gap-1 text-lg font-bold">
+    <CardTitle className="flex items-center gap-1">
       {children}
       <InfoHint info={info} />
     </CardTitle>
@@ -294,7 +295,7 @@ function EmptyText({ children }: { children: React.ReactNode }) {
 /** Marca os números que vêm do Strava (cache de até 7 dias). */
 function StravaBadge() {
   return (
-    <Badge variant="outline" className="col-start-2 row-start-1 self-start justify-self-end border-strava/40 text-strava">
+    <Badge variant="strava" className="col-start-2 row-start-1 self-start justify-self-end">
       Strava
     </Badge>
   )

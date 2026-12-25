@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { ChevronLeftIcon } from "lucide-react"
 
+import { Disclosure } from "@/components/app/disclosure"
+import { StatCard } from "@/components/app/stat-card"
 import { HrChart } from "@/components/historico/hr-chart"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatNumber } from "@/lib/format"
@@ -10,17 +12,11 @@ export type Stat = { label: string; value: string; hint?: string }
 /** Números do treino em grade: duração, RPE, carga, FC... */
 export function StatGrid({ stats }: { stats: Stat[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {stats.map((s) => (
-        <Card key={s.label} className="gap-1 py-4">
-          <CardContent className="px-4">
-            <dt className="text-xs text-muted-foreground">{s.label}</dt>
-            <dd className="text-2xl font-bold tabular-nums">{s.value}</dd>
-            {s.hint && <dd className="text-xs text-muted-foreground">{s.hint}</dd>}
-          </CardContent>
-        </Card>
+        <StatCard key={s.label} {...s} />
       ))}
-    </dl>
+    </div>
   )
 }
 
@@ -70,7 +66,7 @@ export function WatchCard({ watch, title = "Apple Watch" }: { watch: WatchBlock;
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg font-bold">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         <CardDescription>Gravado no relógio e importado do app Saúde.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -78,8 +74,7 @@ export function WatchCard({ watch, title = "Apple Watch" }: { watch: WatchBlock;
           <div>
             <p className="mb-2 text-sm font-medium">Frequência cardíaca (bpm)</p>
             <HrChart data={watch.hr} />
-            <details className="mt-2 text-sm">
-              <summary className="cursor-pointer text-xs text-muted-foreground">Ver FC em tabela</summary>
+            <Disclosure label="Ver FC em tabela" className="mt-1">
               <table className="mt-2 w-full max-w-xs text-xs">
                 <thead>
                   <tr className="text-left text-muted-foreground">
@@ -96,7 +91,7 @@ export function WatchCard({ watch, title = "Apple Watch" }: { watch: WatchBlock;
                   ))}
                 </tbody>
               </table>
-            </details>
+            </Disclosure>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">O relógio não enviou a FC minuto a minuto deste treino.</p>

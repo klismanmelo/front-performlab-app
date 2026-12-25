@@ -35,6 +35,18 @@ O `npm run dev` faz, nesta ordem (script `predev`):
 O banco continua rodando em segundo plano depois que você para o Next.
 Para desligar: `npm run db:stop`. Para checar a conexão: http://localhost:3000/api/health.
 
+## Design System
+
+A página `/design-system` (para contas ADMIN ou CURATOR) mostra os tokens com o valor atual e todos os componentes funcionando.
+
+| Onde | O que fica |
+| --- | --- |
+| `app/globals.css` | Tokens: cores, fontes, cantos, sombras, alturas, camadas e duração |
+| `components/ui/` | Peças básicas: botão, campo, cartão, selo, janela, menu, abas, progresso |
+| `components/app/` | Peças do Prime Atleta: `Notice`, `FormField`, `GoalProgress`, `StatCard`, `ChoiceButton`, `FilterChip`, `Disclosure`, `PageHeader` |
+
+Regras: variação nova entra no componente, não na tela; cor vem do token; link com cara de botão é `ButtonLink`; tudo que se toca tem 44px de área; estado leva ícone ou texto. `lib/design-system.test.ts` falha quando uma tela usa código de cor solto ou refaz a altura de botão e campo.
+
 ## Banco de dados
 
 | Script | O que faz |

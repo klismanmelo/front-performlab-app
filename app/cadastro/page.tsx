@@ -16,7 +16,7 @@ export default function CadastroPage() {
     <div className="mx-auto flex max-w-md flex-col gap-4 pt-6 md:pt-16">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Criar conta</CardTitle>
+          <CardTitle as="h1" className="text-2xl">Criar conta</CardTitle>
           <CardDescription>
             Com a conta você registra treinos, check-ins e os dados do Apple Saúde. O Strava é opcional e pode
             ser conectado depois, na tela Atleta.

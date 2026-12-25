@@ -13,6 +13,11 @@ const badgeVariants = cva(
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
           "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+        success: "border-success/30 bg-success/12 text-success",
+        warning: "border-warning/30 bg-warning/12 text-warning",
+        info: "border-info/30 bg-info/12 text-info",
+        water: "border-water/30 bg-water/12 text-water",
+        strava: "border-strava/40 text-foreground [&>svg]:text-strava",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:

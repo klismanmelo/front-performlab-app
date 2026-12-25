@@ -1,11 +1,10 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { connection } from "next/server"
 
 import { BrandMark } from "@/components/app/brand"
 import { WeekShow } from "@/components/resumo/week-show"
-import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { weekRangeLabel } from "@/lib/dates"
 import { requirePageSession } from "@/lib/services/session"
 import { getWeekSummary, lastClosedWeek, parseWeek } from "@/lib/services/weekly-summary"
@@ -45,12 +44,12 @@ async function Resumo({ searchParams }: Pick<PageProps<"/atleta/semanas/resumo">
             O resumo nasce dos seus treinos e das noites medidas pelo relógio. Registre um treino e o próximo já sai com história para contar.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Button size="lg" nativeButton={false} render={<Link href="/treino" />}>
+            <ButtonLink href="/treino" size="lg">
               Registrar treino
-            </Button>
-            <Button size="lg" variant="outline" nativeButton={false} render={<Link href="/atleta/semanas" />}>
+            </ButtonLink>
+            <ButtonLink href="/atleta/semanas" size="lg" variant="outline">
               Resumos semanais
-            </Button>
+            </ButtonLink>
           </div>
         </div>
       </main>

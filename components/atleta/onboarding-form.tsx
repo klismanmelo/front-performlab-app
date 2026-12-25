@@ -48,10 +48,10 @@ export function OnboardingForm({ name }: { name: string }) {
     >
       <ProfileFields form={form} onChange={(key, value) => setForm((f) => ({ ...f, [key]: value }))} />
       <div className="flex flex-col gap-2 pt-2">
-        <Button type="submit" size="lg" className="h-11" disabled={saving !== null}>
+        <Button type="submit" disabled={saving !== null}>
           {saving === "save" ? "Salvando…" : "Salvar e começar"}
         </Button>
-        <Button type="button" variant="ghost" size="lg" className="h-11" disabled={saving !== null} onClick={() => finish(true)}>
+        <Button type="button" variant="ghost" disabled={saving !== null} onClick={() => finish(true)}>
           {saving === "skip" ? "Preparando…" : "Pular por agora"}
         </Button>
       </div>

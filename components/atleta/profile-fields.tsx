@@ -1,7 +1,7 @@
 "use client"
 
+import { FormField } from "@/components/app/form-field"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { formatNumber, parseDecimal } from "@/lib/format"
@@ -54,48 +54,37 @@ export function ProfileFields({
 
   return (
     <>
-      <Field id="p-name" label="Nome">
-        <Input id="p-name" value={form.name} onChange={set("name")} required className="h-11" />
-      </Field>
+      <FormField id="p-name" label="Nome">
+        <Input id="p-name" value={form.name} onChange={set("name")} required />
+      </FormField>
       <div className="grid grid-cols-2 gap-3">
-        <Field id="p-birth" label="Nascimento">
-          <Input id="p-birth" type="date" value={form.birthDate} onChange={set("birthDate")} className="h-11" />
-        </Field>
-        <Field id="p-height" label="Altura (cm)">
-          <Input id="p-height" inputMode="decimal" value={form.heightCm} onChange={set("heightCm")} className="h-11" />
-        </Field>
-        <Field id="p-position" label="Posição">
-          <Input id="p-position" placeholder="Meia" value={form.position} onChange={set("position")} className="h-11" />
-        </Field>
-        <Field id="p-foot" label="Pé dominante">
-          <NativeSelect id="p-foot" value={form.dominantFoot} onChange={set("dominantFoot")} className="w-full [&_select]:h-11">
+        <FormField id="p-birth" label="Nascimento">
+          <Input id="p-birth" type="date" value={form.birthDate} onChange={set("birthDate")} />
+        </FormField>
+        <FormField id="p-height" label="Altura (cm)">
+          <Input id="p-height" inputMode="decimal" value={form.heightCm} onChange={set("heightCm")} />
+        </FormField>
+        <FormField id="p-position" label="Posição">
+          <Input id="p-position" placeholder="Meia" value={form.position} onChange={set("position")} />
+        </FormField>
+        <FormField id="p-foot" label="Pé dominante">
+          <NativeSelect id="p-foot" value={form.dominantFoot} onChange={set("dominantFoot")} className="w-full">
             <NativeSelectOption value="">—</NativeSelectOption>
             <NativeSelectOption value="RIGHT">Direito</NativeSelectOption>
             <NativeSelectOption value="LEFT">Esquerdo</NativeSelectOption>
             <NativeSelectOption value="BOTH">Ambos</NativeSelectOption>
           </NativeSelect>
-        </Field>
+        </FormField>
       </div>
-      <Field id="p-maxhr" label="FC máxima (opcional; senão, 220 − idade)">
-        <Input id="p-maxhr" inputMode="numeric" value={form.maxHeartRate} onChange={set("maxHeartRate")} className="h-11" />
-      </Field>
-      <Field id="p-equipment" label="Equipamentos (separados por vírgula)">
-        <Input id="p-equipment" value={form.equipment} onChange={set("equipment")} className="h-11" />
-      </Field>
-      <Field id="p-injuries" label="Lesões e restrições">
+      <FormField id="p-maxhr" label="FC máxima (bpm)" hint="Opcional. Sem ela, vale 220 − idade.">
+        <Input id="p-maxhr" inputMode="numeric" value={form.maxHeartRate} onChange={set("maxHeartRate")} />
+      </FormField>
+      <FormField id="p-equipment" label="Equipamentos" hint="Separe por vírgula.">
+        <Input id="p-equipment" value={form.equipment} onChange={set("equipment")} />
+      </FormField>
+      <FormField id="p-injuries" label="Lesões e restrições">
         <Textarea id="p-injuries" value={form.injuries} onChange={set("injuries")} />
-      </Field>
+      </FormField>
     </>
-  )
-}
-
-function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
-        {label}
-      </Label>
-      {children}
-    </div>
   )
 }

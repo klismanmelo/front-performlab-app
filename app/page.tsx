@@ -18,7 +18,7 @@ import { WeekCard } from "@/components/painel/week-card"
 import { WeeklyLoadChart } from "@/components/painel/weekly-load-chart"
 import { GameDayButton, GameDayCard } from "@/components/jogo/game-day-card"
 import { ResumeWorkoutBanner } from "@/components/treino/resume-workout-banner"
-import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -78,15 +78,10 @@ async function Painel() {
         actions={
           <>
             <GameDayButton />
-            <Button
-              size="lg"
-              className="h-11 flex-[1.6] px-5 text-base font-semibold md:flex-none"
-              nativeButton={false}
-              render={<Link href="/treino" />}
-            >
+            <ButtonLink href="/treino" size="lg" className="flex-[1.6] md:flex-none">
               <PlayIcon className="fill-current" />
               Iniciar treino
-            </Button>
+            </ButtonLink>
           </>
         }
       />
@@ -192,7 +187,7 @@ async function Painel() {
 
       <Card className="mt-3 md:mt-4">
         <CardHeader>
-          <CardTitle className="flex items-center gap-1 text-lg font-bold">
+          <CardTitle className="flex items-center gap-1">
             Carga semanal
             <InfoHint info={weeklyLoadInfo} />
           </CardTitle>
@@ -281,11 +276,11 @@ function RecentSessions({
   return (
     <Card className="mt-3 md:mt-4">
       <CardHeader>
-        <CardTitle className="text-lg font-bold">Últimas sessões</CardTitle>
+        <CardTitle>Últimas sessões</CardTitle>
         <CardAction>
-          <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link href="/historico" />}>
+          <ButtonLink href="/historico" variant="link" size="inline">
             Ver histórico
-          </Button>
+          </ButtonLink>
         </CardAction>
       </CardHeader>
       <CardContent>

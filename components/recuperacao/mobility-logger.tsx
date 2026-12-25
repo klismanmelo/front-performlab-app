@@ -41,17 +41,17 @@ export function MobilityLogger() {
     <div className="flex flex-col gap-2">
       <p className="text-xs text-muted-foreground">Fez sem o Watch? Registre aqui.</p>
       <ToggleGroup
+        variant="segmented"
+        size="sm"
         value={[kind]}
         onValueChange={(v) => v[0] && setKind(v[0] as MobilityKind)}
         spacing={1}
-        className="w-full flex-wrap rounded-xl border bg-card p-1"
         aria-label="Tipo"
       >
         {(Object.keys(MOBILITY_KINDS) as MobilityKind[]).map((k) => (
           <ToggleGroupItem
             key={k}
             value={k}
-            className="h-8 flex-1 px-2 text-xs data-pressed:bg-primary data-pressed:font-semibold data-pressed:text-primary-foreground"
           >
             {MOBILITY_KINDS[k]}
           </ToggleGroupItem>
@@ -59,7 +59,7 @@ export function MobilityLogger() {
       </ToggleGroup>
       <div className="grid grid-cols-3 gap-2">
         {MOBILITY_PRESETS.map((min) => (
-          <Button key={min} variant="outline" className="h-11 text-base font-semibold" disabled={pending} onClick={() => add(min)}>
+          <Button key={min} variant="outline" disabled={pending} onClick={() => add(min)}>
             <PlusIcon />
             {min} min
           </Button>

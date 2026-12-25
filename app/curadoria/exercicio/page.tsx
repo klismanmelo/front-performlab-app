@@ -8,7 +8,7 @@ import { ChevronLeftIcon } from "lucide-react"
 import { PageHeader } from "@/components/app/page-header"
 import { ExerciseEditor } from "@/components/curadoria/exercise-editor"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { relationLabels, sourceLabels, statusLabels } from "@/lib/exercises/labels"
@@ -52,10 +52,10 @@ async function CuradoriaExercicio({ searchParams }: Pick<PageProps<"/curadoria/e
 
   return (
     <>
-      <Button variant="ghost" size="sm" className="mb-2 -ml-2" nativeButton={false} render={<Link href="/curadoria" />}>
+      <ButtonLink href="/curadoria" variant="ghost" size="sm" className="mb-2 -ml-2">
         <ChevronLeftIcon data-icon="inline-start" />
         Curadoria
-      </Button>
+      </ButtonLink>
       <PageHeader
         eyebrow={
           <>
@@ -105,7 +105,7 @@ async function CuradoriaExercicio({ searchParams }: Pick<PageProps<"/curadoria/e
         <aside className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle className="font-bold">Revisão</CardTitle>
+              <CardTitle>Revisão</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm">
               <p>
@@ -132,7 +132,7 @@ async function CuradoriaExercicio({ searchParams }: Pick<PageProps<"/curadoria/e
 
           <Card>
             <CardHeader>
-              <CardTitle className="font-bold">Progressões e variações</CardTitle>
+              <CardTitle>Progressões e variações</CardTitle>
             </CardHeader>
             <CardContent>
               {relations.length === 0 ? (

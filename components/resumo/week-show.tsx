@@ -153,7 +153,7 @@ export function WeekShow({ facts, report, rangeLabel }: Props) {
             className={cn(
               "flex h-12 items-center gap-2 rounded-full px-6 font-semibold transition-transform active:scale-[0.98]",
               index === 0
-                ? "bg-primary text-primary-foreground shadow-[0_0_48px_-8px_var(--primary)] hover:scale-[1.03]"
+                ? "bg-primary text-primary-foreground shadow-glow hover:scale-[1.03]"
                 : "border border-foreground/15 hover:bg-foreground/10"
             )}
           >
@@ -663,7 +663,7 @@ function EndActions({ onShare, onReplay }: { onShare: () => void; onReplay: () =
       <button
         type="button"
         onClick={onShare}
-        className="flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_0_48px_-8px_var(--primary)] transition-transform hover:scale-[1.03] active:scale-[0.98]"
+        className="flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-[1.03] active:scale-[0.98]"
       >
         <Share2Icon className="size-4" />
         Compartilhar minha semana

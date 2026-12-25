@@ -6,7 +6,7 @@ export type StatCardData = {
   label: string
   value: string
   unit?: string
-  hint: string
+  hint?: string
   trend?: Trend
   /** Explicação do card (o "ⓘ" ao lado do título). */
   info?: MetricInfo

@@ -21,7 +21,7 @@ export function WaterCard({ water }: { water: WaterTodayData }) {
   return (
     <Card className="mt-3 md:mt-4">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg font-bold">
+        <CardTitle className="flex items-center gap-2">
           <DropletIcon className="size-4 text-water" />
           Água
           <InfoHint info={waterInfo(todayMl, goal, reason)} />

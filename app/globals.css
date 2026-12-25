@@ -65,6 +65,16 @@
     --radius-2xl: 1.5rem;
     --radius-3xl: 2rem;
     --radius-4xl: 2.5rem;
+    /* Elevação: no escuro, a camada de cima é mais clara (background, card,
+       popover). A sombra só separa o que flutua: sm em peças, md em menus,
+       lg em avisos, 2xl em vitrines. glow é a luz da marca, só na divulgação. */
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 55%);
+    --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 65%);
+    --shadow-2xl: 0 24px 56px -12px rgb(0 0 0 / 70%);
+    --shadow-glow: 0 0 44px -8px var(--primary);
+    /* Movimento: arranca rápido e assenta. */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /*
@@ -123,6 +133,22 @@
     --zone-4: var(--warning);
     --zone-5: var(--destructive);
     --radius: 0.75rem;
+    /* Altura de botões e campos. 44px é o mínimo confortável para o dedo: a
+       versão sm tem 36px à vista e completa a área de toque por fora. */
+    --control-sm: 2.25rem;
+    --control: 2.75rem;
+    --control-lg: 3rem;
+    /* Barras fixas do app no celular */
+    --header-height: 3.5rem;
+    --nav-height: 4rem;
+    /* Camadas, de baixo para cima. Janelas, menus e avisos ficam em 50. */
+    --z-sticky: 20;
+    --z-header: 30;
+    --z-nav: 40;
+    /* Duração: resposta ao toque, troca de estado e entrada de conteúdo */
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-slow: 450ms;
     --sidebar: #080b0c;
     --sidebar-foreground: #d3dad7;
     --sidebar-primary: var(--primary);
@@ -164,6 +190,20 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+}
+
+/* Completa a área de toque até 44px sem mudar o tamanho do elemento.
+   O elemento precisa ter posição (relative ou absolute). */
+@utility touch-target {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--control));
+    height: max(100%, var(--control));
+    translate: -50% -50%;
+  }
 }
 
 /* Fundo quadriculado: mostra que a imagem é transparente (prévia dos adesivos). */

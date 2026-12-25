@@ -79,10 +79,7 @@ async function Semanas() {
           <ul className="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
             {older.map(({ facts, report }) => (
               <li key={facts.start}>
-                <Link
-                  href={`/atleta/semanas/resumo?semana=${facts.start}`}
-                  className="flex h-full flex-col gap-4 rounded-xl border bg-card p-5 transition-colors hover:border-primary/50 focus-visible:border-primary/50"
-                >
+                <Card interactive render={<Link href={`/atleta/semanas/resumo?semana=${facts.start}`} />} className="h-full px-4">
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-sm text-muted-foreground">{weekRangeLabel(facts.start)}</p>
                     {report.score !== null && (
@@ -99,7 +96,7 @@ async function Semanas() {
                     <p className="text-sm text-muted-foreground">{weekTeaser(facts)}</p>
                     <MiniWeekBars days={facts.days} />
                   </div>
-                </Link>
+                </Card>
               </li>
             ))}
           </ul>

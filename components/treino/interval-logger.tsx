@@ -1,15 +1,16 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { PauseIcon, PlayIcon, SkipForwardIcon, SquareIcon } from "lucide-react"
 
+import { FormField } from "@/components/app/form-field"
 import { PageHeader } from "@/components/app/page-header"
 import { WorkoutSavedDrawer } from "@/components/compartilhar/share-buttons"
+import { RpeScale } from "@/components/treino/rpe-scale"
 import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
@@ -220,7 +221,7 @@ export function IntervalLogger({ data }: { data: IntervalForLogger }) {
       <div className="grid gap-4 lg:grid-cols-[1fr_320px] lg:items-start">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base font-bold">
+            <CardTitle>
               {p.rounds} rounds · {intervalBlocksLabel(p)}
             </CardTitle>
             <CardDescription>
@@ -279,18 +280,18 @@ export function IntervalLogger({ data }: { data: IntervalForLogger }) {
 
             <div className="flex flex-wrap gap-2">
               {!run ? (
-                <Button size="lg" className="h-12 flex-1 text-base" onClick={start}>
+                <Button size="lg" className="flex-1" onClick={start}>
                   <PlayIcon /> Começar
                 </Button>
               ) : !finished ? (
                 <>
-                  <Button size="lg" variant="outline" className="h-12 flex-1" onClick={togglePause}>
+                  <Button size="lg" variant="outline" className="flex-1" onClick={togglePause}>
                     {run.pausedAt ? <PlayIcon /> : <PauseIcon />} {run.pausedAt ? "Continuar" : "Pausar"}
                   </Button>
-                  <Button size="lg" variant="outline" className="h-12 flex-1" onClick={skipRest} disabled={ph.kind === "work"}>
+                  <Button size="lg" variant="outline" className="flex-1" onClick={skipRest} disabled={ph.kind === "work"}>
                     <SkipForwardIcon /> Pular descanso
                   </Button>
-                  <Button size="lg" variant="ghost" className="h-12" onClick={finish}>
+                  <Button size="lg" variant="ghost" onClick={finish}>
                     <SquareIcon /> Encerrar
                   </Button>
                 </>
@@ -301,47 +302,27 @@ export function IntervalLogger({ data }: { data: IntervalForLogger }) {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base font-bold">Ao finalizar</CardTitle>
+            <CardTitle>Ao finalizar</CardTitle>
             <CardDescription>
               {finished ? `${Math.max(1, Math.round((run!.endedAt! - run!.startedAt) / 60_000))} min de treino` : "Salve quando o timer acabar (ou ao encerrar antes)."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label>Esforço percebido (RPE)</Label>
-              <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Esforço percebido">
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    role="radio"
-                    aria-checked={rpe === n}
-                    onClick={() => setRpe(n)}
-                    className={cn(
-                      "h-11 rounded-lg border bg-input/30 font-heading text-base font-semibold tabular-nums transition-colors hover:bg-input/50",
-                      rpe === n && "border-primary bg-primary text-primary-foreground hover:bg-primary"
-                    )}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="notas-intervalado">Notas</Label>
+            <RpeScale value={rpe} onChange={setRpe} />
+            <FormField id="notas-intervalado" label="Notas">
               <Textarea
                 id="notas-intervalado"
                 placeholder="Ex.: grama sintética, perna pesada no round 5"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
-            </div>
-            <Button size="lg" className="h-12 text-base" onClick={save} disabled={!finished || saving}>
+            </FormField>
+            <Button size="lg" onClick={save} disabled={!finished || saving}>
               {saving ? "Salvando…" : "Salvar treino"}
             </Button>
-            <Button variant="ghost" render={<Link href="/treino?trocar=1" />} nativeButton={false}>
+            <ButtonLink href="/treino?trocar=1" variant="ghost">
               Escolher outro treino
-            </Button>
+            </ButtonLink>
           </CardContent>
         </Card>
       </div>

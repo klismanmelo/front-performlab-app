@@ -72,7 +72,7 @@ async function Session({ searchParams }: Pick<PageProps<"/historico/sessao">, "s
         {s.exercises.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-bold">Exercícios</CardTitle>
+              <CardTitle>Exercícios</CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="divide-y">
@@ -90,7 +90,7 @@ async function Session({ searchParams }: Pick<PageProps<"/historico/sessao">, "s
         {(s.notes || s.equipment.length > 0 || s.weather || s.stravaActivityId || (volume > 0 && (s.energy || s.soreness))) && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-bold">Detalhes</CardTitle>
+              <CardTitle>Detalhes</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm">
               {s.notes && <p className="whitespace-pre-line">{s.notes}</p>}

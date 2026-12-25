@@ -4,9 +4,9 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { CameraIcon } from "lucide-react"
 
+import { FormField } from "@/components/app/form-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/toast"
 import { api, errorMessage } from "@/lib/api-client"
 import { formatNumber, parseDecimal } from "@/lib/format"
@@ -55,19 +55,15 @@ export function MeasurementsForm({ last }: { last: LastMeasurement }) {
     <form className="flex flex-col gap-4" onSubmit={submit}>
       <div className="grid grid-cols-2 gap-3">
         {fields.map((f) => (
-          <div key={f.id} className="flex flex-col gap-2">
-            <Label htmlFor={`m-${f.id}`} className="text-xs font-normal text-muted-foreground">
-              {f.label}
-            </Label>
+          <FormField key={f.id} id={`m-${f.id}`} label={f.label}>
             <Input
               id={`m-${f.id}`}
               placeholder={last?.[f.id] != null ? formatNumber(last[f.id]!) : "—"}
               inputMode="decimal"
               value={values[f.id]}
               onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
-              className="h-11"
             />
-          </div>
+          </FormField>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
@@ -86,7 +82,7 @@ export function MeasurementsForm({ last }: { last: LastMeasurement }) {
           </div>
         ))}
       </div>
-      <Button type="submit" variant="outline" size="lg" className="h-12 text-base" disabled={saving}>
+      <Button type="submit" variant="outline" size="lg" disabled={saving}>
         {saving ? "Salvando…" : "Salvar medidas"}
       </Button>
     </form>

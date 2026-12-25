@@ -48,7 +48,7 @@ export function ProfileDialog({ profile }: { profile: AthleteProfile }) {
         setOpen(next)
       }}
     >
-      <DialogTrigger render={<Button variant="outline" size="sm" className="h-9" />}>
+      <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <PencilIcon /> Editar perfil
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
@@ -61,7 +61,7 @@ export function ProfileDialog({ profile }: { profile: AthleteProfile }) {
           <ProfileFields form={form} onChange={(key, value) => setForm((f) => ({ ...f, [key]: value }))} />
 
           <DialogFooter>
-            <Button type="submit" size="lg" className="h-11" disabled={saving}>
+            <Button type="submit" disabled={saving}>
               {saving ? "Salvando…" : "Salvar"}
             </Button>
           </DialogFooter>

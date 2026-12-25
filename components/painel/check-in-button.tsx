@@ -12,7 +12,7 @@ export function CheckInButton() {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="secondary" className="h-10" onClick={() => setOpen(true)}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         <ClipboardCheckIcon /> Fazer check-in
       </Button>
       <Drawer open={open} onOpenChange={setOpen}>
