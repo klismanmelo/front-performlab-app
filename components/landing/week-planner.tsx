@@ -72,7 +72,7 @@ export function WeekPlanner() {
   }
 
   return (
-    <div className="rounded-3xl border bg-card/70 p-5 backdrop-blur sm:p-8">
+    <div className="rounded-xl border bg-card p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Toque nos dias em que você tem jogo <span className="text-foreground">(até 3)</span>:
@@ -87,7 +87,7 @@ export function WeekPlanner() {
               className={cn(
                 "grid size-10 place-items-center rounded-full border text-xs font-semibold transition-all",
                 games.has(i)
-                  ? "scale-105 border-football bg-football text-background shadow-[0_0_20px_-2px_var(--football)]"
+                  ? "border-football bg-football text-background"
                   : "text-muted-foreground hover:border-foreground/40 hover:text-foreground"
               )}
             >
@@ -102,7 +102,7 @@ export function WeekPlanner() {
           <div
             key={`${i}-${s.title}`}
             className={cn(
-              "landing-pop flex items-center gap-3 rounded-2xl border p-3 sm:min-h-36 sm:flex-col sm:items-start sm:justify-between",
+              "landing-pop flex items-center gap-3 rounded-lg border p-3 sm:min-h-36 sm:flex-col sm:items-start sm:justify-between",
               KIND_STYLE[s.kind]
             )}
           >

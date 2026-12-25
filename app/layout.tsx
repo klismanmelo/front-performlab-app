@@ -19,7 +19,10 @@ export const metadata: Metadata = {
     default: "Prime Atleta",
     template: "%s · Prime Atleta",
   },
-  description: "Performance do atleta: academia + futebol",
+  description: "Performance para quem pratica mais de um esporte",
+  // A imagem dos links compartilhados é app/opengraph-image.png.
+  openGraph: { siteName: "Prime Atleta", locale: "pt_BR", type: "website" },
+  twitter: { card: "summary_large_image" },
   appleWebApp: {
     capable: true,
     title: "Prime Atleta",

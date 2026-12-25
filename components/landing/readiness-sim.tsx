@@ -8,11 +8,12 @@ import { useCountUp } from "./use-in-view"
 
 /*
  * Simulação simplificada da Prontidão para a landing page. Usa os mesmos pesos
- * de lib/readiness.ts (VFC 30%, FC de repouso 20%, sono 25%, energia 15%,
- * dor 15%) e os mesmos cortes do veredito e do dia de jogo, mas troca a
+ * de lib/readiness.ts (VFC 0,30, FC de repouso 0,20, sono 0,25,
+ * energia 0,15, dor 0,15, divididos pela soma) e os mesmos cortes do veredito e do dia de jogo, mas troca a
  * comparação com os 60 dias do atleta por valores fixos.
  */
 const WEIGHTS = { hrv: 0.3, rhr: 0.2, sleep: 0.25, energy: 0.15, soreness: 0.15 }
+const TOTAL_WEIGHT = Object.values(WEIGHTS).reduce((a, w) => a + w, 0)
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
 const HRV_OPTIONS = [
@@ -48,7 +49,9 @@ export function ReadinessSim() {
     soreness: 1 - soreness / 3,
   }
   const score = Math.round(
-    (Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[]).reduce((a, k) => a + values[k] * WEIGHTS[k], 0) * 100
+    ((Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[]).reduce((a, k) => a + values[k] * WEIGHTS[k], 0) /
+      TOTAL_WEIGHT) *
+      100
   )
   const shown = useCountUp(score, true, 500)
 
@@ -68,13 +71,9 @@ export function ReadinessSim() {
   const c = 2 * Math.PI * r
 
   return (
-    <div className="grid gap-6 rounded-3xl border bg-card/70 p-5 backdrop-blur sm:p-8 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
+    <div className="grid gap-6 rounded-xl border bg-card p-5 sm:p-8 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
       <div className="flex flex-col items-center justify-center gap-5 text-center">
         <div className="relative" style={{ width: size, height: size }}>
-          <div
-            className="absolute inset-4 rounded-full blur-2xl transition-colors duration-500"
-            style={{ background: color, opacity: 0.18 }}
-          />
           <svg viewBox={`0 0 ${size} ${size}`} className="relative size-full -rotate-90" role="img" aria-label={`Prontidão ${score} de 100`}>
             <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--muted)" strokeWidth={stroke} />
             <circle
@@ -169,9 +168,9 @@ export function ReadinessSim() {
         </Control>
 
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Simulação com os mesmos pesos do app: VFC 30%, sono 25%, FC de repouso 20%, energia 15% e dor 15%. No
+          Simulação com os mesmos pesos do app: VFC 29%, sono 24%, FC de repouso 19%, energia 14% e dor 14%. No
           Prime Atleta, cada sinal é comparado com o seu próprio normal dos últimos 60 dias, e a carga da semana
-          (ACWR, monotonia) também pode baixar o veredito.
+          (carga × seu normal, monotonia) também pode baixar o veredito.
         </p>
       </div>
     </div>
@@ -198,7 +197,7 @@ function Control({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="flex items-center gap-2 text-muted-foreground [&_svg]:size-4 [&_svg]:text-primary">
+        <span className="flex items-center gap-2 text-muted-foreground [&_svg]:size-4">
           {icon}
           {label}
         </span>
@@ -219,7 +218,7 @@ function Segmented<T extends string | number>({
   onChange: (v: T) => void
 }) {
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-muted p-1">
+    <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1">
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -227,7 +226,7 @@ function Segmented<T extends string | number>({
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
           className={cn(
-            "rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+            "h-10 rounded-md px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm",
             o.value === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
           )}
         >

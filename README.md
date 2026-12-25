@@ -4,8 +4,11 @@ Gerenciamento de performance para academia + futebol. Next.js 16, React 19,
 Tailwind 4, Prisma ORM 7 e PostgreSQL.
 
 O app se chamava PerformLab. O símbolo é o A′ (desenho em `lib/brand-mark.ts`).
-A logo fica em `public/logo/` (SVG) e os ícones
-do app em `app/icon.svg`, `app/apple-icon.png` e `public/icons/`. O banco local
+A logo fica em
+`public/logo/` (SVG: horizontal, linha, vertical e símbolo, cada um para fundo
+escuro, fundo claro, branco e preto) e os ícones do app em `app/favicon.ico`,
+`app/icon.svg`, `app/apple-icon.png` e `public/icons/`. Tudo sai de
+`npx tsx scripts/brand-assets.mts`; não edite os arquivos à mão. O banco local
 continua com o nome `performlab` (`npm run db:start`) para não perder os dados
 de quem já usa, e o endereço da Vercel só muda se o projeto for renomeado lá.
 
@@ -15,7 +18,9 @@ A apresentação do app fica em `/conheca` (`app/conheca/page.tsx` e
 `components/landing/`) e abre sem login. Quem acessa a raiz `/` sem estar
 logado vai para ela; quem está logado continua indo para o Painel. As fotos
 de esportes são do [Unsplash](https://unsplash.com/license) (licença gratuita)
-e os prints do app ficam em `public/landing/`.
+e as telas do app (`tela-*.webp`, com dados de exemplo) ficam em
+`public/landing/`. A imagem que aparece ao compartilhar o link é
+`app/opengraph-image.png`.
 
 ## Rodando localmente
 
