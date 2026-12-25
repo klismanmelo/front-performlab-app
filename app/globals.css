@@ -222,21 +222,11 @@
 html:has(.landing) {
   scroll-behavior: smooth;
 }
-.landing-grid {
-  background-image:
-    linear-gradient(to right, oklch(1 0 0 / 4%) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(1 0 0 / 4%) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black, transparent);
-}
 .landing-marquee {
   animation: landing-marquee 32s linear infinite;
 }
 .landing-float {
   animation: landing-float 6s ease-in-out infinite;
-}
-.landing-ping {
-  animation: landing-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 .landing-pop {
   animation: landing-pop 450ms ease-out both;
@@ -244,15 +234,10 @@ html:has(.landing) {
 .landing-word {
   animation: landing-word 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.landing-flow {
-  background: linear-gradient(90deg, transparent, var(--primary), transparent);
-  background-size: 40% 100%;
-  background-repeat: no-repeat;
-  background-color: oklch(1 0 0 / 10%);
-  animation: landing-flow 3s linear infinite;
-}
 .landing-range {
   width: 100%;
+  height: var(--control);
+  margin-block: -0.5rem;
   accent-color: var(--primary);
   cursor: pointer;
 }
@@ -263,10 +248,6 @@ html:has(.landing) {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -10px; }
 }
-@keyframes landing-ping {
-  0% { transform: scale(1); opacity: 0.8; }
-  80%, 100% { transform: scale(1.35); opacity: 0; }
-}
 @keyframes landing-pop {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: none; }
@@ -275,12 +256,8 @@ html:has(.landing) {
   from { opacity: 0; transform: translateY(60%); }
   to { opacity: 1; transform: none; }
 }
-@keyframes landing-flow {
-  from { background-position: -40% 0; }
-  to { background-position: 140% 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .landing-marquee, .landing-float, .landing-ping, .landing-pop, .landing-word, .landing-flow {
+  .landing-marquee, .landing-float, .landing-pop, .landing-word {
     animation: none;
   }
 }

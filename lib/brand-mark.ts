@@ -3,7 +3,7 @@
  * o A é o atleta e o traço é a próxima versão dele. viewBox 0 0 100 100.
  *
  * É a fonte do desenho no código (menu, adesivos, resumo da semana). Se mudar
- * aqui, gere de novo public/logo, os ícones e os PNGs do app do iPhone.
+ * aqui, rode scripts/brand-assets.mts, que gera os logos e os ícones.
  */
 
 /** O A: pernas espelhadas, com 21 de espessura. */

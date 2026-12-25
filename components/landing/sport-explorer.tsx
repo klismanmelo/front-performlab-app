@@ -93,7 +93,7 @@ export function SportExplorer() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border bg-card lg:aspect-auto lg:min-h-[30rem]">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl border bg-card lg:aspect-auto lg:min-h-[30rem]">
         {SPORTS.map((s) => (
           <Image
             key={s.key}
@@ -110,7 +110,7 @@ export function SportExplorer() {
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
           <div className="font-heading text-4xl font-bold sm:text-6xl">{sport.name}</div>
-          <div className="mt-1 text-lg text-primary">{sport.tagline}</div>
+          <div className="mt-1 text-lg text-foreground">{sport.tagline}</div>
         </div>
       </div>
 
@@ -126,7 +126,7 @@ export function SportExplorer() {
                 onClick={() => setActive(s.key)}
                 aria-pressed={on}
                 className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-medium transition-all sm:text-sm",
+                  "flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs font-medium transition-all sm:text-sm",
                   on
                     ? "border-primary bg-primary/15 text-foreground"
                     : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
@@ -143,12 +143,10 @@ export function SportExplorer() {
           {sport.points.map((p, i) => (
             <li
               key={p}
-              className="landing-pop flex gap-3 rounded-2xl border bg-card/60 p-4 text-sm leading-relaxed"
+              className="landing-pop flex gap-3 rounded-lg border bg-card p-4 text-sm leading-relaxed"
               style={{ animationDelay: `${i * 70}ms` }}
             >
-              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-                <CheckIcon className="size-3.5" />
-              </span>
+              <CheckIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               {p}
             </li>
           ))}

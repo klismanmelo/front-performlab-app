@@ -17,7 +17,6 @@ import {
   MoonIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
-  SparklesIcon,
   WatchIcon,
   WavesIcon,
 } from "lucide-react"
@@ -25,15 +24,17 @@ import {
 import { Brand } from "@/components/app/brand"
 import { Reveal } from "@/components/landing/reveal"
 import { ReadinessSim } from "@/components/landing/readiness-sim"
+import { PhoneFrame } from "@/components/landing/phone-frame"
 import { RotatingWord } from "@/components/landing/rotating-word"
 import { ScoreRing } from "@/components/landing/score-ring"
 import { Showcase } from "@/components/landing/showcase"
 import { SportExplorer } from "@/components/landing/sport-explorer"
 import { WeekPlanner } from "@/components/landing/week-planner"
+import { ButtonLink } from "@/components/ui/button-link"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
-  title: "Prime Atleta · Performance para quem pratica mais de um esporte",
+  title: { absolute: "Prime Atleta · Performance para quem pratica mais de um esporte" },
   description:
     "Seus treinos direto do smartwatch, uma nota de prontidão de 0 a 100 todo dia e uma semana organizada em torno do futebol, da corrida, da academia e de tudo o que você ama praticar.",
 }
@@ -52,11 +53,6 @@ const MARQUEE = [
   { icon: DropletIcon, label: "Água" },
   { icon: GaugeIcon, label: "Prontidão" },
 ]
-
-const btnPrimary =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-glow transition-all hover:scale-[1.03] hover:bg-primary/90 active:scale-100"
-const btnGhost =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-foreground/15 bg-background/40 px-6 font-semibold backdrop-blur transition-colors hover:bg-foreground/10"
 
 export default function ConhecaPage() {
   return (
@@ -80,30 +76,35 @@ export default function ConhecaPage() {
 
 /* ---------------------------------- Topo ---------------------------------- */
 
+const NAV = [
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#esportes", label: "Esportes" },
+  { href: "#prontidao", label: "Prontidão" },
+  { href: "#app", label: "O app" },
+  { href: "#perguntas", label: "Perguntas" },
+]
+
 function Header() {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)]">
-      <div className="mx-3 mt-3 flex max-w-6xl items-center justify-between gap-3 rounded-full border border-white/10 bg-background/70 py-2 pr-2 pl-4 backdrop-blur-xl sm:mx-4 lg:px-5 min-[1184px]:mx-auto">
-        <Link href="/conheca" aria-label="Prime Atleta" className="shrink-0">
+    <header className="fixed inset-x-0 top-0 z-(--z-header) border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+      <div className="mx-auto flex h-(--header-height) max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
+        <Link href="/conheca" aria-label="Prime Atleta" className="flex h-10 shrink-0 items-center">
           <Brand className="text-base" />
         </Link>
-        <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-          <a href="#como-funciona" className="hover:text-foreground">Como funciona</a>
-          <a href="#esportes" className="hover:text-foreground">Esportes</a>
-          <a href="#prontidao" className="hover:text-foreground">Prontidão</a>
-          <a href="#app" className="hover:text-foreground">O app</a>
-          <a href="#perguntas" className="hover:text-foreground">Perguntas</a>
+        <nav aria-label="Seções" className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+          {NAV.map((n) => (
+            <a key={n.href} href={n.href} className="relative touch-target transition-colors hover:text-foreground">
+              {n.label}
+            </a>
+          ))}
         </nav>
-        <div className="flex items-center gap-1.5">
-          <Link href="/entrar" className="rounded-full px-3 py-1.5 text-sm font-medium hover:bg-foreground/10">
+        <div className="flex items-center gap-1">
+          <ButtonLink href="/entrar" variant="ghost" size="sm">
             Entrar
-          </Link>
-          <Link
-            href="/cadastro"
-            className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-          >
+          </ButtonLink>
+          <ButtonLink href="/cadastro" size="sm">
             Criar conta
-          </Link>
+          </ButtonLink>
         </div>
       </div>
     </header>
@@ -112,20 +113,11 @@ function Header() {
 
 function Hero() {
   return (
-    <section className="relative isolate pt-28 pb-16 sm:pt-36 lg:pb-24">
-      <div className="landing-grid pointer-events-none absolute inset-0 -z-10" />
-      <div className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[40rem] w-[60rem] -translate-x-1/2 rounded-full bg-primary/15 blur-[120px]" />
-
+    <section className="relative isolate pt-28 pb-16 sm:pt-32 lg:pb-24">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 md:px-8 lg:grid-cols-[1.05fr_1fr]">
         <div>
           <Reveal>
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              <SparklesIcon className="size-3.5" />
-              Para quem ama praticar mais de um esporte
-            </span>
-          </Reveal>
-          <Reveal delay={80}>
-            <h1 className="mt-5 text-5xl leading-[1.02] font-bold sm:text-6xl lg:text-7xl">
+            <h1 className="text-5xl leading-[1.02] font-bold sm:text-6xl lg:text-7xl">
               Para quem ama
               <br />
               <RotatingWord words={SPORT_WORDS} />
@@ -133,27 +125,27 @@ function Hero() {
               e mais um esporte.
             </h1>
           </Reveal>
-          <Reveal delay={160}>
+          <Reveal delay={100}>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              Do seu pulso para o seu painel: o Prime Atleta puxa os treinos direto do smartwatch, dá uma nota de prontidão de{" "}
+              O Prime Atleta puxa os treinos direto do smartwatch, dá uma nota de prontidão de{" "}
               <strong className="text-foreground">0 a 100</strong> todo dia e organiza a semana em torno de todos os
               esportes que você pratica. Você treina. O relógio grava. O app entende.
             </p>
           </Reveal>
-          <Reveal delay={240}>
+          <Reveal delay={200}>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/cadastro" className={btnPrimary}>
-                Começar agora <ArrowRightIcon className="size-4" />
-              </Link>
-              <a href="#prontidao" className={btnGhost}>
+              <ButtonLink href="/cadastro" size="lg">
+                Começar agora <ArrowRightIcon data-icon="inline-end" />
+              </ButtonLink>
+              <ButtonLink href="#prontidao" size="lg" variant="outline">
                 Testar a nota de prontidão
-              </a>
+              </ButtonLink>
             </div>
           </Reveal>
-          <Reveal delay={320}>
+          <Reveal delay={300}>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5"><WatchIcon className="size-4 text-primary" /> Apple Watch</span>
-              <span className="flex items-center gap-1.5"><HeartPulseIcon className="size-4 text-primary" /> Apple Health</span>
+              <span className="flex items-center gap-1.5"><WatchIcon className="size-4" /> Apple Watch</span>
+              <span className="flex items-center gap-1.5"><HeartPulseIcon className="size-4" /> Apple Health</span>
               <span className="flex items-center gap-1.5">
                 <span className="size-2.5 rounded-sm bg-strava" /> Strava
               </span>
@@ -161,84 +153,64 @@ function Hero() {
           </Reveal>
         </div>
 
-        <HeroCollage />
+        <HeroStage />
       </div>
     </section>
   )
 }
 
-function HeroCollage() {
+/**
+ * Quatro esportes em faixas no ângulo do símbolo (24°) e o app na frente. Cada
+ * faixa tem 26% da largura mais 41,8% do corte: 24° na proporção 16:15 do palco.
+ */
+const STRIPS = [
+  { src: "/landing/foto-futebol-noite.webp", alt: "Jogo de futebol à noite", left: "-20.4%", position: "42% 50%" },
+  { src: "/landing/foto-corrida.webp", alt: "Corredores ao pôr do sol", left: "7.2%", position: "50% 50%" },
+  { src: "/landing/foto-musculacao.webp", alt: "Levantamento de peso", left: "34.8%", position: "50% 50%" },
+  { src: "/landing/foto-natacao.webp", alt: "Atleta nadando", left: "62.4%", position: "50% 50%" },
+]
+
+function HeroStage() {
   return (
-    <Reveal delay={200} className="relative mx-auto w-full max-w-lg lg:max-w-none">
-      <div className="relative grid grid-cols-6 grid-rows-6 gap-3" style={{ aspectRatio: "1 / 1.02" }}>
-        <PhotoTile src="/landing/foto-futebol-noite.webp" alt="Jogo de futebol à noite" className="col-span-4 row-span-4" priority />
-        <PhotoTile src="/landing/foto-natacao.webp" alt="Atleta nadando" className="col-span-2 row-span-3" />
-        <PhotoTile src="/landing/foto-corrida.webp" alt="Corredores ao pôr do sol" className="col-span-2 row-span-3" />
-        <PhotoTile src="/landing/foto-musculacao.webp" alt="Levantamento de peso" className="col-span-2 row-span-2" />
-        <PhotoTile src="/landing/foto-yoga.webp" alt="Prática de yoga" className="col-span-2 row-span-2" />
+    <Reveal delay={150} className="relative mx-auto w-full max-w-lg lg:max-w-none">
+      <div className="relative aspect-[16/15] overflow-hidden rounded-xl">
+        {STRIPS.map((s, i) => (
+          <div
+            key={s.src}
+            className="absolute inset-y-0 w-[67.8%] [clip-path:polygon(61.65%_0,100%_0,38.35%_100%,0_100%)]"
+            style={{ left: s.left }}
+          >
+            <Image
+              src={s.src}
+              alt={s.alt}
+              fill
+              preload={i === 0}
+              sizes="(min-width: 1024px) 24rem, 70vw"
+              className="object-cover"
+              style={{ objectPosition: s.position }}
+            />
+          </div>
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/10 to-transparent" />
       </div>
-
-      {/* Card da prontidão */}
-      <div className="landing-float absolute -bottom-6 -left-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-card/90 p-3 pr-5 shadow-2xl shadow-black/50 backdrop-blur-xl sm:-left-8">
-        <ScoreRing score={86} size={64} stroke={7} numberClassName="text-lg" />
-        <div>
-          <div className="text-[10px] font-semibold tracking-[0.18em] text-primary uppercase">Prontidão de hoje</div>
-          <div className="font-heading text-base leading-tight font-bold">Pronto para<br />treinar pesado</div>
-        </div>
-      </div>
-
-      {/* Treino vindo do relógio */}
-      <div
-        className="landing-float absolute -top-5 right-2 w-56 rounded-2xl border border-white/10 bg-card/90 p-3 shadow-2xl shadow-black/50 backdrop-blur-xl sm:-right-6"
-        style={{ animationDelay: "-2.5s" }}
-      >
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="grid size-6 place-items-center rounded-full bg-primary/15 text-primary">
-            <WatchIcon className="size-3.5" />
-          </span>
-          Do Apple Watch · agora
-        </div>
-        <div className="mt-2 font-heading font-bold">Futebol · 72 min</div>
-        <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-          <Mini label="km" value="8,4" />
-          <Mini label="sprints" value="7" />
-          <Mini label="bpm" value="158" />
-        </div>
-      </div>
-
-      {/* Água */}
-      <div
-        className="landing-float absolute right-4 -bottom-8 hidden items-center gap-2 rounded-2xl border border-white/10 bg-card/90 px-3 py-2 shadow-2xl shadow-black/50 backdrop-blur-xl sm:flex"
-        style={{ animationDelay: "-4s" }}
-      >
-        <DropletIcon className="size-4 text-water" />
-        <span className="text-sm"><strong className="tabular-nums">2,8</strong> / 3,3 L</span>
-      </div>
-    </Reveal>
-  )
-}
-
-function PhotoTile({ src, alt, className, priority }: { src: string; alt: string; className?: string; priority?: boolean }) {
-  return (
-    <div className={cn("group relative overflow-hidden rounded-2xl border border-white/10", className)}>
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        priority={priority}
-        sizes="(min-width: 1024px) 30vw, 60vw"
-        className="object-cover transition-transform duration-700 group-hover:scale-110"
+      <PhoneFrame
+        shot={{
+          src: "/landing/tela-painel-celular.webp",
+          w: 780,
+          h: 1688,
+          alt: "Painel no celular: prontidão 90, treinar forte",
+        }}
+        className="absolute -bottom-8 left-1/2 w-[42%] -translate-x-1/2"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-    </div>
+    </Reveal>
   )
 }
 
 function Mini({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-muted/70 py-1">
+    <div className="rounded-md bg-muted py-1">
       <div className="metric text-sm">{value}</div>
-      <div className="text-[10px] text-muted-foreground">{label}</div>
+      <div className="text-2xs text-muted-foreground">{label}</div>
     </div>
   )
 }
@@ -255,7 +227,7 @@ function Marquee() {
             const Icon = it.icon
             return (
               <span key={i} className="flex items-center gap-2.5 font-heading text-xl font-semibold text-muted-foreground">
-                <Icon className="size-5 text-primary" />
+                <Icon className="size-5" />
                 {it.label}
               </span>
             )
@@ -271,7 +243,7 @@ function Marquee() {
 function SectionHead({ kicker, title, text, center }: { kicker: string; title: React.ReactNode; text?: string; center?: boolean }) {
   return (
     <Reveal className={cn("max-w-3xl", center && "mx-auto text-center")}>
-      <div className="eyebrow text-primary">{kicker}</div>
+      <div className="eyebrow text-muted-foreground">{kicker}</div>
       <h2 className="mt-3 text-4xl leading-tight font-bold sm:text-5xl">{title}</h2>
       {text && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{text}</p>}
     </Reveal>
@@ -316,22 +288,20 @@ function HowItWorks() {
     <Section id="como-funciona">
       <SectionHead
         kicker="Como funciona"
-        title={<>Zero digitação. <span className="text-primary">Registro direto do smartwatch.</span></>}
+        title={<>Zero digitação. Registro direto do smartwatch.</>}
         text="O seu relógio já sabe como foi o treino e como o seu corpo respondeu. O Prime Atleta junta tudo num lugar só e transforma em decisão."
       />
-      <div className="relative mt-14 grid gap-4 md:grid-cols-4">
-        <div className="landing-flow pointer-events-none absolute top-10 right-[12%] left-[12%] hidden h-px md:block" />
+      <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map((s, i) => {
           const Icon = s.icon
           return (
             <Reveal key={s.title} delay={i * 120}>
-              <div className="group relative h-full rounded-3xl border bg-card/60 p-6 transition-colors hover:border-primary/40">
-                <div className="relative grid size-20 place-items-center rounded-2xl border border-primary/30 bg-background">
-                  <span className="landing-ping absolute inset-0 rounded-2xl border border-primary/50" style={{ animationDelay: `${i * 0.6}s` }} />
-                  <Icon className="size-8 text-primary" />
+              <div className="h-full rounded-xl border bg-card p-6">
+                <div className="flex items-start justify-between">
+                  <Icon className="size-8" strokeWidth={1.5} />
+                  <span className="metric text-2xl text-muted-foreground">{i + 1}</span>
                 </div>
-                <div className="mt-5 text-xs font-semibold text-muted-foreground tabular-nums">0{i + 1}</div>
-                <h3 className="mt-1 font-heading text-xl font-bold">{s.title}</h3>
+                <h3 className="mt-8 font-heading text-xl font-bold">{s.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
               </div>
             </Reveal>
@@ -352,10 +322,10 @@ function HowItWorks() {
 
 function Sports() {
   return (
-    <Section id="esportes" className="bg-gradient-to-b from-transparent via-card/30 to-transparent">
+    <Section id="esportes" className="border-y bg-card/40">
       <SectionHead
         kicker="Multiesportista"
-        title={<>Um app para <span className="text-primary">todos</span> os seus esportes.</>}
+        title={<>Um app para todos os seus esportes.</>}
         text="A maioria dos apps é feita para um esporte só. Quem joga bola na terça, corre no sábado e não larga a academia precisa de alguém que olhe a semana inteira, porque todos disputam a mesma recuperação."
       />
       <div className="mt-12">
@@ -394,8 +364,7 @@ function Readiness() {
 
 function Week() {
   return (
-    <Section id="semana" className="relative">
-      <div className="pointer-events-none absolute top-1/2 right-0 -z-10 h-96 w-96 rounded-full bg-football/15 blur-[120px]" />
+    <Section id="semana">
       <SectionHead
         kicker="O futebol manda na semana"
         title={<>A semana se organiza <span className="text-football">em volta do jogo</span>.</>}
@@ -412,7 +381,7 @@ function Week() {
 
 function Product() {
   return (
-    <Section id="app" className="bg-gradient-to-b from-transparent via-card/30 to-transparent">
+    <Section id="app" className="border-y bg-card/40">
       <SectionHead
         center
         kicker="Por dentro do app"
@@ -425,16 +394,16 @@ function Product() {
 
       <div className="mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: DropletIcon, title: "Água pelo clima", text: "A meta de água sobe com o calor da sua cidade, o treino e o jogo do dia." },
-          { icon: MoonIcon, title: "Sono e dívida", text: "Horas, fases e o saldo de sono da semana, direto do relógio." },
-          { icon: GaugeIcon, title: "Carga × seu normal", text: "Avisa quando a carga sobe rápido demais e o risco de lesão aumenta." },
-          { icon: FlowerIcon, title: "Recuperação ativa", text: "Meta semanal de yoga e mobilidade que cresce com os jogos." },
+          { icon: DropletIcon, color: "text-water", title: "Água pelo clima", text: "A meta de água sobe com o calor da sua cidade, o treino e o jogo do dia." },
+          { icon: MoonIcon, color: "text-sleep-rem", title: "Sono e dívida", text: "Horas, fases e o saldo de sono da semana, direto do relógio." },
+          { icon: GaugeIcon, color: "text-foreground", title: "Carga × seu normal", text: "Avisa quando a carga sobe rápido demais e o risco de lesão aumenta." },
+          { icon: FlowerIcon, color: "text-recovery", title: "Recuperação ativa", text: "Meta semanal de yoga e mobilidade que cresce com os jogos." },
         ].map((f, i) => {
           const Icon = f.icon
           return (
             <Reveal key={f.title} delay={i * 90}>
-              <div className="h-full rounded-3xl border bg-card/60 p-6 transition-transform hover:-translate-y-1">
-                <Icon className="size-6 text-primary" />
+              <div className="h-full rounded-xl border bg-card p-6">
+                <Icon className={cn("size-6", f.color)} />
                 <h3 className="mt-4 font-heading text-lg font-bold">{f.title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.text}</p>
               </div>
@@ -455,26 +424,26 @@ function Share() {
         <div>
           <SectionHead
             kicker="Compartilhe"
-            title={<>Seu treino virou <span className="text-primary">story</span>.</>}
+            title={<>Seu treino virou story.</>}
             text="Adesivos prontos para o Instagram com a prontidão, o sono, a água e o resumo do treino. Em cima da sua foto ou com fundo transparente."
           />
           <Reveal delay={150}>
-            <Link href="/cadastro" className={cn(btnPrimary, "mt-8")}>
-              Quero os meus adesivos <ArrowRightIcon className="size-4" />
-            </Link>
+            <ButtonLink href="/cadastro" size="lg" className="mt-8">
+              Quero os meus adesivos <ArrowRightIcon data-icon="inline-end" />
+            </ButtonLink>
           </Reveal>
         </div>
 
         <Reveal delay={100} className="relative mx-auto w-full max-w-md">
-          <div className="relative aspect-[9/16] w-64 overflow-hidden rounded-[2.2rem] border-[6px] border-zinc-800 shadow-2xl shadow-black/60 sm:w-72 mx-auto">
+          <div className="relative aspect-[9/16] mx-auto w-64 overflow-hidden rounded-3xl border-[6px] border-secondary shadow-2xl sm:w-72">
             <Image src="/landing/foto-yoga-por-do-sol.webp" alt="Atleta ao pôr do sol" fill sizes="18rem" className="object-cover" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/50" />
-            <div className="absolute inset-x-4 bottom-8 flex items-center gap-3 rounded-2xl bg-black/55 p-3 backdrop-blur-md">
+            <div className="absolute inset-x-4 bottom-8 flex items-center gap-3 rounded-xl bg-background/85 p-3">
               <ScoreRing score={86} size={56} stroke={6} numberClassName="text-base" />
               <div>
-                <div className="text-[9px] font-semibold tracking-[0.18em] text-primary uppercase">Prontidão de hoje</div>
+                <div className="eyebrow text-2xs text-primary">Prontidão de hoje</div>
                 <div className="font-heading text-sm leading-tight font-bold">Pronto para treinar pesado</div>
-                <div className="mt-0.5 text-[10px] text-white/70">PRIME ATLETA</div>
+                <div className="mt-0.5 text-2xs text-muted-foreground">PRIME ATLETA</div>
               </div>
             </div>
           </div>
@@ -492,22 +461,22 @@ function Share() {
 
 function SleepSticker() {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/90 p-3 pr-4 shadow-2xl shadow-black/60 backdrop-blur-md">
+    <div className="flex items-center gap-3 rounded-xl border bg-card p-3 pr-4 shadow-2xl">
       <div className="relative">
-        <ScoreRing score={92} size={52} stroke={6} hideNumber label="Eficiência do sono 92%" />
-        <MoonIcon className="absolute inset-0 m-auto size-5 text-primary" />
+        <ScoreRing score={95} size={52} stroke={6} color="var(--sleep-rem)" hideNumber label="Eficiência do sono 95%" />
+        <MoonIcon className="absolute inset-0 m-auto size-5 text-sleep-rem" />
       </div>
       <div>
-        <div className="text-[9px] font-semibold tracking-[0.18em] text-primary uppercase">Última noite</div>
+        <div className="eyebrow text-2xs text-sleep-rem">Última noite</div>
         <div className="font-heading text-2xl leading-none font-bold">
-          7<span className="text-sm">h</span>40
+          7<span className="text-sm">h</span>42
         </div>
         <div className="mt-1 flex h-1.5 w-28 overflow-hidden rounded-full">
           <span className="w-[18%] bg-sleep-deep" />
           <span className="w-[52%] bg-sleep-light" />
           <span className="w-[30%] bg-sleep-rem" />
         </div>
-        <div className="mt-1 text-[9px] text-white/60">92% eficiência · PRIME ATLETA</div>
+        <div className="mt-1 text-2xs text-muted-foreground">95% eficiência · PRIME ATLETA</div>
       </div>
     </div>
   )
@@ -515,19 +484,19 @@ function SleepSticker() {
 
 function WorkoutSticker() {
   return (
-    <div className="w-56 rounded-2xl border border-white/10 bg-zinc-900/90 p-3 shadow-2xl shadow-black/60 backdrop-blur-md">
+    <div className="w-56 rounded-xl border bg-card p-3 shadow-2xl">
       <div className="flex items-center justify-between">
-        <span className="rounded-md bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground uppercase">Treino A</span>
-        <span className="text-[9px] text-white/60">PRIME ATLETA</span>
+        <span className="rounded-md bg-primary px-1.5 py-0.5 text-2xs font-bold text-primary-foreground uppercase">Treino A</span>
+        <span className="text-2xs text-muted-foreground">PRIME ATLETA</span>
       </div>
-      <div className="mt-2 text-[9px] tracking-[0.16em] text-white/60 uppercase">Volume total</div>
+      <div className="mt-2 eyebrow text-2xs text-muted-foreground">Volume total</div>
       <div className="font-heading text-2xl leading-none font-bold">
-        8.450 <span className="text-sm">kg</span>
+        4.520 <span className="text-sm">kg</span>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
         <Mini label="min" value="58" />
-        <Mini label="RPE" value="8" />
-        <Mini label="bpm" value="132" />
+        <Mini label="RPE" value="7" />
+        <Mini label="bpm" value="124" />
       </div>
     </div>
   )
@@ -555,7 +524,7 @@ function Science() {
   ]
   return (
     <Section id="ciencia" className="relative">
-      <div className="relative overflow-hidden rounded-[2rem] border">
+      <div className="relative overflow-hidden rounded-xl border">
         <Image src="/landing/foto-academia.webp" alt="" fill sizes="100vw" className="object-cover opacity-25" />
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/60" />
         <div className="relative p-6 sm:p-12">
@@ -565,8 +534,8 @@ function Science() {
               const Icon = it.icon
               return (
                 <Reveal key={it.title} delay={i * 100}>
-                  <div className="h-full rounded-3xl border bg-background/70 p-6 backdrop-blur">
-                    <Icon className="size-6 text-primary" />
+                  <div className="h-full rounded-xl border bg-background/85 p-6">
+                    <Icon className="size-6" />
                     <h3 className="mt-4 font-heading text-lg font-bold">{it.title}</h3>
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{it.text}</p>
                   </div>
@@ -597,7 +566,7 @@ const FAQ = [
   },
   {
     q: "Como a nota de prontidão é calculada?",
-    a: "Ela pesa VFC da noite (30%), sono (25%), FC de repouso (20%), energia (15%) e dor (15%), sempre contra o seu próprio normal. A carga da semana pode baixar o veredito, e o pior motivo sempre vale.",
+    a: "Ela pesa VFC da noite (29%), sono (24%), FC de repouso (19%), energia (14%) e dor (14%), sempre contra o seu próprio normal. A carga da semana pode baixar o veredito, e o pior motivo sempre vale.",
   },
   {
     q: "Serve para quem não joga futebol?",
@@ -616,7 +585,7 @@ function Faq() {
       <div className="mx-auto mt-10 flex max-w-3xl flex-col gap-3">
         {FAQ.map((f, i) => (
           <Reveal key={f.q} delay={i * 60}>
-            <details className="group rounded-2xl border bg-card/60 open:border-primary/40">
+            <details className="group rounded-xl border bg-card">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 font-heading font-semibold [&::-webkit-details-marker]:hidden">
                 {f.q}
                 <ChevronDownIcon className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
@@ -635,7 +604,7 @@ function Faq() {
 function FinalCta() {
   return (
     <section className="px-4 pb-20 md:px-8">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] border">
+      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-xl border">
         <Image src="/landing/foto-futebol.webp" alt="Bola de futebol no gramado" fill sizes="100vw" className="object-cover object-right" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-background/40 md:bg-gradient-to-r md:via-background/85 md:to-background/30" />
         <div className="relative max-w-xl p-8 pt-40 sm:p-14 md:pt-14">
@@ -646,12 +615,12 @@ function FinalCta() {
             Conecte o relógio, faça o primeiro check-in e receba a sua primeira nota de prontidão.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/cadastro" className={btnPrimary}>
-              Criar minha conta <ArrowRightIcon className="size-4" />
-            </Link>
-            <Link href="/entrar" className={btnGhost}>
+            <ButtonLink href="/cadastro" size="lg">
+              Criar minha conta <ArrowRightIcon data-icon="inline-end" />
+            </ButtonLink>
+            <ButtonLink href="/entrar" size="lg" variant="outline">
               Já tenho conta
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       </div>
@@ -667,7 +636,7 @@ function Footer() {
         <p>Performance para quem pratica mais de um esporte.</p>
         <p className="text-xs">
           Fotos:{" "}
-          <a href="https://unsplash.com" className="underline-offset-2 hover:underline" target="_blank" rel="noreferrer">
+          <a href="https://unsplash.com" className="relative touch-target underline-offset-2 hover:underline" target="_blank" rel="noreferrer">
             Unsplash
           </a>
         </p>
