@@ -5,6 +5,7 @@ import SwiftUI
 /// Tudo o que é número vem calculado do servidor (o mesmo do site).
 struct HomeView: View {
     @Environment(HomeStore.self) private var store
+    @Environment(AppState.self) private var state
 
     var body: some View {
         NavigationStack {
@@ -41,8 +42,12 @@ struct HomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Wordmark(height: 34)
-                .padding(.top, 8)
+            HStack {
+                Wordmark(height: 34)
+                Spacer()
+                profileLink
+            }
+            .padding(.top, 8)
             if let summary = store.summary {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(greeting(summary))
@@ -53,6 +58,17 @@ struct HomeView: View {
                         .foregroundStyle(Color.inkMuted)
                 }
             }
+        }
+    }
+
+    /// Quem está usando o app. Abre o perfil no site.
+    @ViewBuilder
+    private var profileLink: some View {
+        if let name = state.athleteName, let url = Settings.serverURL {
+            Link(destination: url.appendingPathComponent("atleta")) {
+                AthleteAvatar(name: name)
+            }
+            .accessibilityLabel("Perfil de \(name) no site")
         }
     }
 
@@ -69,11 +85,8 @@ struct HomeView: View {
         if let url = Settings.serverURL {
             Link(destination: url) {
                 Label("Abrir o Prime Atleta completo", systemImage: "safari")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
             }
-            .foregroundStyle(Color.brand)
+            .buttonStyle(.prime(.secondary))
         }
     }
 }
@@ -87,10 +100,10 @@ private struct StatusBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let notice = store.notice {
-                banner(notice, icon: "exclamationmark.triangle.fill", color: .warn) { store.notice = nil }
+                Notice(text: notice, systemImage: "exclamationmark.triangle.fill", color: .warn) { store.notice = nil }
             }
             if !store.isOnline || store.loadError != nil {
-                banner(offlineText, icon: store.isOnline ? "exclamationmark.icloud" : "wifi.slash", color: .inkMuted, close: nil)
+                Notice(text: offlineText, systemImage: store.isOnline ? "exclamationmark.icloud" : "wifi.slash")
             } else if store.isLoading && store.summary != nil {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
@@ -108,23 +121,6 @@ private struct StatusBanner: View {
         let when = at.formatted(Date.RelativeFormatStyle(presentation: .named, unitsStyle: .wide))
         return "\(reason) Mostrando os dados de \(when)."
     }
-
-    private func banner(_ text: String, icon: String, color: Color, close: (() -> Void)?) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon).foregroundStyle(color)
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(Color.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let close {
-                Button(action: close) { Image(systemName: "xmark") }
-                    .font(.footnote)
-                    .foregroundStyle(Color.inkMuted)
-            }
-        }
-        .padding(12)
-        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-    }
 }
 
 private struct EmptySummary: View {
@@ -136,15 +132,13 @@ private struct EmptySummary: View {
                 ProgressView()
                 Text("Buscando seus números…").foregroundStyle(Color.inkMuted)
             } else {
-                Image(systemName: "chart.bar.xaxis")
-                    .font(.largeTitle)
-                    .foregroundStyle(Color.inkMuted)
-                Text("Prontidão, carga e treinos aparecem aqui assim que o app falar com o servidor.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color.inkMuted)
+                EmptyState(
+                    systemImage: "chart.bar.xaxis",
+                    title: "Seu dia aparece aqui",
+                    message: "Prontidão, carga e treinos chegam assim que o app falar com o servidor."
+                )
                 Button("Tentar de novo") { Task { await store.refresh() } }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(Color.onBrand)
+                    .buttonStyle(.prime())
             }
         }
         .frame(maxWidth: .infinity)
@@ -167,7 +161,7 @@ private struct ReadinessCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                CardTitle(text: "Prontidão de hoje", systemImage: "bolt.heart.fill")
+                Eyebrow(text: "Prontidão de hoje", systemImage: "bolt.heart.fill")
                 Spacer()
                 if readiness.score != nil {
                     Text(confidenceLabel)
@@ -275,7 +269,7 @@ private struct GameCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                CardTitle(text: game.registered ? "Pós-jogo" : "Dia de jogo", systemImage: "soccerball")
+                CardTitle(text: game.registered ? "Pós-jogo" : "Dia de jogo", systemImage: "soccerball", iconColor: .football)
                 Spacer()
                 Text(game.kickoffLabel)
                     .font(.caption.weight(.semibold))
@@ -322,7 +316,7 @@ private struct LoadCard: View {
                     Text(load.label)
                         .font(.metric(34))
                         .foregroundStyle(load.tone == "muted" ? Color.ink : Color.tone(load.tone))
-                    Text("Aguda : crônica (ACWR)")
+                    Text("Carga × seu normal")
                         .font(.caption)
                         .foregroundStyle(Color.inkMuted)
                 }
@@ -399,9 +393,11 @@ private struct SleepCard: View {
             if let sleep {
                 night(sleep)
             } else {
-                Text("Nenhuma noite registrada. O sono só chega ao Saúde quando você dorme com o Apple Watch.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.inkMuted)
+                EmptyState(
+                    systemImage: "moon.zzz",
+                    title: "Nenhuma noite registrada",
+                    message: "O sono aparece aqui quando você dorme com o Apple Watch."
+                )
             }
 
             HStack(spacing: 10) {
@@ -536,8 +532,7 @@ private struct SleepCard: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .padding(10)
-        .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .raised(padding: 10)
     }
 }
 
@@ -578,15 +573,17 @@ private struct RecentCard: View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle(text: "Últimos treinos", systemImage: "clock.arrow.circlepath")
             if recent.isEmpty {
-                Text("Nenhum treino nos últimos dias.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.inkMuted)
+                EmptyState(
+                    systemImage: "dumbbell",
+                    title: "Nenhum treino nos últimos dias",
+                    message: "O próximo que você registrar aparece aqui."
+                )
             }
             ForEach(recent) { item in
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: icon(item.kind))
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(item.kind == "FOOTBALL" ? Color.football : Color.brand)
+                        .foregroundStyle(color(item.kind))
                         .frame(width: 34, height: 34)
                         .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
@@ -618,6 +615,16 @@ private struct RecentCard: View {
         if let rpe = item.rpe { parts.append("RPE \(Int(rpe.rounded()))\(item.rpeEstimated ? " (estimado)" : "")") }
         parts.append(item.origin)
         return parts.joined(separator: " · ")
+    }
+
+    /// A cor fixa de cada assunto, a mesma do site.
+    private func color(_ kind: String) -> Color {
+        switch kind {
+        case "GYM": return .brand
+        case "FOOTBALL": return .football
+        case "RECOVERY": return .recovery
+        default: return .run
+        }
     }
 
     private func icon(_ kind: String) -> String {

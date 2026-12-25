@@ -15,7 +15,7 @@ export function Brand({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 font-heading text-lg font-bold tracking-tight text-foreground",
+        "inline-flex items-center gap-2 font-heading text-lg whitespace-nowrap font-bold tracking-tight text-foreground",
         className
       )}
     >

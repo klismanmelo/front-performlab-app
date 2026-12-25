@@ -68,7 +68,7 @@ const SPORTS = [
     points: [
       "Pedal do relógio ou do Strava no mesmo histórico",
       "Distância, FC e esforço relativo",
-      "Entra na carga aguda:crônica (ACWR) da semana",
+      "Entra na conta da carga da semana contra o seu normal",
       "Avisa quando a semana ficou pesada demais",
     ],
   },

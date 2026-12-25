@@ -1,9 +1,9 @@
 "use client"
 
 import Image from "next/image"
-import Link from "next/link"
 import { ArrowRightIcon, PlayIcon } from "lucide-react"
 
+import { ButtonLink } from "@/components/ui/button-link"
 import { cn } from "@/lib/utils"
 import { useIsNewWeek } from "./seen-week"
 
@@ -53,18 +53,15 @@ export function WeekPremiere({
       </h2>
       <p className="mt-3 text-foreground/80">{teaser}</p>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Link
-          href={`/atleta/semanas/resumo?semana=${start}`}
-          className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition-transform hover:scale-[1.03] active:scale-[0.98]"
-        >
+        <ButtonLink href={`/atleta/semanas/resumo?semana=${start}`} size="lg">
           <PlayIcon className="size-4 fill-current" />
           Ver minha semana
-        </Link>
+        </ButtonLink>
         {showAll && (
-          <Link href="/atleta/semanas" className="inline-flex h-11 items-center gap-1.5 font-medium hover:underline">
+          <ButtonLink href="/atleta/semanas" variant="link" className="px-1 text-foreground">
             Resumos semanais
-            <ArrowRightIcon className="size-4" />
-          </Link>
+            <ArrowRightIcon />
+          </ButtonLink>
         )}
       </div>
     </section>

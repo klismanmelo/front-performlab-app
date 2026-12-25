@@ -1,9 +1,11 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { connection } from "next/server"
-import { PlayIcon } from "lucide-react"
+import { ChartColumnIcon, DumbbellIcon, PlayIcon } from "lucide-react"
 
 import { OriginBadge } from "@/components/historico/origin-badge"
+import { EmptyState } from "@/components/app/empty-state"
+import { Notice } from "@/components/app/notice"
 import { PageHeader } from "@/components/app/page-header"
 import { WeatherInline } from "@/components/app/weather-badge"
 import { InfoHint } from "@/components/app/info-hint"
@@ -194,7 +196,11 @@ async function Painel() {
           <CardDescription>Últimas 8 semanas</CardDescription>
         </CardHeader>
         <CardContent>
-          <WeeklyLoadChart data={weeklyLoad} />
+          {weeklyLoad.some((w) => w.academia + w.futebol + w.outros > 0) ? (
+            <WeeklyLoadChart data={weeklyLoad} />
+          ) : (
+            <EmptyState icon={ChartColumnIcon} title="Sua carga aparece depois do primeiro treino" />
+          )}
           <p className="mt-2 text-xs text-muted-foreground">
             Carga = duração (min) × esforço percebido (RPE 1–10). Nos treinos do Apple Watch sem registro no app, o RPE é estimado pela FC média.
           </p>
@@ -212,20 +218,20 @@ async function StravaStats({ strava }: { strava: Promise<DashboardStrava> }) {
   const result = await strava
   if (result.status === "disconnected") {
     return (
-      <p className="mt-3 rounded-xl border border-dashed p-3 text-sm text-muted-foreground md:mt-4">
+      <Notice className="mt-3 md:mt-4">
         Conecte o Strava na tela{" "}
         <Link href="/atleta" className="font-medium text-foreground underline underline-offset-4">
           Atleta
         </Link>{" "}
         para ver FC, esforço relativo e os números do futebol aqui.
-      </p>
+      </Notice>
     )
   }
   if (result.status === "error") {
     return (
-      <p className="mt-3 rounded-xl border border-dashed p-3 text-sm text-muted-foreground md:mt-4">
-        Não deu para ler o Strava agora: {result.message}
-      </p>
+      <Notice tone="warning" className="mt-3 md:mt-4">
+        Não deu para ler o Strava agora. {result.message}
+      </Notice>
     )
   }
   return (
@@ -285,9 +291,17 @@ function RecentSessions({
       </CardHeader>
       <CardContent>
         {recentSessions.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Nenhum treino registrado ainda. Use “Iniciar treino” para registrar o primeiro.
-          </p>
+          <EmptyState
+            icon={DumbbellIcon}
+            title="Nenhum treino registrado ainda"
+            action={
+              <ButtonLink href="/treino" variant="outline">
+                Registrar o primeiro
+              </ButtonLink>
+            }
+          >
+            A partir dele o app calcula a carga da sua semana.
+          </EmptyState>
         )}
         {/* Mobile: lista */}
         <ul className="flex flex-col divide-y md:hidden">

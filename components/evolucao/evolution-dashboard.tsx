@@ -1,12 +1,15 @@
 "use client"
 
 import { Suspense, use, useState } from "react"
-import Link from "next/link"
+import { CircleDotIcon, DropletIcon, DumbbellIcon, HeartPulseIcon, MoonIcon, RulerIcon, TrophyIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/app/empty-state"
+import { Notice } from "@/components/app/notice"
 import { PageHeader } from "@/components/app/page-header"
 import { InfoHint } from "@/components/app/info-hint"
 import { StatCard } from "@/components/app/stat-card"
 import { Badge } from "@/components/ui/badge"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
@@ -85,7 +88,17 @@ export function EvolutionDashboard({
             {hasStrength ? (
               <StrengthChart lifts={lifts} data={strengthSeries.slice(-periodWeeks[period])} />
             ) : (
-              <EmptyText>Registre séries com reps e carga para ver a evolução da força.</EmptyText>
+              <EmptyState
+                icon={DumbbellIcon}
+                title="Sua força começa a aparecer no primeiro treino"
+                action={
+                  <ButtonLink href="/treino" variant="outline">
+                    Registrar treino
+                  </ButtonLink>
+                }
+              >
+                Anote carga e repetições de cada série.
+              </EmptyState>
             )}
           </CardContent>
         </Card>
@@ -95,7 +108,11 @@ export function EvolutionDashboard({
             <InfoTitle info={personalRecordsInfo}>Recordes pessoais</InfoTitle>
           </CardHeader>
           <CardContent>
-            {personalRecords.length === 0 && <EmptyText>Seus recordes aparecem aqui.</EmptyText>}
+            {personalRecords.length === 0 && (
+              <EmptyState icon={TrophyIcon} title="Nenhum recorde ainda">
+                Sua melhor marca em cada exercício fica guardada aqui.
+              </EmptyState>
+            )}
             <dl className="flex flex-col divide-y">
               {personalRecords.map((pr) => (
                 <div key={pr.label} className="flex items-center justify-between py-3 text-sm first:pt-0 last:pb-0">
@@ -116,7 +133,15 @@ export function EvolutionDashboard({
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {bodyMeasurements.length === 0 ? (
-              <EmptyText>Nenhuma medida ainda. Registre na aba Atleta.</EmptyText>
+              <EmptyState
+                icon={RulerIcon}
+                title="Nenhuma medida ainda"
+                action={
+                  <ButtonLink href="/atleta" variant="outline">
+                    Registrar medidas
+                  </ButtonLink>
+                }
+              />
             ) : (
             <Table>
               <TableHeader>
@@ -204,9 +229,19 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
           {nights.length ? (
             <SleepChart data={data} />
           ) : (
-            <EmptyText>
-              {health.hasData ? "Nenhuma noite neste período." : "Envie o JSON do Health Auto Export na aba Atleta para ver o sono aqui."}
-            </EmptyText>
+            <EmptyState
+              icon={MoonIcon}
+              title={health.hasData ? "Nenhuma noite neste período" : "Nenhuma noite registrada"}
+              action={
+                !health.hasData && (
+                  <ButtonLink href="/atleta" variant="outline">
+                    Conectar o app Saúde
+                  </ButtonLink>
+                )
+              }
+            >
+              {health.hasData ? "Escolha um período maior no topo da tela." : "O sono vem do Apple Watch, pelo app do iPhone."}
+            </EmptyState>
           )}
         </CardContent>
       </Card>
@@ -221,7 +256,7 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
             {data.some((d) => d.hrv !== null) ? (
               <DailyTrendChart data={data} valueKey="hrv" avgKey="hrv7" label="VFC" unit="ms" color="var(--recovery)" />
             ) : (
-              <EmptyText>Sem VFC neste período.</EmptyText>
+              <EmptyState icon={HeartPulseIcon} title="Sem VFC neste período" />
             )}
           </CardContent>
         </Card>
@@ -235,7 +270,7 @@ function HealthSection({ health, days }: { health: Evolution["health"]; days: nu
             {data.some((d) => d.rhr !== null) ? (
               <DailyTrendChart data={data} valueKey="rhr" avgKey="rhr7" label="FC repouso" unit="bpm" color="var(--recovery)" />
             ) : (
-              <EmptyText>Sem FC de repouso neste período.</EmptyText>
+              <EmptyState icon={HeartPulseIcon} title="Sem FC de repouso neste período" />
             )}
           </CardContent>
         </Card>
@@ -263,7 +298,9 @@ function WaterSection({ data, goal }: { data: Evolution["health"]["series"]; goa
         {days.length ? (
           <WaterChart data={data} goal={goal} />
         ) : (
-          <EmptyText>Sem água registrada neste período. Registre pelo botão de água (no topo ou no menu) ou pelo app Saúde.</EmptyText>
+          <EmptyState icon={DropletIcon} title="Nenhuma água registrada neste período">
+            Use o botão de água, no topo ou no menu, ou o app Saúde.
+          </EmptyState>
         )}
       </CardContent>
     </Card>
@@ -288,10 +325,6 @@ function HealthBadge() {
   )
 }
 
-function EmptyText({ children }: { children: React.ReactNode }) {
-  return <p className="py-6 text-center text-sm text-muted-foreground">{children}</p>
-}
-
 /** Marca os números que vêm do Strava (cache de até 7 dias). */
 function StravaBadge() {
   return (
@@ -311,18 +344,22 @@ function FootballSection({ strava, weeks }: { strava: Promise<StravaEvolution>; 
   const result = use(strava)
   if (result.status === "disconnected") {
     return (
-      <EmptyText>
-        Conecte o Strava na tela{" "}
-        <Link href="/atleta" className="font-medium text-foreground underline underline-offset-4">
-          Atleta
-        </Link>{" "}
-        para ver distância e sprints de cada jogo.
-      </EmptyText>
+      <EmptyState
+        icon={CircleDotIcon}
+        title="Distância e sprints de cada jogo"
+        action={
+          <ButtonLink href="/atleta" variant="outline">
+            Conectar o Strava
+          </ButtonLink>
+        }
+      >
+        Esses números vêm do Strava.
+      </EmptyState>
     )
   }
-  if (result.status === "error") return <EmptyText>Não deu para ler o Strava agora: {result.message}</EmptyText>
+  if (result.status === "error") return <Notice tone="warning">Não deu para ler o Strava agora. {result.message}</Notice>
   const games = gamesInPeriod(result.data, weeks)
-  if (!games.length) return <EmptyText>Nenhum jogo de futebol neste período.</EmptyText>
+  if (!games.length) return <EmptyState icon={CircleDotIcon} title="Nenhum jogo de futebol neste período" />
   return <FootballChart games={games} />
 }
 

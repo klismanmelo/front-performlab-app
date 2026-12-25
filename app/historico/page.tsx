@@ -1,13 +1,15 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react"
+import { ChevronRightIcon, HistoryIcon, SlidersHorizontalIcon } from "lucide-react"
 import { connection } from "next/server"
 
 import { Disclosure } from "@/components/app/disclosure"
+import { EmptyState } from "@/components/app/empty-state"
 import { FilterChip } from "@/components/app/filter-chip"
 import { PageHeader } from "@/components/app/page-header"
 import { OriginBadge } from "@/components/historico/origin-badge"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -102,13 +104,22 @@ async function Historico({ searchParams }: Pick<PageProps<"/historico">, "search
 
       {history.days.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-start gap-3">
-            <p className="text-sm text-muted-foreground">Nenhum treino nesse período com esses filtros.</p>
-            {(origem || tipo || dias !== 30) && (
-              <Link href="/historico" className="text-sm font-medium text-primary underline underline-offset-4">
-                Limpar filtros
-              </Link>
-            )}
+          <CardContent>
+            <EmptyState
+              icon={HistoryIcon}
+              title="Nenhum treino nesse período"
+              action={
+                origem || tipo || dias !== 30 ? (
+                  <ButtonLink href="/historico" variant="outline">
+                    Limpar filtros
+                  </ButtonLink>
+                ) : (
+                  <ButtonLink href="/treino" variant="outline">
+                    Registrar treino
+                  </ButtonLink>
+                )
+              }
+            />
           </CardContent>
         </Card>
       ) : (

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ExternalLinkIcon, Link2Icon, RefreshCwIcon, Unlink2Icon } from "lucide-react"
 
 import { disconnectStrava } from "@/app/strava-actions"
+import { ActionRow } from "@/components/app/action-row"
 import { Notice } from "@/components/app/notice"
 import { StravaLogo } from "@/components/app/strava-logo"
 import { Badge } from "@/components/ui/badge"
@@ -241,21 +242,17 @@ function SessionRow({ session }: { session: SessionLinkRow }) {
           )}
           {candidates.map((c) => (
             <li key={c.id}>
-              <button
-                type="button"
+              <ActionRow
                 disabled={busy || Boolean(c.linkedTo)}
                 onClick={() => link(c.id)}
-                className="flex w-full items-center gap-2 rounded-md bg-muted/50 px-3 py-2 text-left text-xs hover:bg-muted disabled:opacity-50"
-              >
-                <span className="min-w-0 flex-1 truncate">
-                  <span className="font-medium">{c.name}</span> · {c.sportType} · {dateTime(c.start)} · {c.elapsedMin} min
-                </span>
-                {c.linkedTo ? (
-                  <span className="text-muted-foreground">já ligada</span>
-                ) : !c.compatible ? (
-                  <span className="text-muted-foreground">tipo diferente</span>
-                ) : null}
-              </button>
+                title={c.name}
+                detail={`${c.sportType} · ${dateTime(c.start)} · ${c.elapsedMin} min`}
+                trailing={
+                  <span className="text-xs text-muted-foreground">
+                    {c.linkedTo ? "já ligada" : !c.compatible ? "tipo diferente" : null}
+                  </span>
+                }
+              />
             </li>
           ))}
         </ul>

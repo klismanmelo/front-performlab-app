@@ -1,10 +1,11 @@
-import Link from "next/link"
-import { HeartPulseIcon, MoonIcon } from "lucide-react"
+import { HeartPulseIcon, MoonIcon, WatchIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/app/empty-state"
 import { InfoHint } from "@/components/app/info-hint"
 import { Notice } from "@/components/app/notice"
 import { SleepShareButton } from "@/components/compartilhar/share-buttons"
 import { Badge } from "@/components/ui/badge"
+import { ButtonLink } from "@/components/ui/button-link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatNumber, formatSleep } from "@/lib/format"
 import { hrvInfo, rhrInfo, sleepInfo, type MetricInfo } from "@/lib/metric-info"
@@ -30,14 +31,20 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
             <MoonIcon className="size-4 text-muted-foreground" />
             Sono e recuperação
           </CardTitle>
-          <CardDescription>
-            Ainda sem dados do Apple Health. Exporte o JSON no Health Auto Export e envie na aba{" "}
-            <Link href="/atleta" className="font-medium text-foreground underline underline-offset-4">
-              Atleta
-            </Link>{" "}
-            para ver sono, VFC e FC de repouso aqui.
-          </CardDescription>
         </CardHeader>
+        <CardContent>
+          <EmptyState
+            icon={WatchIcon}
+            title="Seu sono e sua VFC aparecem aqui"
+            action={
+              <ButtonLink href="/atleta" variant="outline">
+                Conectar o app do iPhone
+              </ButtonLink>
+            }
+          >
+            Eles vêm do Apple Watch e deixam a Prontidão mais precisa.
+          </EmptyState>
+        </CardContent>
       </Card>
     )
   }
@@ -140,10 +147,9 @@ export function SleepCard({ recovery }: { recovery: Recovery }) {
               </p>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              Nenhuma noite registrada. O AutoSleep só grava o sono no Apple Health quando você dorme com o
-              Apple Watch.
-            </p>
+            <EmptyState icon={MoonIcon} title="Nenhuma noite registrada">
+              O sono aparece aqui quando você dorme com o Apple Watch.
+            </EmptyState>
           )}
 
           <dl className="grid grid-cols-2 gap-3">

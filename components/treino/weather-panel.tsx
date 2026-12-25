@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { LocateFixedIcon, MapPinIcon, SearchIcon, ThermometerSunIcon } from "lucide-react"
 
+import { ActionRow } from "@/components/app/action-row"
+import { Notice } from "@/components/app/notice"
 import { heatTone } from "@/components/app/weather-badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -84,15 +86,17 @@ export function WeatherPanel({
           Clima {during ? "durante o jogo" : "agora"}
         </p>
         {location && !picking && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setPicking(true)}
-            className="flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+            className="min-w-0 shrink px-1.5 text-xs font-normal text-muted-foreground"
           >
-            <MapPinIcon className="size-3.5 shrink-0" aria-hidden />
+            <MapPinIcon className="size-3.5" aria-hidden />
             <span className="truncate">{placeLabel({ place: location.name, source: location.source })}</span>
-            <span className="font-medium text-primary">· Trocar</span>
-          </button>
+            <span className="font-medium text-primary">Trocar</span>
+          </Button>
         )}
       </div>
 
@@ -107,11 +111,11 @@ export function WeatherPanel({
       ) : current?.weather ? (
         <WeatherSummary weather={current.weather} />
       ) : (
-        <p className="rounded-lg border border-dashed px-3 py-3 text-xs text-muted-foreground">
+        <Notice size="sm">
           {current?.failed
             ? "Não deu para buscar o clima agora. O jogo salva normalmente e o clima é buscado de novo ao salvar."
             : "Sem dados de clima para esse horário."}
-        </p>
+        </Notice>
       )}
     </div>
   )
@@ -233,14 +237,12 @@ export function PlacePicker({
         <ul className="flex flex-col overflow-hidden rounded-lg border" aria-label="Cidades encontradas">
           {list.map((p) => (
             <li key={p.id} className="border-b last:border-b-0">
-              <button
-                type="button"
+              <ActionRow
+                variant="plain"
                 onClick={() => onChoose({ lat: p.lat, lon: p.lon, name: p.name, source: "place" })}
-                className="flex w-full flex-col px-3 py-2 text-left transition-colors hover:bg-muted/40"
-              >
-                <span className="text-sm font-medium">{p.name}</span>
-                <span className="text-xs text-muted-foreground">{p.detail}</span>
-              </button>
+                title={p.name}
+                detail={p.detail}
+              />
             </li>
           ))}
         </ul>

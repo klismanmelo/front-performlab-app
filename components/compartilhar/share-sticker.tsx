@@ -310,22 +310,20 @@ function StickerEditor({ sticker }: { sticker: Sticker }) {
         </label>
       ) : mode === "photo" ? (
         <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" aria-label="Posição do adesivo">
+          <ToggleGroup
+            variant="segmented"
+            size="sm"
+            spacing={1}
+            aria-label="Posição do adesivo"
+            value={[position]}
+            onValueChange={([v]) => v && setPosition(v as typeof position)}
+          >
             {POSITIONS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                aria-pressed={position === p.key}
-                onClick={() => setPosition(p.key)}
-                className={cn(
-                  "h-8 rounded-md text-xs font-medium text-muted-foreground",
-                  position === p.key && "bg-background text-foreground shadow-sm"
-                )}
-              >
+              <ToggleGroupItem key={p.key} value={p.key}>
                 {p.label}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
           <div className="flex items-center justify-between gap-3">
             <label className="flex items-center gap-2 text-sm">
               <Switch checked={backdrop} onCheckedChange={setBackdrop} />

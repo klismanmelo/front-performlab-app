@@ -4,11 +4,12 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { LogOutIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
-import { cn } from "@/lib/utils"
+import { SidebarButton } from "./sidebar-item"
 
 /** Encerra a sessão e volta para a tela de entrada. */
-export function SignOutButton({ className, collapsible }: { className?: string; collapsible?: boolean }) {
+export function SignOutButton({ variant }: { variant: "sidebar" | "page" }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
@@ -19,20 +20,20 @@ export function SignOutButton({ className, collapsible }: { className?: string; 
     router.refresh()
   }
 
+  const label = pending ? "Saindo…" : "Sair"
+
+  if (variant === "page") {
+    return (
+      <Button variant="outline" onClick={signOut} disabled={pending} className="w-full">
+        <LogOutIcon />
+        {label}
+      </Button>
+    )
+  }
   return (
-    <button
-      type="button"
-      onClick={signOut}
-      disabled={pending}
-      title={collapsible ? "Sair" : undefined}
-      className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:opacity-50",
-        collapsible && "sidebar-collapsed:justify-center sidebar-collapsed:px-0",
-        className
-      )}
-    >
-      <LogOutIcon className="size-4 shrink-0" />
-      <span className={cn(collapsible && "sidebar-collapsed:sr-only")}>{pending ? "Saindo…" : "Sair"}</span>
-    </button>
+    <SidebarButton onClick={signOut} disabled={pending} title="Sair">
+      <LogOutIcon className="size-4 shrink-0 sidebar-collapsed:size-5" />
+      <span className="sidebar-collapsed:sr-only">{label}</span>
+    </SidebarButton>
   )
 }

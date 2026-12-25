@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { MapPinIcon, ThermometerSunIcon } from "lucide-react"
 
+import { ActionRow } from "@/components/app/action-row"
 import { heatTone } from "@/components/app/weather-badge"
 import { PlacePicker } from "@/components/treino/weather-panel"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -36,47 +37,43 @@ export function WaterWeather({ weather, hasPlace }: { weather: DayWeather | null
   return (
     <>
       {weather && heat && tone ? (
-        <button
-          type="button"
+        <ActionRow
+          variant="plain"
           onClick={() => setOpen(true)}
-          className={cn(
-            "flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors hover:brightness-110 md:col-span-2",
-            tone.soft
-          )}
           aria-label={`Clima de hoje: ${heat.label}. Trocar local`}
-        >
-          <ThermometerSunIcon className={cn("size-5 shrink-0", tone.text)} aria-hidden />
-          <span className="min-w-0 flex-1">
+          className={cn("rounded-lg border md:col-span-2", tone.soft)}
+          icon={ThermometerSunIcon}
+          iconClassName={tone.text}
+          title={
             <span className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-heading text-lg leading-tight font-bold tabular-nums">
-                {Math.round(weather.maxTempC)} °C
-              </span>
-              <span className={cn("text-sm font-semibold", tone.text)}>{heat.label}</span>
-              {heat.extraMl > 0 && <span className="text-xs text-muted-foreground">+{heat.extraMl} mL na meta</span>}
+              <span className="metric text-lg leading-tight">{Math.round(weather.maxTempC)} °C</span>
+              <span className={cn("font-semibold", tone.text)}>{heat.label}</span>
+              {heat.extraMl > 0 && (
+                <span className="text-xs font-normal text-muted-foreground">+{heat.extraMl} mL na meta</span>
+              )}
             </span>
-            <span className="block text-xs text-muted-foreground">
+          }
+          detail={
+            <>
               Máx. hoje · sensação {Math.round(weather.maxApparentC)} °C · umidade {weather.humidityPct}%
-            </span>
-            <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-              <MapPinIcon className="size-3 shrink-0" aria-hidden />
-              <span className="truncate">{placeLabel({ place: weather.place, source: weather.source })}</span>
-              <span className="shrink-0 font-medium text-primary">· Trocar</span>
-            </span>
-          </span>
-        </button>
+              <span className="flex min-w-0 items-center gap-1">
+                <MapPinIcon className="size-3 shrink-0" aria-hidden />
+                <span className="truncate">{placeLabel({ place: weather.place, source: weather.source })}</span>
+              </span>
+            </>
+          }
+          trailing={<span className="font-medium text-primary">Trocar</span>}
+        />
       ) : !hasPlace ? (
-        <button
-          type="button"
+        <ActionRow
+          variant="dashed"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-3 rounded-lg border border-dashed px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/40 md:col-span-2"
-        >
-          <ThermometerSunIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">Ajustar a meta pelo calor da sua cidade</span>
-            <span className="block text-xs text-muted-foreground">Em dia quente, a meta sobe de 250 a 750 mL</span>
-          </span>
-          <span className="text-sm font-medium text-primary">Escolher</span>
-        </button>
+          className="md:col-span-2"
+          icon={ThermometerSunIcon}
+          title="Ajustar a meta pelo calor da sua cidade"
+          detail="Em dia quente, a meta sobe de 250 a 750 mL"
+          trailing={<span className="font-medium text-primary">Escolher</span>}
+        />
       ) : null}
 
       <Dialog open={open} onOpenChange={setOpen}>

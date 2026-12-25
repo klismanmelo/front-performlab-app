@@ -800,14 +800,16 @@ function ExerciseCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate">{exercise.name}</span>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onRemove}
             aria-label={`Tirar ${exercise.name} do treino`}
-            className="relative grid size-8 shrink-0 place-items-center rounded-md after:absolute after:-inset-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground"
           >
-            <XIcon className="size-4" />
-          </button>
+            <XIcon />
+          </Button>
         </CardTitle>
         <CardDescription className="flex flex-col gap-0.5 text-xs md:flex-row md:justify-between">
           <span>{exercise.last}</span>
@@ -843,18 +845,17 @@ function ExerciseCard({
               onChange={(e) => onChange(i, { b: e.target.value })}
               className={cn("text-center tabular-nums", row.done && "border-primary/30 text-primary")}
             />
-            <button
+            <Button
               type="button"
+              variant={row.done ? "default" : "outline"}
+              size="icon"
               aria-pressed={row.done}
               aria-label={`Marcar série ${i + 1} como feita`}
               onClick={() => onChange(i, { done: !row.done })}
-              className={cn(
-                "grid size-11 place-items-center rounded-lg border bg-input/30 text-muted-foreground transition-colors hover:bg-input/50",
-                row.done && "border-primary bg-primary text-primary-foreground hover:bg-primary"
-              )}
+              className={cn(!row.done && "text-muted-foreground")}
             >
               <CheckIcon className="size-5" strokeWidth={row.done ? 3 : 2} />
-            </button>
+            </Button>
           </div>
         ))}
         <Button variant="outline" className="mt-1 w-fit border-dashed" onClick={onAdd}>

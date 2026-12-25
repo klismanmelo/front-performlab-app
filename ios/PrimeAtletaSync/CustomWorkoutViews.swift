@@ -8,7 +8,7 @@ struct CustomWorkoutCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            CardTitle(text: "Treino personalizado", systemImage: "dumbbell.fill")
+            Eyebrow(text: "Treino personalizado", systemImage: "dumbbell.fill")
             if let draft = store.draft {
                 Text(draft.displayTitle)
                     .font(.display(.title3))
@@ -28,12 +28,12 @@ struct CustomWorkoutCard: View {
                 store.begin()
                 isOpen = true
             } label: {
-                PrimaryLabel(
-                    text: store.draft == nil ? "Novo treino" : "Continuar treino",
+                Label(
+                    store.draft == nil ? "Novo treino" : "Continuar treino",
                     systemImage: store.draft == nil ? "plus" : "play.fill"
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.prime())
             if store.draft == nil, !store.saved.isEmpty {
                 savedList
             }
@@ -73,8 +73,7 @@ struct CustomWorkoutCard: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.inkMuted)
                     }
-                    .padding(12)
-                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                    .raised()
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -87,24 +86,6 @@ struct CustomWorkoutCard: View {
         let sets = workout.setCount == 1 ? "1 série" : "\(workout.setCount) séries"
         guard let done = workout.doneAt.flatMap(ISODate.parse) else { return "\(exercises) · \(sets)" }
         return "\(exercises) · \(sets) · feito em \(done.formatted(.dateTime.day().month(.abbreviated)))"
-    }
-}
-
-private struct PrimaryLabel: View {
-    let text: String
-    var systemImage: String?
-    var enabled = true
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if let systemImage { Image(systemName: systemImage) }
-            Text(text)
-        }
-        .font(.headline)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(enabled ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-        .foregroundStyle(enabled ? Color.onBrand : Color.inkMuted)
     }
 }
 
@@ -155,7 +136,7 @@ struct CustomRecordsCard: View {
 
     private func color(_ r: CustomWorkoutRecord) -> Color {
         if r.rejected != nil { return .bad }
-        return r.sentAt == nil ? .warn : .brand
+        return r.sentAt == nil ? .warn : .success
     }
 
     private func status(_ r: CustomWorkoutRecord) -> String {
@@ -284,13 +265,9 @@ private struct CustomWorkoutView: View {
                         draft.isRunning ? "Pausar" : draft.hasStarted ? "Retomar" : "Iniciar",
                         systemImage: draft.isRunning ? "pause.fill" : "play.fill"
                     )
-                    .font(.headline)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
-                    .background(draft.isRunning ? Color.cardRaised : Color.brand, in: Capsule())
-                    .foregroundStyle(draft.isRunning ? Color.ink : Color.onBrand)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.prime(draft.isRunning ? .secondary : .primary))
+                .frame(width: 140)
             }
             if store.idlePaused {
                 Label("Pausei o cronômetro depois de 15 min sem anotações. Toque em Retomar para continuar.", systemImage: "pause.circle.fill")
@@ -307,17 +284,8 @@ private struct CustomWorkoutView: View {
             picking = true
         } label: {
             Label("Adicionar exercício", systemImage: "plus")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .foregroundStyle(Color.brand)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                        .strokeBorder(Color.brand.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
-                )
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.prime(.dashed))
         .disabled(draft.exercises.count >= WorkoutDraft.maxExercises)
     }
 
@@ -333,9 +301,9 @@ private struct CustomWorkoutView: View {
             Button {
                 Task { await save() }
             } label: {
-                PrimaryLabel(text: saving ? "Salvando…" : "Salvar treino", enabled: canSave)
+                Text(saving ? "Salvando…" : "Salvar treino")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.prime())
             .disabled(!canSave)
             Text(saveHint(draft))
                 .font(.caption)
@@ -386,7 +354,7 @@ private struct ExerciseCard: View {
                     if let target = exercise.target {
                         Text(target)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.brand)
+                            .foregroundStyle(Color.ink)
                     }
                     Text(exercise.last)
                         .font(.caption)
@@ -399,7 +367,7 @@ private struct ExerciseCard: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.subheadline.weight(.semibold))
-                        .frame(width: 44, height: 36)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -447,13 +415,8 @@ private struct ExerciseCard: View {
     private func smallButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                .foregroundStyle(Color.ink)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.prime(.secondary, compact: true))
     }
 }
 
@@ -551,26 +514,7 @@ private struct FinishCard: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Esforço percebido (RPE)").font(.subheadline.weight(.semibold))
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
-                    ForEach(1...10, id: \.self) { n in
-                        Button {
-                            store.edit { $0.rpe = n }
-                        } label: {
-                            Text("\(n)")
-                                .font(.display(.title3))
-                                .monospacedDigit()
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(draft.rpe == n ? Color.brand : Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                                .foregroundStyle(draft.rpe == n ? Color.onBrand : Color.ink)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(draft.rpe == n ? .isSelected : [])
-                    }
-                }
-                Text("1 muito leve · 10 máximo")
-                    .font(.caption)
-                    .foregroundStyle(Color.inkMuted)
+                RPEScale(value: draft.rpe) { n in store.edit { $0.rpe = n } }
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -602,8 +546,7 @@ private struct FinishCard: View {
 
             TextField("Notas: como se sentiu, dores, ajustes de carga…", text: store.binding(\.notes), axis: .vertical)
                 .lineLimit(2...5)
-                .padding(12)
-                .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                .raised()
 
             Toggle(isOn: store.binding(\.saveAsTemplate)) {
                 VStack(alignment: .leading, spacing: 2) {

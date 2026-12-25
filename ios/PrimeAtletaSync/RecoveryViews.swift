@@ -30,24 +30,15 @@ struct RecoveryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardTitle(text: "Recuperação ativa", systemImage: "leaf.fill")
+            CardTitle(text: "Recuperação ativa", systemImage: "leaf.fill", iconColor: .recovery)
 
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(Int(recovery.doneMin))")
-                    .font(.metric(34))
-                    .foregroundStyle(recovery.reached ? Color.success : Color.ink)
-                Text("de \(Int(recovery.goalMin)) min na semana")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.inkMuted)
-                Spacer()
-                if recovery.reached {
-                    Label("Meta batida", systemImage: "checkmark.seal.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.success)
-                }
-            }
-
-            ProgressBar(progress: recovery.progress, color: recovery.reached ? .success : .recovery)
+            GoalProgress(
+                value: "\(Int(recovery.doneMin))",
+                goal: "de \(Int(recovery.goalMin)) min na semana",
+                progress: recovery.progress,
+                reached: recovery.reached,
+                color: .recovery
+            )
 
             if let reason = recovery.reason {
                 Text("Meta maior: \(reason).")
@@ -56,12 +47,11 @@ struct RecoveryCard: View {
             }
 
             if let suggestion = recovery.suggestion {
-                Label(suggestion.text, systemImage: suggestion.tone == "warn" ? "exclamationmark.triangle.fill" : "leaf")
-                    .font(.footnote)
-                    .foregroundStyle(suggestion.tone == "warn" ? Color.warn : suggestion.tone == "good" ? Color.success : Color.recovery)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                Notice(
+                    text: suggestion.text,
+                    systemImage: suggestion.tone == "warn" ? "exclamationmark.triangle.fill" : "leaf",
+                    color: suggestion.tone == "warn" ? .warn : suggestion.tone == "good" ? .success : .recovery
+                )
             }
 
             if !recovery.todayItems.isEmpty {
@@ -110,13 +100,8 @@ struct RecoveryCard: View {
                         }
                     } label: {
                         Text("+\(min) min")
-                            .font(.subheadline.weight(.bold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(Color.recovery, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                            .foregroundStyle(Color.canvas)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.prime(.subject(.recovery), compact: true))
                     .disabled(store.isSavingRecovery)
                     .accessibilityLabel("Registrar \(min) minutos de \(kindLabel)")
                 }
